@@ -1,0 +1,517 @@
+/* ---------- Scene structure ---------- */
+.scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1000 / 900;
+  overflow: hidden;
+  contain: layout paint;
+}
+
+.scene-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1000px;
+  height: 900px;
+  transform-origin: 0 0;
+  transform: scale(var(--scene-scale, 0.35));
+}
+
+.scene-backdrop,
+.floor-highlights {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+}
+
+.floor-highlights {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.sprite {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.sprite svg,
+.guest svg {
+  display: block;
+  overflow: visible;
+}
+
+/* ---------- Selection ---------- */
+.table-glow {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.table-glow[data-state="hovered"] {
+  opacity: 0.45;
+}
+.table-glow[data-state="selected"] {
+  opacity: 1;
+  animation: glow-breathe 2.6s ease-in-out infinite;
+}
+.table-glow-ring {
+  opacity: 0;
+}
+.table-glow[data-state="selected"] .table-glow-ring {
+  opacity: 0.9;
+  animation: ring-dash 14s linear infinite;
+}
+@keyframes glow-breathe {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+@keyframes ring-dash {
+  to { stroke-dashoffset: -190; }
+}
+
+.table-outline {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.table-sprite.is-selected .table-outline {
+  opacity: 1;
+}
+.table-sprite.is-selected {
+  filter: drop-shadow(0 0 8px rgba(245, 185, 66, 0.75));
+}
+
+.flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 1.6s ease-in-out infinite alternate;
+}
+@keyframes flicker {
+  0% { transform: scale(1, 1); opacity: 0.95; }
+  50% { transform: scale(0.92, 1.08); opacity: 1; }
+  100% { transform: scale(1.04, 0.94); opacity: 0.88; }
+}
+
+/* ---------- Table buttons & badges (unscaled overlay) ---------- */
+.table-hit {
+  position: absolute;
+  border-radius: 40%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.table-hit:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+.table-badge {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  min-width: clamp(22px, 3vw, 30px);
+  height: clamp(22px, 3vw, 30px);
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fffaf2;
+  color: var(--color-ink);
+  border: 2px solid #e8c9a4;
+  font-weight: 800;
+  font-size: clamp(11px, 1.3vw, 14px);
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(90, 45, 18, 0.25);
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.table-hit:hover .table-badge {
+  border-color: var(--color-gold);
+  scale: 1.06;
+}
+.table-hit[aria-pressed="true"] .table-badge {
+  background: var(--color-brand);
+  border-color: #fff3e0;
+  color: #fff;
+  scale: 1.18;
+  box-shadow: 0 0 0 4px rgba(245, 185, 66, 0.45), 0 3px 10px rgba(200, 57, 39, 0.4);
+}
+.table-hit[aria-pressed="true"] .table-badge::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid var(--color-gold);
+  animation: badge-ping 1.8s ease-out infinite;
+}
+@keyframes badge-ping {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+/* ---------- Guests ---------- */
+.guest {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 60px;
+  height: 100px;
+  pointer-events: none;
+  opacity: 0;
+}
+.guest .cv {
+  display: none;
+}
+.guest[data-facing="down"] .cv-front,
+.guest[data-facing="up"] .cv-back,
+.guest[data-facing="left"] .cv-side,
+.guest[data-facing="right"] .cv-side {
+  display: inline;
+}
+.guest .flip {
+  transition: transform 160ms ease;
+}
+.guest[data-facing="left"] .flip {
+  transform: scaleX(-1);
+}
+.guest .char-svg {
+  transform-origin: 50% 94%;
+}
+.guest[data-phase="turning"] .char-svg {
+  animation: turn-squash 160ms ease;
+}
+@keyframes turn-squash {
+  50% { transform: scaleX(0.84); }
+}
+.char-shadow {
+  transition: opacity 250ms ease;
+}
+.guest[data-pose="sit"] .char-shadow {
+  opacity: 0;
+}
+
+/* Joints (coordinates are relative to the feet). */
+.cv .upper {
+  transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cv .leg {
+  transform-origin: 0px 0px;
+  transition: transform 300ms ease;
+}
+.cv .thigh {
+  transform-origin: 0px -24px;
+  transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cv .shin {
+  transform-origin: 0px -12.6px;
+  transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cv .arm-l {
+  transform-origin: -13.5px -44.5px;
+  transition: transform 300ms ease;
+}
+.cv .arm-r {
+  transform-origin: 13.5px -44.5px;
+  transition: transform 300ms ease;
+}
+.cv .arm-f,
+.cv .arm-b {
+  transform-origin: 0px -44.5px;
+  transition: transform 300ms ease;
+}
+.cv .head {
+  transform-origin: 0px -48px;
+}
+.cv .eyes {
+  transform-origin: 0px -57.2px;
+  animation: blink 5.2s infinite;
+  animation-delay: var(--blink-delay, 0s);
+}
+@keyframes blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.12); }
+}
+
+/* Idle: a gentle sway of the head while standing or seated. */
+.guest:not([data-pose="walk"]) .head {
+  animation: head-idle 4.8s ease-in-out infinite;
+  animation-delay: var(--sway-delay, 0s);
+}
+@keyframes head-idle {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-3deg); }
+  65% { transform: rotate(2.5deg); }
+}
+
+/* Walking: front / back views. */
+.guest[data-pose="walk"] .upper {
+  animation: bob 190ms ease-in-out infinite alternate;
+}
+@keyframes bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.8px); }
+}
+.guest[data-pose="walk"] .cv-front .leg-l,
+.guest[data-pose="walk"] .cv-back .leg-l {
+  animation: lift 380ms linear infinite;
+}
+.guest[data-pose="walk"] .cv-front .leg-r,
+.guest[data-pose="walk"] .cv-back .leg-r {
+  animation: lift 380ms linear infinite;
+  animation-delay: -190ms;
+}
+@keyframes lift {
+  0%, 50%, 100% { transform: translateY(0) scaleY(1); }
+  25% { transform: translateY(-3.2px) scaleY(0.92); }
+}
+.guest[data-pose="walk"] .cv-front .arm-l,
+.guest[data-pose="walk"] .cv-back .arm-l {
+  animation: arm-front 380ms ease-in-out infinite;
+}
+.guest[data-pose="walk"] .cv-front .arm-r,
+.guest[data-pose="walk"] .cv-back .arm-r {
+  animation: arm-front 380ms ease-in-out infinite;
+  animation-delay: -190ms;
+}
+@keyframes arm-front {
+  0%, 100% { transform: scaleY(1) rotate(4deg); }
+  50% { transform: scaleY(0.84) rotate(-4deg); }
+}
+
+/* Walking: side view. */
+.guest[data-pose="walk"] .cv-side .thigh-f {
+  animation: stride 380ms ease-in-out infinite;
+}
+.guest[data-pose="walk"] .cv-side .thigh-b {
+  animation: stride 380ms ease-in-out infinite;
+  animation-delay: -190ms;
+}
+@keyframes stride {
+  0%, 100% { transform: rotate(30deg); }
+  50% { transform: rotate(-30deg); }
+}
+.guest[data-pose="walk"] .cv-side .shin {
+  animation: knee 380ms ease-in-out infinite;
+}
+.guest[data-pose="walk"] .cv-side .thigh-b .shin {
+  animation-delay: -190ms;
+}
+@keyframes knee {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(26deg); }
+}
+.guest[data-pose="walk"] .cv-side .arm-f {
+  animation: arm-side 380ms ease-in-out infinite;
+}
+.guest[data-pose="walk"] .cv-side .arm-b {
+  animation: arm-side 380ms ease-in-out infinite;
+  animation-delay: -190ms;
+}
+@keyframes arm-side {
+  0%, 100% { transform: rotate(-26deg); }
+  50% { transform: rotate(26deg); }
+}
+
+/* Sitting: body lowers onto the seat, thighs fold forward. */
+.guest[data-pose="sit"] .upper {
+  transform: translateY(10px);
+}
+.guest[data-pose="sit"] .cv-front .leg,
+.guest[data-pose="sit"] .cv-back .leg {
+  transform: scaleY(0.6);
+}
+.guest[data-pose="sit"] .cv-side .thigh {
+  transform: translateY(10px) rotate(-90deg);
+}
+.guest[data-pose="sit"] .cv-side .shin {
+  transform: rotate(90deg);
+}
+.guest[data-pose="sit"] .cv-side .arm-f,
+.guest[data-pose="sit"] .cv-side .arm-b {
+  transform: rotate(-58deg);
+}
+.guest[data-pose="sit"] .cv-front .arm-l {
+  transform: rotate(-16deg) scaleY(0.86);
+}
+.guest[data-pose="sit"] .cv-front .arm-r {
+  transform: rotate(16deg) scaleY(0.86);
+}
+
+/* ---------- Staff ---------- */
+.staff-host .arm-r {
+  transform-origin: 13.5px -44.5px;
+}
+.scene[data-host="wave"] .staff-host .arm-r {
+  animation: wave 1.4s ease-in-out;
+}
+@keyframes wave {
+  0% { transform: rotate(0deg); }
+  18% { transform: rotate(-150deg); }
+  34% { transform: rotate(-172deg); }
+  50% { transform: rotate(-146deg); }
+  66% { transform: rotate(-172deg); }
+  82% { transform: rotate(-150deg); }
+  100% { transform: rotate(0deg); }
+}
+.staff-host .head,
+.staff-waiter .head {
+  animation: head-idle 5.6s ease-in-out infinite;
+}
+.staff-chef .arm-r {
+  transform-origin: 13.5px -44.5px;
+  animation: chop 0.9s ease-in-out infinite;
+}
+@keyframes chop {
+  0%, 100% { transform: rotate(-38deg); }
+  50% { transform: rotate(-58deg); }
+}
+.staff-chef .head {
+  animation: head-idle 3.4s ease-in-out infinite;
+}
+.staff-waiter .arm-r {
+  transform-origin: 13.5px -44.5px;
+  transform: rotate(-28deg);
+}
+.staff-waiter .upper {
+  animation: breathe 3.8s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.8px); }
+}
+
+/* ---------- Ambient details ---------- */
+.lamp {
+  animation: lamp-sway 7s ease-in-out infinite;
+}
+.lamp:nth-of-type(2n) {
+  animation-duration: 8.5s;
+  animation-direction: alternate-reverse;
+}
+@keyframes lamp-sway {
+  0%, 100% { transform: rotate(1.4deg); }
+  50% { transform: rotate(-1.4deg); }
+}
+.lamp-glow {
+  animation: lamp-glow 4.5s ease-in-out infinite;
+}
+@keyframes lamp-glow {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+.sunbeam {
+  animation: sunbeam 9s ease-in-out infinite;
+}
+.sunbeam.slow {
+  animation-duration: 12s;
+}
+@keyframes sunbeam {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+.waves {
+  animation: waves 6s linear infinite;
+}
+.waves.slow {
+  animation-duration: 9s;
+}
+@keyframes waves {
+  to { transform: translateX(-40px); }
+}
+.boat {
+  animation: boat 20s ease-in-out infinite alternate;
+}
+@keyframes boat {
+  from { transform: translateX(-38px); }
+  to { transform: translateX(6px); }
+}
+.fish-a { animation: swim-a 11s ease-in-out infinite; }
+.fish-b { animation: swim-b 14s ease-in-out infinite; }
+.fish-c { animation: swim-c 9s ease-in-out infinite; }
+@keyframes swim-a {
+  0% { transform: translate(490px, 84px) scaleX(1); }
+  45% { transform: translate(570px, 92px) scaleX(1); }
+  50% { transform: translate(572px, 92px) scaleX(-1); }
+  95% { transform: translate(490px, 84px) scaleX(-1); }
+  100% { transform: translate(490px, 84px) scaleX(1); }
+}
+@keyframes swim-b {
+  0% { transform: translate(575px, 108px) scaleX(-1); }
+  45% { transform: translate(492px, 102px) scaleX(-1); }
+  50% { transform: translate(490px, 102px) scaleX(1); }
+  95% { transform: translate(575px, 108px) scaleX(1); }
+  100% { transform: translate(575px, 108px) scaleX(-1); }
+}
+@keyframes swim-c {
+  0% { transform: translate(510px, 118px) scaleX(1); }
+  45% { transform: translate(556px, 112px) scaleX(1); }
+  50% { transform: translate(557px, 112px) scaleX(-1); }
+  95% { transform: translate(510px, 118px) scaleX(-1); }
+  100% { transform: translate(510px, 118px) scaleX(1); }
+}
+.bubble {
+  animation: bubble 3.2s ease-in infinite;
+}
+.bubble.b2 {
+  animation-delay: 1.4s;
+}
+@keyframes bubble {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(-50px); opacity: 0; }
+}
+.weed {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: weed 4s ease-in-out infinite alternate;
+}
+.weed.slow {
+  animation-duration: 5.5s;
+}
+@keyframes weed {
+  from { transform: skewX(-6deg); }
+  to { transform: skewX(6deg); }
+}
+.leaves {
+  transform-origin: 0px -30px;
+  animation: leaves 6s ease-in-out infinite alternate;
+}
+@keyframes leaves {
+  from { transform: rotate(-1.6deg); }
+  to { transform: rotate(1.6deg); }
+}
+.steam {
+  opacity: 0;
+  animation: steam 2.7s ease-out infinite;
+}
+@keyframes steam {
+  0% { transform: translateY(4px) scaleY(0.6); opacity: 0; }
+  30% { opacity: 0.75; }
+  100% { transform: translateY(-14px) scaleY(1.1); opacity: 0; }
+}
+.door-panel {
+  transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.door-left {
+  transform-origin: 52px 120px;
+}
+.door-right {
+  transform-origin: 148px 120px;
+}
+.scene[data-door="open"] .door-left,
+.scene[data-door="open"] .door-right {
+  transform: scaleX(0.22);
+}
+
+/* Pause ambient loops when the scene is off screen or the tab is hidden. */
+.scene[data-paused="true"] *,
+.scene[data-paused="true"] *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene *,
+  .scene *::after {
+    animation: none !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+/* ---------- Design tokens ---------- */
+@theme {
+  --color-brand: #e64a35;
+  --color-brand-dark: #c83927;
+  --color-brand-50: #fdeeea;
+  --color-brand-100: #fbd9d1;
+  --color-cream: #fff9f2;
+  --color-sand: #f7ecdf;
+  --color-sand-dark: #eedcc7;
+  --color-surface: #ffffff;
+  --color-ink: #27221f;
+  --color-ink-soft: #4a413b;
+  --color-muted: #756d66;
+  --color-line: #eadfd2;
+  --color-leaf: #27864a;
+  --color-leaf-dark: #1f6d3c;
+  --color-leaf-50: #e7f4ec;
+  --color-gold: #f5b942;
+  --color-gold-50: #fef4de;
+  --color-nonveg: #9a3b1e;
+  --color-wood: #7a4a2a;
+
+  --radius-card: 1.25rem;
+  --radius-control: 0.875rem;
+
+  --shadow-soft: 0 1px 2px rgb(60 30 10 / 0.06), 0 8px 22px -10px rgb(60 30 10 / 0.18);
+  --shadow-lift: 0 2px 6px rgb(60 30 10 / 0.07), 0 18px 36px -14px rgb(60 30 10 / 0.32);
+  --shadow-brand: 0 10px 22px -10px rgb(200 57 39 / 0.7);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--color-cream);
+  }
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: var(--color-gold-50);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 3px solid color-mix(in oklab, var(--color-brand) 70%, white);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+  button,
+  [role="button"],
+  [role="option"] {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 60;
+  letter-spacing: -0.01em;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Decorative paper grain used behind pages. */
+.paper {
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgb(245 185 66 / 0.14), transparent 38%),
+    radial-gradient(circle at 92% 18%, rgb(230 74 53 / 0.08), transparent 32%),
+    radial-gradient(circle at 50% 100%, rgb(39 134 74 / 0.06), transparent 45%);
+}
+
+/* ---------- Ambient decorations ---------- */
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-10px) rotate(calc(var(--r, 0deg) + 4deg)); }
+}
+.float-soft {
+  animation: float-soft var(--d, 9s) ease-in-out infinite;
+}
+@keyframes steam-rise {
+  0% { transform: translateY(6px) scaleY(0.7); opacity: 0; }
+  35% { opacity: 0.7; }
+  100% { transform: translateY(-14px) scaleY(1.1); opacity: 0; }
+}
+.steam-rise {
+  animation: steam-rise 2.8s ease-out infinite;
+}
+@keyframes sheen {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to { transform: translateX(260%) skewX(-18deg); }
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  animation: sheen 2.8s var(--ease-out-soft) 0.6s infinite;
+  pointer-events: none;
+}
+
+/* ---------- Page transitions (React <ViewTransition>) ---------- */
+::view-transition-old(.nav-forward) {
+  --slide-offset: -48px;
+  animation: 140ms ease-in both vt-fade reverse, 360ms var(--ease-out-soft) both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 48px;
+  animation: 220ms ease-out 120ms both vt-fade, 360ms var(--ease-out-soft) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 48px;
+  animation: 140ms ease-in both vt-fade reverse, 360ms var(--ease-out-soft) both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -48px;
+  animation: 220ms ease-out 120ms both vt-fade, 360ms var(--ease-out-soft) both vt-slide;
+}
+@keyframes vt-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes vt-slide {
+  from { translate: var(--slide-offset); }
+  to { translate: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .float-soft,
+  .steam-rise,
+  .sheen::after {
+    animation: none !important;
+  }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise-in {
+  animation: rise-in 520ms var(--ease-out-soft) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise-in { animation: none; }
+}
+
+/* Animated ellipsis for in-progress labels */
+.loading-dots::after {
+  content: "…";
+  display: inline-block;
+  width: 1.1em;
+  text-align: left;
+  animation: dots 1.2s steps(4, end) infinite;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+@keyframes dots {
+  0% { width: 0; }
+  100% { width: 1.1em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots::after { animation: none; width: auto; }
+}

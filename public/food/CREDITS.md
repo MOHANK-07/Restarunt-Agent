@@ -1,0 +1,42 @@
+# Food photo credits
+
+All photos are from Wikimedia Commons. Each was cropped and resized for this site.
+
+| Dish | Author | License | Source | Changes |
+|---|---|---|---|---|
+| idli | Thamizhpparithi Maari | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:"Idly".jpg](https://commons.wikimedia.org/wiki/File:%22Idly%22.jpg) | Cropped and resized |
+| plain-dosa | Rakesh Origanti | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Plain Dosa with Peanut Chutney.jpg](https://commons.wikimedia.org/wiki/File:Plain_Dosa_with_Peanut_Chutney.jpg) | Cropped and resized |
+| masala-dosa | ideowl | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [File:Masala Dosa in Banana Leaf with Chutney.jpg](https://commons.wikimedia.org/wiki/File:Masala_Dosa_in_Banana_Leaf_with_Chutney.jpg) | Cropped and resized |
+| ghee-roast | Sudiptorana | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Amini Ghee Roast.jpg](https://commons.wikimedia.org/wiki/File:Amini_Ghee_Roast.jpg) | Cropped and resized |
+| pongal | Shafana jasmine | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Ven pongal with sambar and chutney.jpg](https://commons.wikimedia.org/wiki/File:Ven_pongal_with_sambar_and_chutney.jpg) | Cropped and resized |
+| poori-masala | Dr. Chinchu C. | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Poori Masala Tamil Nadu.jpg](https://commons.wikimedia.org/wiki/File:Poori_Masala_Tamil_Nadu.jpg) | Cropped and resized |
+| medu-vada | Ravi Talwar | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [File:Medu Vada with chutnies.jpg](https://commons.wikimedia.org/wiki/File:Medu_Vada_with_chutnies.jpg) | Cropped and resized |
+| onion-uttapam | Nish1892 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Onion Tomato Uttapam.jpg](https://commons.wikimedia.org/wiki/File:Onion_Tomato_Uttapam.jpg) | Cropped and resized |
+| gobi-65 | Andy Li | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | [File:GOBI 65 - Mini Madras 2026-05-14.jpg](https://commons.wikimedia.org/wiki/File:GOBI_65_-_Mini_Madras_2026-05-14.jpg) | Cropped and resized |
+| fish-fry | Nundhaa | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Seer Fish Fry at Home.jpg](https://commons.wikimedia.org/wiki/File:Seer_Fish_Fry_at_Home.jpg) | Cropped and resized |
+| prawn-pepper-fry | Malini Chandrasekar | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Spicy Prawn fry.jpg](https://commons.wikimedia.org/wiki/File:Spicy_Prawn_fry.jpg) | Cropped and resized |
+| chicken-65 | Amiyashrivastava | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [File:Chicken 65 (Dish).jpg](https://commons.wikimedia.org/wiki/File:Chicken_65_(Dish).jpg) | Cropped and resized |
+| parotta | Thamizhpparithi Maari | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:An image of Parotta.jpg](https://commons.wikimedia.org/wiki/File:An_image_of_Parotta.jpg) | Cropped and resized |
+| chapati | Thamizhpparithi Maari | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:A depiction of Chapaties.jpg](https://commons.wikimedia.org/wiki/File:A_depiction_of_Chapaties.jpg) | Cropped and resized |
+| veg-meals | Reema Jalihal | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Dasara festival meal on banana leaf with holige.jpg](https://commons.wikimedia.org/wiki/File:Dasara_festival_meal_on_banana_leaf_with_holige.jpg) | Cropped and resized |
+| chicken-meals | Aashita Kawatra | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:South Indian non-veg Meals.jpg](https://commons.wikimedia.org/wiki/File:South_Indian_non-veg_Meals.jpg) | Cropped and resized |
+| fish-curry-meals | goanfishcurryrice3 | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | [File:Fish Curry Rice Thali (28299351845).jpg](https://commons.wikimedia.org/wiki/File:Fish_Curry_Rice_Thali_(28299351845).jpg) | Cropped and resized |
+| veg-fried-rice | Shafana jasmine | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Veg fried rice homemade.jpg](https://commons.wikimedia.org/wiki/File:Veg_fried_rice_homemade.jpg) | Cropped and resized |
+| chicken-fried-rice | Andy Li | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | [File:Siam Fried Rice with Chicken by Papaya, Hove.jpg](https://commons.wikimedia.org/wiki/File:Siam_Fried_Rice_with_Chicken_by_Papaya,_Hove.jpg) | Cropped and resized |
+| veg-biryani | Nish1892 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Hyderabadi Vegetable Biryani.jpg](https://commons.wikimedia.org/wiki/File:Hyderabadi_Vegetable_Biryani.jpg) | Cropped and resized |
+| chicken-biryani | Vee Satayamas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [File:Biryani with Chicken Golek.jpg](https://commons.wikimedia.org/wiki/File:Biryani_with_Chicken_Golek.jpg) | Cropped and resized |
+| mutton-biryani | Kennedy Bundi | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Mutton Biriani with sliced onion rings and lettuce.JPG](https://commons.wikimedia.org/wiki/File:Mutton_Biriani_with_sliced_onion_rings_and_lettuce.JPG) | Cropped and resized |
+| egg-biryani | Thamizhpparithi Maari | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:An Egg Biryani.jpg](https://commons.wikimedia.org/wiki/File:An_Egg_Biryani.jpg) | Cropped and resized |
+| chilli-chicken | Gaurav Dhwaj Khadka | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Chicken Chilli 1.jpg](https://commons.wikimedia.org/wiki/File:Chicken_Chilli_1.jpg) | Cropped and resized |
+| pepper-chicken | Vis M | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Pepper chicken 2.jpg](https://commons.wikimedia.org/wiki/File:Pepper_chicken_2.jpg) | Cropped and resized |
+| gobi-manchurian | Yakshitha | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:ಗೋಬಿ ಮಂಚುರಿ.jpg](https://commons.wikimedia.org/wiki/File:%E0%B2%97%E0%B3%8B%E0%B2%AC%E0%B2%BF_%E0%B2%AE%E0%B2%82%E0%B2%9A%E0%B3%81%E0%B2%B0%E0%B2%BF.jpg) | Cropped and resized |
+| paneer-butter-masala | Gpkp | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Paneer Butter Masala (2026).jpg](https://commons.wikimedia.org/wiki/File:Paneer_Butter_Masala_(2026).jpg) | Cropped and resized |
+| mushroom-masala | Dr. Raju Kasambe | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Mushroom Masala by Dr. Raju Kasambe IMG 20190701 (9).jpg](https://commons.wikimedia.org/wiki/File:Mushroom_Masala_by_Dr._Raju_Kasambe_IMG_20190701_(9).jpg) | Cropped and resized |
+| filter-coffee | Pranchiyettan | [CC BY-SA 2.5 in](https://creativecommons.org/licenses/by-sa/2.5/in/deed.en) | [File:GKN Filter Coffee DSC 1038.JPG](https://commons.wikimedia.org/wiki/File:GKN_Filter_Coffee_DSC_1038.JPG) | Cropped and resized |
+| tea | Miansari66 | Public domain | [File:Masala Chai.JPG](https://commons.wikimedia.org/wiki/File:Masala_Chai.JPG) | Cropped and resized |
+| fresh-lime-juice | Siddhantsahni28 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Fresh Lime.JPG](https://commons.wikimedia.org/wiki/File:Fresh_Lime.JPG) | Cropped and resized |
+| rose-milk | Harikrishnan N | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Rose Milk - Sri Arasan Sweets, Trichy - TamilNadu - PXL1447.jpg](https://commons.wikimedia.org/wiki/File:Rose_Milk_-_Sri_Arasan_Sweets,_Trichy_-_TamilNadu_-_PXL1447.jpg) | Cropped and resized |
+| badam-milk | Thamizhpparithi Maari | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:A cup of chilled Badam milk.jpg](https://commons.wikimedia.org/wiki/File:A_cup_of_chilled_Badam_milk.jpg) | Cropped and resized |
+| gulab-jamun | Ali A. Fazal | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [File:Bowl of Gulab Jamun.JPG](https://commons.wikimedia.org/wiki/File:Bowl_of_Gulab_Jamun.JPG) | Cropped and resized |
+| payasam | DreamyFlutura11 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Vermicelli Paysam.jpg](https://commons.wikimedia.org/wiki/File:Vermicelli_Paysam.jpg) | Cropped and resized |
+| ice-cream | Mitchellhobbs | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Bowl ~ Ice cream.jpg](https://commons.wikimedia.org/wiki/File:Bowl_~_Ice_cream.jpg) | Cropped and resized |
