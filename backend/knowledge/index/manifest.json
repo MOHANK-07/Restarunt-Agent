@@ -1,0 +1,431 @@
+{
+ "format": "baratie-embedding-index",
+ "format_version": 1,
+ "provider": "gemini",
+ "model": "gemini-embedding-2",
+ "dimensions": 768,
+ "document_format": "title: {title} | text: {text}",
+ "query_format": "task: question answering | query: {query}",
+ "knowledge_version": "5aed7262526b39e1",
+ "built_at": "2026-12-30T13:43:26Z",
+ "prompt_tokens": 6816,
+ "chunks": [
+  {
+   "id": "allergens#not-verified",
+   "sha256": "73db7d49bdc9aaf5276d213112200fc4c404a7e3ff44004ab92f2df331ee9445"
+  },
+  {
+   "id": "allergens#cross-contact",
+   "sha256": "61c68ba750d4f2c46677d53998e1c428d7e0147a70e13b7cb1fdd152b9521cd6"
+  },
+  {
+   "id": "allergens#what-to-do",
+   "sha256": "344dc938efe676e85499b85efef6a1ea44b5c45acff0e9812c57930ce9b0af73"
+  },
+  {
+   "id": "dietary_information#veg-marks",
+   "sha256": "ca7c4ffc43a339c1b8180f6051ad939ed6bb1328fb163def962fd878cfbfbd84"
+  },
+  {
+   "id": "dietary_information#egg",
+   "sha256": "737dfe0a8737762390c5087b65222c8e329e67e2439a25f0490d421efd514edd"
+  },
+  {
+   "id": "dietary_information#vegan",
+   "sha256": "6d13439a920005cb9644fab3e7491d019eb523975e858abc3bec0a5cfbe09e95"
+  },
+  {
+   "id": "dietary_information#jain",
+   "sha256": "8e8e656b869325e5af88d3741916e80f9bc9731d8074dda07fdd30a627bf7f42"
+  },
+  {
+   "id": "dietary_information#gluten",
+   "sha256": "3a26415e45260798ff7f1408a079a785ad27b1ef8a44a50bae7a7b8f3402113d"
+  },
+  {
+   "id": "dietary_information#halal",
+   "sha256": "c78edcb5818ea337c720b0c4684caddf7b0f08565e4e4d7d2b2c5cece901ef28"
+  },
+  {
+   "id": "ingredients#descriptions",
+   "sha256": "5eeca2096b43e09afb51da28973f64019ef43a90c8e6507a5ee4ce64126114ef"
+  },
+  {
+   "id": "ingredients#substitutions",
+   "sha256": "a1238977fdc870fc820bdae83cafbcad154f3143bc49515c12a5ec364e714bab"
+  },
+  {
+   "id": "ingredients#biryani",
+   "sha256": "8167314a231df2cb022d20a07b3e688ecb53e5ed8089d5bbdea50b4b807815a6"
+  },
+  {
+   "id": "offers#current-offers",
+   "sha256": "ae291d612ea3c47675ce3fe606d86b39c4ca4c8cebc79406c1ada3e99b1af29b"
+  },
+  {
+   "id": "restaurant_faq#vegetarian-restaurant",
+   "sha256": "397b2a81cbb7d03e23319c1d22846caa758899c48e041c6944a2bc78f92e16d5"
+  },
+  {
+   "id": "restaurant_faq#cuisine",
+   "sha256": "1121e563d6a0d60a82eb20981865a46c21f5d760c03bacff9ab59e93863121d1"
+  },
+  {
+   "id": "restaurant_faq#why-unavailable",
+   "sha256": "83f7bed6877c7531a26a27144f6b9f6604cc0a210eed09e5eeebfdaa70ac5800"
+  },
+  {
+   "id": "restaurant_faq#waiting-times",
+   "sha256": "67a075fc4d955959f82e6297c216bdaf2c0fae14ad523c55c21bbeb61b1635fa"
+  },
+  {
+   "id": "restaurant_faq#spice-levels",
+   "sha256": "0bed3e535dbc59e091e0df45b8bb83673c9490542edc9c2d5840799aea68c5d8"
+  },
+  {
+   "id": "restaurant_faq#breakfast-all-day",
+   "sha256": "82e24676c5643541e9f18ea5331a16feff265682533ccb85664e000b7e26338e"
+  },
+  {
+   "id": "restaurant_faq#no-account",
+   "sha256": "8ba5d5fb1b1a620c633036ef7f73698ba10357c9abb139666326ed29f1357034"
+  },
+  {
+   "id": "restaurant_faq#privacy",
+   "sha256": "74ebd4ea83c4cbf9c467f92e2ad23ccdb9145e087b0ef6efa0d269db32d2ed38"
+  },
+  {
+   "id": "restaurant_history#about",
+   "sha256": "7f984e00f1a34ff9ba946af67cffa5a1c57a2e3e74f338fad0c3b5eea40ea7ea"
+  },
+  {
+   "id": "restaurant_history#location",
+   "sha256": "fe136b292eb0e18218c408f9653c73fd4b81f0d3541efb9de3868a63ae7c6bc0"
+  },
+  {
+   "id": "restaurant_history#kitchen",
+   "sha256": "dc4700ff02f1974a41ebf9b6beb85fb9b782defd5019a5c91ff500015e1d3761"
+  },
+  {
+   "id": "restaurant_policies#opening-hours",
+   "sha256": "0df334b11e57dc1d37d38386446bdb9cf195d6ebc6d7a543c147874ddf71490c"
+  },
+  {
+   "id": "restaurant_policies#dine-in-only",
+   "sha256": "c1415345ceda46be22899f82ffb01253142e87d550923935a684c003731482b5"
+  },
+  {
+   "id": "restaurant_policies#tables",
+   "sha256": "fc2c52bdac54f0036577557c40885d122b998f09a918511f692efd47a24ecddb"
+  },
+  {
+   "id": "restaurant_policies#reservations",
+   "sha256": "4ef6559011876f6e200a2c78fc99fdea802dde1217507eb15ead3da3b3606c79"
+  },
+  {
+   "id": "restaurant_policies#ordering",
+   "sha256": "d5cb666e2dbd19906c2a773bef1b4e106b12f154d13ca593bcd14b4f6741a374"
+  },
+  {
+   "id": "restaurant_policies#changing-an-order",
+   "sha256": "da475b6d7beb10032fb7106a6f0e02b36468baeb896bc41e9fb4133f9c51a6fe"
+  },
+  {
+   "id": "restaurant_policies#kitchen-notes",
+   "sha256": "0532da888424639becf53880da523a43f974cef41eaf2956c76e2081d673b093"
+  },
+  {
+   "id": "restaurant_policies#serving-choices",
+   "sha256": "e3a22647ab6591370a68719b12d9b014caacdd540ab3550c603f6ad4b5eef3c8"
+  },
+  {
+   "id": "restaurant_policies#unavailable-dishes",
+   "sha256": "fbf9b38ae591b6739bda0d766f168910c8c3e0d1f366e039cc638bdf759f8da0"
+  },
+  {
+   "id": "restaurant_policies#prices-and-charges",
+   "sha256": "c47c8745c23e2648422707566345f25862ef23d9f3237519c4688e96b6faad7f"
+  },
+  {
+   "id": "restaurant_policies#payment",
+   "sha256": "a7b4c51bf4ecefcf2b8132d37ba5f9fb11bd442585399aefef6faf273b06b9ff"
+  },
+  {
+   "id": "restaurant_policies#outside-food",
+   "sha256": "bfa69480169cb17d858c3187455e1123a95574d8c7f3c2c9dd406c40f0451302"
+  },
+  {
+   "id": "restaurant_policies#alcohol-and-smoking",
+   "sha256": "20d3a27ee324cef38ad8533afa7feb944cf187b955b60041d39db5b7518bda48"
+  },
+  {
+   "id": "restaurant_policies#pets",
+   "sha256": "3386679d99a5baf3f7a48d696b357d0d11fde687a9c9bf14f4d17046effc9461"
+  },
+  {
+   "id": "restaurant_services#service-requests",
+   "sha256": "e454581c68e38c8a1c66776d5479845c5c9e941f240dfd5bad4d8730b0bd69ac"
+  },
+  {
+   "id": "restaurant_services#water",
+   "sha256": "18d08f55d9abfe679bb55cb3af63b6dc2ddaf09a8265a1d8de5752a810fea866"
+  },
+  {
+   "id": "restaurant_services#tissues",
+   "sha256": "e901371711f049e19a3afadf98b2dbb0d4d6d74314fd986bfd074729bb481b12"
+  },
+  {
+   "id": "restaurant_services#cutlery",
+   "sha256": "0f615d86446d7ef5602d5a74b7a220458a0c3675940d82baf607ad81272b3eff"
+  },
+  {
+   "id": "restaurant_services#cleaning",
+   "sha256": "4975c5dddbe3c6e4bdc7e17f2db9a393a6a7610461e6617740b6936b23720799"
+  },
+  {
+   "id": "restaurant_services#bill-request",
+   "sha256": "926c74898133e240cdddc0be7ebb5cdbad185af76463380fae20fad8b18fe752"
+  },
+  {
+   "id": "restaurant_services#children",
+   "sha256": "e336ee2d2a3bf487697feb2f9e6153892936dd8c5382a6e3eeffdd314aca05e9"
+  },
+  {
+   "id": "restaurant_services#accessibility",
+   "sha256": "af17c867b4564e9218c5ce411f0f7d529e2025160c9b045f2b88179556f49e04"
+  },
+  {
+   "id": "restaurant_services#wifi",
+   "sha256": "62f5b56e0644f559de69dd2e99b3479c1554870a559f7b510f6f58eafba1b019"
+  },
+  {
+   "id": "restaurant_services#aaru",
+   "sha256": "22c1be35184249415955a39bb3c2eeba8dd54c0c3a72ab502c89ab0d736c483b"
+  },
+  {
+   "id": "menu_information#idli",
+   "sha256": "9d3f7dd8b21648eee94f28f1e2db8b449fe0342db997bd11913c13e3c89ea461"
+  },
+  {
+   "id": "menu_information#plain-dosa",
+   "sha256": "c8fef05f26ac24b57c34341241fa104f2d316546da676f55728cf2147cb1042d"
+  },
+  {
+   "id": "menu_information#masala-dosa",
+   "sha256": "327b47e64f10fc88d96b314863af94eb068191426976291735fca54f456edcb1"
+  },
+  {
+   "id": "menu_information#ghee-roast",
+   "sha256": "e4dff0526471d2eec9ac148dfda5147579a04eb3134a47573af1cab0454954d8"
+  },
+  {
+   "id": "menu_information#pongal",
+   "sha256": "e4a2328d22fd956333b8d38e36e8d134609d8ad63a80ff5b993f89a55c83d0c8"
+  },
+  {
+   "id": "menu_information#poori-masala",
+   "sha256": "e023115d1a2d50ecddf26c4250f726d75da4261232a124e5655d536d1e221174"
+  },
+  {
+   "id": "menu_information#medu-vada",
+   "sha256": "44df05ecab9ff9519cd8d0dbd5711b8036de303d061d45f8c25f5d0c04c0ed29"
+  },
+  {
+   "id": "menu_information#onion-uttapam",
+   "sha256": "9aa537041f13bd80f724d9d766055a788c82011a7313a1a021b123c4d404d469"
+  },
+  {
+   "id": "menu_information#gobi-65",
+   "sha256": "56fb7f1100b9cfa0db465523db001f5fd9134999aeb55d3943f6262e51e6d797"
+  },
+  {
+   "id": "menu_information#fish-fry",
+   "sha256": "411f5a2990285d37625556bfdebb2dff6769513206e01ef5ea15c4499ceb52c0"
+  },
+  {
+   "id": "menu_information#prawn-pepper-fry",
+   "sha256": "473b10be0da17277d0a1f44e8ee5f1246fcb77d03788ec39945d1494e9ecb8b2"
+  },
+  {
+   "id": "menu_information#parotta",
+   "sha256": "d2220fac12d165756809add87ac5133623e52ed792fdd50405f34d080a46441b"
+  },
+  {
+   "id": "menu_information#chapati",
+   "sha256": "98f6c569199b71fc97798a20aea5d27c115ce5cdf6787feed1eed4bae3d2be2c"
+  },
+  {
+   "id": "menu_information#veg-meals",
+   "sha256": "6cd4dfa1ccdb17f4114ca3ba7b3ee50cb6ce50e01261a5c5f2c9bae9c3369059"
+  },
+  {
+   "id": "menu_information#chicken-meals",
+   "sha256": "5bd959df908fb20fb25766afc179aaecba7d7f2205b1e03a2d3450d2fa24c805"
+  },
+  {
+   "id": "menu_information#fish-curry-meals",
+   "sha256": "930989e81c07c30a5a0ec7950238fd6d13a2b93f0a49c420be27b5d24118f627"
+  },
+  {
+   "id": "menu_information#veg-fried-rice",
+   "sha256": "267b86864672856d9274e8be70027a91086dab7c02d9193ab8112f61637dd3b0"
+  },
+  {
+   "id": "menu_information#chicken-fried-rice",
+   "sha256": "c2470757d23d6942221904a869b75a2c263a72d241c6a7ca14abeadbd986c3f6"
+  },
+  {
+   "id": "menu_information#veg-biryani",
+   "sha256": "7a1ac2c39a9b5b4e06515aed61e85e5001baaae64ffbc8e7f418055ab7512c91"
+  },
+  {
+   "id": "menu_information#chicken-biryani",
+   "sha256": "7a10a5d617230360465f270a230286c0cc565cd1323f925e3215ab9ebc2be84e"
+  },
+  {
+   "id": "menu_information#mutton-biryani",
+   "sha256": "abf6578834006e6bc558340523973091d69f5e6ae261fe56df7d648189bdc5a9"
+  },
+  {
+   "id": "menu_information#egg-biryani",
+   "sha256": "6b96e044709217a5b9ebedde5ac54824d090bc6e30863d943124a2f06ea98b4f"
+  },
+  {
+   "id": "menu_information#chicken-65",
+   "sha256": "e407882f072875096f53994eb0b1fbbf282965ef1ea1c73b4ad85e5102d6875c"
+  },
+  {
+   "id": "menu_information#chilli-chicken",
+   "sha256": "49eee0e3bdd027da219194bb824c8a19d2458a2b224a27792ad4d4be9fe73e63"
+  },
+  {
+   "id": "menu_information#pepper-chicken",
+   "sha256": "516daff1e0da3ac10253047aec8006fa2a861a673b20d7e12b21b25353742462"
+  },
+  {
+   "id": "menu_information#gobi-manchurian",
+   "sha256": "43210fa796eb0c6233ee5f2cce5a77982b5fd415f09cce3a747da76850116fa1"
+  },
+  {
+   "id": "menu_information#paneer-butter-masala",
+   "sha256": "2f715a4f75faf140e2aaba041b90144a4dbbdabec3184694298a61c64a4a310e"
+  },
+  {
+   "id": "menu_information#mushroom-masala",
+   "sha256": "c1e352b64b079280c07297fa7dd3a8dc414d34ed3bced0defe319a2e948acb97"
+  },
+  {
+   "id": "menu_information#filter-coffee",
+   "sha256": "33109d7d37e6c58f0afee7586a32765468775f066f110b28e58a9eafbd76ca1c"
+  },
+  {
+   "id": "menu_information#tea",
+   "sha256": "4145f33d263e70646243808870185d10003e4f351698e8e63519e4b6658ec496"
+  },
+  {
+   "id": "menu_information#fresh-lime-juice",
+   "sha256": "a39722e8812807bc77cf537ef2d7144f437bbfd392dafae6401b4b1c55ec9eee"
+  },
+  {
+   "id": "menu_information#rose-milk",
+   "sha256": "45836b34da3671b79715a723389c2b1423c4e52d955ac71ee21a2e2c1e24fe79"
+  },
+  {
+   "id": "menu_information#badam-milk",
+   "sha256": "19032403440d717723f00482e581a955385c634490804fd79204acdd7daa65a6"
+  },
+  {
+   "id": "menu_information#gulab-jamun",
+   "sha256": "bc2bab005fe321620419b83fa59c4e75a3f3443cec76119d9bf64793791b4ac4"
+  },
+  {
+   "id": "menu_information#payasam",
+   "sha256": "3bfb112aa0e4c056f6a745e5c557a8585ff99d6f2b101a4dd7ebc7f5706bb9e3"
+  },
+  {
+   "id": "menu_information#ice-cream",
+   "sha256": "4db67380311d30f6347ba3d7ce3eb87634a4a5501fe5dd120e263971f8ddc3b7"
+  },
+  {
+   "id": "menu_information#section-breakfast",
+   "sha256": "784b884d908d4718d7d9da631caa9e1aa9cc6f85c4fd8e77dd5ab72912ca6aa4"
+  },
+  {
+   "id": "menu_information#section-starters",
+   "sha256": "2b88db12da21ef334d89091282c423e6842a7b3638a0660eaf429aa1c0cca13e"
+  },
+  {
+   "id": "menu_information#section-main-course",
+   "sha256": "db0aa128ad1d649bf69facfd3177d1deb40b3b9f702d780d348a4e532dd0d9e7"
+  },
+  {
+   "id": "menu_information#section-biryani",
+   "sha256": "6cfb5f9ecf11fd6dae33f2cbb7aacc56722fc8fd45839a422b189dcb66435f28"
+  },
+  {
+   "id": "menu_information#section-side-dishes",
+   "sha256": "2784271171ce6e3aafdb08dc0ddf2894bbbf83e924f317af80bda93acfd4b4db"
+  },
+  {
+   "id": "menu_information#section-beverages",
+   "sha256": "45660f711b2e2527c67ff26f7b10c1d588cb1d50dff324eb7cab0eaec45d48ff"
+  },
+  {
+   "id": "menu_information#section-desserts",
+   "sha256": "fac40a94f5f428d7f96977dbe55dddf8e37eaab93708a03e16ea2f9424c34084"
+  },
+  {
+   "id": "menu_information#veg-dishes",
+   "sha256": "2689199be8c0d8406ae8e40f01d9f99e77e1c93016d5dd93c401aca15d70fa8a"
+  },
+  {
+   "id": "menu_information#non-veg-dishes",
+   "sha256": "2fa733b60f5ca18b8944af47b5399aac3a203b041671d30c573d0dfe43d78a2f"
+  },
+  {
+   "id": "menu_information#best-sellers",
+   "sha256": "5e7273bf65739e88f83d29c35177a5a04aadd15df4bffd101545d33d229dfd51"
+  },
+  {
+   "id": "menu_information#spice-levels",
+   "sha256": "3487dd351e013a0b7911926c1295c3b87487b81f531e7051c6eb1d54903466a2"
+  },
+  {
+   "id": "allergens_named_in_menu#tree-nuts",
+   "sha256": "9a73ce57da472abb6247f499802171e59934a6fdfae88bd87c0332c97ec52a57"
+  },
+  {
+   "id": "allergens_named_in_menu#milk",
+   "sha256": "0cf0b11f682f54fe34b2624247e9da4a6fab0647e5d90508774b91f36d7b28d1"
+  },
+  {
+   "id": "allergens_named_in_menu#wheat",
+   "sha256": "7aa24010c71d49525d4a8d047f4d22cd6bd8bf2f999004c6f6581d9c8025eb1a"
+  },
+  {
+   "id": "allergens_named_in_menu#egg",
+   "sha256": "7a4e2013383afdfbc0f75697cf5ddb3cca9effa5e9f4a7da96f70e6b218b4624"
+  },
+  {
+   "id": "allergens_named_in_menu#fish",
+   "sha256": "93e35e4b661879d8c8b392356b70573ad1c4d309de075af21ad80af2de28c57d"
+  },
+  {
+   "id": "allergens_named_in_menu#shellfish",
+   "sha256": "88294b4f418ff1d89633b8370ac27a54e2967fbc233dd6d86641280fff14e77e"
+  },
+  {
+   "id": "allergens_named_in_menu#soy",
+   "sha256": "f3632a42b6efd6af9b5adc3d22127c9f918d6ed3042f3a5b7fb08fbddf3b4436"
+  },
+  {
+   "id": "allergens_named_in_menu#coconut",
+   "sha256": "a00fdecc6992a780770c7aaf95c345a8e81c2223fe38f4c09bab72c0b2d46e30"
+  }
+ ],
+ "vectors": {
+  "file": "embeddings.npy",
+  "dtype": "float32",
+  "sha256": "802fa1fde7b8b9d58d5170ffcfe9e7da81c7dc09133cd46905b26cd31b417e20"
+ }
+}

@@ -26,6 +26,23 @@ Other scripts:
 | `npm test` | Unit tests (Vitest): seating engine, pathfinding, cart maths, filters, store, mock kitchen |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
+| `npm run test:e2e` | Browser journeys (Playwright): builds, starts one production server, runs the suite, stops the server |
+
+### Browser journeys
+
+`npm run test:e2e` uses your installed Google Chrome (no browser download) with one worker. It serves the app on `127.0.0.1:3100` and stops right away if that port is taken (set `E2E_PORT` to use another). The journeys live in `e2e/`, with shared steps in `e2e/support/journey.ts`.
+
+```bash
+npm run test:e2e                                       # build + all journeys
+E2E_SKIP_BUILD=1 npx playwright test e2e/menu.spec.ts  # reuse a current .next build, one file
+npx playwright show-report                             # HTML report of the last run
+```
+
+Results go to `test-results/` and `playwright-report/` (both git-ignored). Vitest only picks up `src/**/*.test.ts`, so the two suites stay separate.
+
+### Backend (in progress)
+
+A FastAPI service is being built in `backend/`. The UI does not call it yet. See [backend/README.md](backend/README.md) to run and test it.
 
 ## Trying the kitchen scenarios
 
@@ -40,7 +57,7 @@ The `error` scenario fails the first check of each order, so **Retry** succeeds.
 
 ## Tech
 
-Next.js 16 (App Router, Turbopack), React 19.3, TypeScript, Tailwind CSS 4, Motion for React, Zustand, Lucide icons, Web Audio API, Vitest.
+Next.js 16 (App Router, Turbopack), React 19.3, TypeScript, Tailwind CSS 4, Motion for React, Zustand, Lucide icons, Web Audio API, Vitest, Playwright.
 
 - **Restaurant scene**: hand-built SVG furniture and articulated characters (front, back and side views) in a 1000×900 logical coordinate space, scaled to fit. A single `requestAnimationFrame` loop writes transforms straight to the DOM (no React render per frame) and sleeps when nobody moves. Walking uses A* on an occupancy grid with string-pulling and corner rounding, so guests never cross tables or walls. Depth is sorted by floor position.
 - **State**: one Zustand store persisted to `sessionStorage` (refresh-safe, cleared with the tab). Only the sound preference uses `localStorage`. Totals are always derived from cart quantities and menu prices. Any change to the table, guests or dishes invalidates the kitchen review, so an old answer is never shown for a new order.
