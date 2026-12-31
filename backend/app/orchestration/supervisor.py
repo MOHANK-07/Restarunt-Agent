@@ -93,6 +93,7 @@ from app.orchestration.state import (
     SuggestedAction,
     TurnInput,
     UpdateDraftItem,
+    diets_of,
     no_constraints,
 )
 from app.rag.analysis import QueryAnalysis, QueryAnalyzer
@@ -156,12 +157,113 @@ _SPICE_STATEMENTS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )  # fmt: skip
 
 
+# Unverified diets in folded text, by their stored name (``UnverifiedDiet``).
+_DIET_NAMES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (name, re.compile(pattern))
+    for name, pattern in (
+        ("vegan", r"\bvegans?\b"),
+        ("jain", r"\bjains?\b"),
+        ("halal", r"\bhalal\b"),
+        ("kosher", r"\bkosher\b"),
+        ("gluten_free", r"\bgluten[\s-]?free\b"),
+        ("dairy_free", r"\bdairy[\s-]?free\b"),
+        ("lactose_free", r"\blactose[\s-]?free\b"),
+        ("nut_free", r"\bnut[\s-]?free\b"),
+        ("egg_free", r"\begg[\s-]?free\b"),
+        ("allergen_free", r"\ballergen[\s-]?free\b"),
+        ("no_onion_garlic", r"\bno (onions?|garlic)\b"),
+    )
+)
+# Who the statement is about: the guest, their table, or someone at it.
+_DIET_SUBJECT = re.compile(
+    r"\b(i'm|i'd|i've|we're|we've|im|i|we|my \w+(?: \w+)? (?:is|are|has|follows|eats)|"
+    r"(?:he|she|they)(?:'s|'re| is| are| has| follows| eats))\b"
+)
+# The only words allowed between the subject and the diet in a statement: "I'm a strict
+# vegan", "I follow a Jain diet", "we only eat halal", "I'm on a gluten-free diet". Any
+# other word ("I love vegan food", "can I get vegan food?") is not a statement about oneself.
+_DIET_FILLER = frozenset(
+    [
+        "a",
+        "an",
+        "am",
+        "are",
+        "is",
+        "be",
+        "been",
+        "also",
+        "only",
+        "strictly",
+        "strict",
+        "fully",
+        "completely",
+        "now",
+        "currently",
+        "mostly",
+        "follow",
+        "follows",
+        "following",
+        "eat",
+        "eats",
+        "eating",
+        "keep",
+        "keeps",
+        "keeping",
+        "observe",
+        "need",
+        "needs",
+        "must",
+        "have",
+        "has",
+        "to",
+        "can",
+        "on",
+        "diet",
+    ]
+)
+_DIET_NEGATION = frozenset(
+    ["not", "n't", "no", "never", "longer", "aren't", "isn't", "don't", "doesn't", "dont"]
+)
+# "I have no dietary restrictions", "I eat everything": no unverified diet any more.
+_NO_DIET = re.compile(
+    r"\b(i|we)\b[^.?!]{0,20}\b(no (dietary |diet )?restrictions?|eat (everything|anything))\b"
+)
+
+
+def diet_statements(folded_text: str) -> list[tuple[str, str, tuple[int, int]]]:
+    """(diet, "stated" or "negated", span) for every diet a sentence of ``folded_text`` says
+    the guest (or someone at the table) follows or no longer follows. Questions and
+    mentions about the menu ("Do you have vegan dishes?") are not statements."""
+    found = []
+    for name, pattern in _DIET_NAMES:
+        for match in pattern.finditer(folded_text):
+            start = max(folded_text.rfind(mark, 0, match.start()) for mark in ".?!;,") + 1
+            subjects = list(_DIET_SUBJECT.finditer(folded_text, start, match.start()))
+            if not subjects:
+                continue
+            subject = subjects[-1]
+            between = re.findall(r"[a-z']+", folded_text[subject.end() : match.start()])
+            words = [w.removeprefix("'") for w in between]
+            contracted = [w for w in words if w.endswith("n't")]
+            plain = [w for w in words if not w.endswith("n't")]
+            if len(words) > 5 or any(
+                w not in _DIET_FILLER and w not in _DIET_NEGATION for w in plain
+            ):
+                continue
+            negated = bool(contracted) or any(w in _DIET_NEGATION for w in plain)
+            found.append((name, "negated" if negated else "stated", (subject.start(), match.end())))
+    return found
+
+
 @dataclass(frozen=True, slots=True)
 class Stated:
     allergies: frozenset[str] = frozenset()
     allergy_mentioned: bool = False
     food_type: str | None = None
     spice: str | None = None
+    diets: frozenset[str] = frozenset()  # unverified diets the guest says they follow
+    diets_removed: frozenset[str] = frozenset()  # "I'm not vegan any more"
+    no_diets: bool = False  # "I have no dietary restrictions"
 
 
 def _allergen_windows(text: str) -> Iterable[str]:
@@ -200,11 +302,15 @@ def stated_constraints(text: str) -> Stated:
         for token in raw_tokens(window):
             found.update(_ALLERGENS.get(token, ()))
     spice = next((name for name, pattern in _SPICE_STATEMENTS if pattern.search(folded_text)), None)
+    diets = diet_statements(folded_text)
     return Stated(
         allergies=frozenset(found),
         allergy_mentioned=allergy or bool(found),
         food_type="veg" if _VEGETARIAN.search(folded_text) else None,
         spice=spice,
+        diets=frozenset(name for name, kind, _ in diets if kind == "stated"),
+        diets_removed=frozenset(name for name, kind, _ in diets if kind == "negated"),
+        no_diets=bool(_NO_DIET.search(folded_text)),
     )
 
 
@@ -215,13 +321,16 @@ def merge_constraints(
     clear_food_type: bool = False,
     clear_spice: bool = False,
 ) -> Constraints:
-    """Allergies are only added; preferences may be set or cleared."""
+    """Allergies are only added; preferences and unverified diets may be set or cleared."""
     merged = sorted(set(current["allergies"]) | stated.allergies)
+    diets = set() if stated.no_diets else set(diets_of(current))
+    diets = (diets - stated.diets_removed) | stated.diets
     return Constraints(
         allergies=merged,
         allergy_mentioned=current["allergy_mentioned"] or stated.allergy_mentioned or bool(merged),
         food_type=None if clear_food_type else (stated.food_type or current["food_type"]),
         spice=None if clear_spice else (stated.spice or current["spice"]),
+        diets=sorted(diets),
     )
 
 
@@ -240,6 +349,9 @@ def session_constraints(remembered: Constraints | None, stored: Constraints | No
         allergy_mentioned=remembered["allergy_mentioned"] or stored["allergy_mentioned"],
         food_type=remembered["food_type"],
         spice=remembered["spice"],
+        # The checkpoint's diets are the latest; a checkpoint from before diets were kept
+        # has none recorded, so the stored ones hold.
+        diets=diets_of(remembered) if "diets" in remembered else diets_of(stored),
     )
 
 
@@ -304,6 +416,104 @@ _LISTING = re.compile(
     r"\b(what|which|show|list|any|do you have|do you serve|have you got|options)\b"
 )
 _MENU_WORD = re.compile(r"\bmenu\b")
+
+# Time and service-hours questions, answered from the turn's server clock reading.
+_GREETING_TIME = re.compile(r"\bgood (?:morning|afternoon|evening|night)\b")
+_TIME_QUESTION = re.compile(
+    r"\bwhat(?:'s| is) the (?:current )?time\b|\bwhat time is it\b|\bcurrent time\b"
+    r"|\btime (?:is it )?(?:right )?now\b|\bwhat time do you have\b"
+)
+_OPEN_QUESTION = re.compile(
+    r"\b(?:are|is) (?:you|baratie|the (?:restaurant|kitchen|dining room))(?: still)? open\b"
+    r"|\b(?:are|is) (?:you|baratie|the (?:restaurant|kitchen)) closed\b"
+    r"|\bopen (?:right )?now\b|\bstill (?:taking|accepting) orders\b"
+    r"|\b(?:are|is) (?:you|baratie|the kitchen) (?:still )?(?:taking|accepting) orders\b"
+    r"|\bcan (?:i|we) still order\b|\bis it too late to order\b"
+)
+_NOW = re.compile(r"\b(?:now|right now|at the moment|currently|at this hour|this time)\b")
+_NOW_MENU = re.compile(
+    r"\b(?:available|serving|served|on the menu|menu|can (?:i|we) (?:order|get|have|eat)"
+    r"|do you have|is there|what(?:'s| is) there|dishes|food)\b"
+)
+_PERIOD_WORDS = {
+    "overnight": "overnight",
+    "late night": "overnight",
+    "morning": "morning",
+    "afternoon": "afternoon",
+    "lunch": "afternoon",
+    "evening": "evening",
+    "night": "night",
+    "dinner": "night",
+    "tonight": "night",
+}
+_PERIOD_MENU = re.compile(
+    r"\b(?:(?P<a>overnight|late[- ]night|morning|afternoon|lunch|evening|night|dinner|tonight)\s+"
+    r"(?:menu|food|foods|dishes|items|options|specials)"
+    r"|(?:menu|food|foods|dishes|serve|served|have|eat|get|order|options)\b[^?.!]*?"
+    r"\b(?:in the |at |for |this |the )?(?P<b>overnight|late[- ]night|morning|afternoon|lunch"
+    r"|evening|night|dinner|tonight)"
+    r"|what(?:'s| is) for (?P<c>lunch|dinner))\b"
+)
+# "When can I get pongal?" asks about the hours: checked before draft requests ("can I get").
+_WHEN_QUESTION = re.compile(
+    r"^\W*(?:when (?:is|are|can (?:i|we) (?:get|have|order)|do you (?:serve|make|have))"
+    r"|what times? (?:is|are|do you serve|can (?:i|we) (?:get|have|order))"
+    r"|(?:at )?which (?:time|service|menu))\b"
+)
+_WHEN_SERVED = re.compile(
+    r"\b(?:served|available|serve)\b[^?.!]*\b(?:all day|in the (?:morning|afternoon|evening)"
+    r"|at night|for (?:breakfast|lunch|dinner)|in the night)\b"
+)
+
+
+# A suggestion for a named meal: "something for dinner", "what should I have for lunch?".
+_MEAL_REQUEST = re.compile(
+    r"\b(?:for|at) (?P<a>lunch|dinner|supper)\b|\b(?P<b>tonight|overnight)\b"
+    r"|\b(?:this|in the|for the) (?P<c>morning|afternoon|evening|night)\b"
+    r"|\b(?P<d>late[- ]night)\b"
+)
+_MEAL_PERIODS = {
+    "overnight": "overnight",
+    "late night": "overnight",
+    "lunch": "afternoon",
+    "dinner": "night",
+    "supper": "night",
+    "tonight": "night",
+    "morning": "morning",
+    "afternoon": "afternoon",
+    "evening": "evening",
+    "night": "night",
+}
+
+
+def meal_request(folded_text: str) -> str | None:
+    """The service a suggestion request names ("for dinner" is the night menu), if any."""
+    match = _MEAL_REQUEST.search(_GREETING_TIME.sub(" ", folded_text))
+    if match is None:
+        return None
+    word = match.group("a") or match.group("b") or match.group("c") or match.group("d")
+    return _MEAL_PERIODS[word.replace("-", " ")]
+
+
+def hours_question(folded_text: str, has_dish: bool) -> tuple[str | None, str | None]:
+    """(HoursQuestion or None, service filter or None) for one clause. A dish named or
+    referred to makes it a question about that dish's hours."""
+    text = _GREETING_TIME.sub(" ", folded_text)
+    if has_dish:
+        asked = _WHEN_QUESTION.search(text) or _WHEN_SERVED.search(text)
+        return ("dish", None) if asked else (None, None)
+    if _TIME_QUESTION.search(text):
+        return "time", None
+    if _OPEN_QUESTION.search(text):
+        return "open", None
+    if (match := _PERIOD_MENU.search(text)) is not None:
+        word = match.group("a") or match.group("b") or match.group("c")
+        return None, _PERIOD_WORDS[word.replace("-", " ")]
+    if _NOW.search(text) and _NOW_MENU.search(text):
+        return None, "now"
+    return None, None
+
+
 _REFERENCE = re.compile(
     r"\b(it|its|it's|that|this|these|those|they|them|both|the (first|second|third|last) "
     r"(one|option|choice|dish)?|that one|this one|option \d|number \d|#\d)\b"
@@ -380,6 +590,45 @@ CLARIFY_UNVERIFIED_DIET = (
     "I can't suggest dishes for that diet, because Baratie doesn't verify it. "
     "I can suggest vegetarian dishes, and a staff member can check them for you."
 )
+CLARIFY_STORED_DIET = (
+    "You told me you follow a {diets} diet. Baratie doesn't verify dishes for it, so I can't "
+    "suggest any; a staff member can check dishes for you. If that has changed, just tell me."
+)
+DIET_LABELS: dict[str, str] = {
+    "vegan": "vegan",
+    "jain": "Jain",
+    "halal": "halal",
+    "kosher": "kosher",
+    "gluten_free": "gluten-free",
+    "dairy_free": "dairy-free",
+    "lactose_free": "lactose-free",
+    "nut_free": "nut-free",
+    "egg_free": "egg-free",
+    "allergen_free": "allergen-free",
+    "no_onion_garlic": "no onion or garlic",
+}
+
+
+def diet_names(diets: Iterable[str]) -> str:
+    names = [DIET_LABELS.get(diet, diet) for diet in diets]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def stored_diet_clarification(diets: Sequence[str]) -> str:
+    return CLARIFY_STORED_DIET.format(diets=diet_names(diets))
+
+
+def stored_diet_listing(diets: Sequence[str]) -> str:
+    return (
+        f"These are menu dishes, not dishes checked for a {diet_names(diets)} diet: please ask "
+        "a staff member before you order."
+    )
+
+
+UNVERIFIED_DIET_LISTING = (
+    "These are menu dishes, not dishes checked for that diet: please ask a staff member "
+    "before you order."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -420,6 +669,7 @@ class _Clause:
     services_later: tuple[str, ...] = ()
     cancel_order: bool = False  # "cancel my order" naming no dish
     vague: bool = False  # only a knowledge search would answer it, on no recognised subject
+    hours: str | None = None  # HoursQuestion: answered from the turn's clock reading
 
     @property
     def claimed(self) -> bool:
@@ -437,6 +687,7 @@ class _Clause:
             or self.menu is not None
             or self.aspect
             or self.weather_question
+            or self.hours is not None
             or self.needs_dish
             or (self.knowledge and self.question is None and self._real_topic())
         )
@@ -528,6 +779,17 @@ def _classify(
         clause.knowledge = True
         clause.intents.append(Intent.RESTAURANT_POLICY)
         return clause
+    hours, period = hours_question(folded_text, bool(clause.subject))
+    if hours == "dish" and _WHEN_QUESTION.search(folded_text):
+        # "When can I get pongal?" is a question, not a request to add it.
+        clause.hours, clause.availability = hours, True
+        clause.intents.append(Intent.AVAILABILITY_QUERY)
+        return clause
+    if hours in ("time", "open"):
+        # "What time is it?", "Are you still open?": the clock reading answers it.
+        clause.hours = hours
+        clause.intents.append(Intent.RESTAURANT_POLICY)
+        return clause
 
     service = service_requests(text)
     clause.services, clause.services_negated = service.kinds, service.negated
@@ -577,9 +839,26 @@ def _classify(
             clause.knowledge = True
             clause.intents.append(_knowledge_intent(analysis))
         return clause
+    if hours == "dish":
+        # "When is pongal served?": the dish's hours and whether it is served now.
+        clause.hours, clause.availability = hours, True
+        clause.intents.append(Intent.AVAILABILITY_QUERY)
+        return clause
+    if period is not None and not _RECOMMEND.search(folded_text):
+        # "What's on the morning menu?", "What can I order now?": one service's dishes.
+        clause.menu = MenuFilter(
+            food_ids=[],
+            category=analysis.category,
+            food_type=analysis.food_type,
+            max_price_paise=None,
+            period=period,
+        )
+        clause.hours = "menu"
+        clause.intents.append(Intent.MENU_QUERY)
+        return clause
     food_context = bool(clause.subject or analysis.category or analysis.food_type)
 
-    if UNVERIFIED_DIET.search(folded_text):
+    if UNVERIFIED_DIET.search(folded_text) and not _only_negated_diets(folded_text):
         clause.unverified_diet = True
         clause.knowledge = True
         clause.intents.append(Intent.MENU_QUERY)
@@ -682,6 +961,45 @@ def _classify(
     return clause
 
 
+def _only_negated_diets(folded_text: str) -> bool:
+    """Every diet the text names is one the guest says they no longer follow."""
+    statements = diet_statements(folded_text)
+    return (
+        bool(statements)
+        and all(kind == "negated" for _, kind, _ in statements)
+        and len(statements) >= len(UNVERIFIED_DIET.findall(folded_text))
+    )
+
+
+def guard_unverified_diets(plan: Plan, constraints: Constraints) -> Plan:
+    """No suggestions while the session has an unverified diet, whichever path planned the
+    turn (rules, a button, the model's choice). Lookups, answers and explicit draft changes
+    still run; a menu listing says it is not checked for the diet."""
+    diets = diets_of(constraints)
+    if not diets:
+        return plan
+    guarded = Plan(**plan)  # type: ignore[typeddict-item]
+    notes = list(plan["notes"])
+    criteria = plan["recommendation"]
+    if criteria is not None:
+        dropped = {"kitchen"} | ({"weather"} if criteria["use_current_weather"] else set())
+        guarded["recommendation"] = None
+        guarded["branches"] = [b for b in plan["branches"] if b not in dropped]
+        intents = [i for i in plan["intents"] if i != Intent.FOOD_RECOMMENDATION.value]
+        guarded["intents"] = intents or [Intent.CLARIFICATION_REQUIRED.value]
+        guarded["intent"] = guarded["intents"][0]
+        guarded["clarify"] = plan["clarify"] or stored_diet_clarification(diets)
+    guarded["suggested"] = [
+        item for item in plan["suggested"] if item["action"].get("type") != "recommend"
+    ]
+    menu = plan["menu"]
+    listing = "menu" in guarded["branches"] and menu is not None and not menu["food_ids"]
+    if listing and UNVERIFIED_DIET_LISTING not in notes:
+        notes.append(stored_diet_listing(diets))
+    guarded["notes"] = list(dict.fromkeys(notes))
+    return guarded
+
+
 def _about(subject: Sequence[str], analyzer: QueryAnalyzer, text: str) -> str:
     """A follow-up question with the dishes it refers to named: "Chicken 65: is it fried?"."""
     names = {item.id: item.name for item in analyzer.corpus.menu}
@@ -728,6 +1046,9 @@ def _plan(
     conversation: str | None = None,
     needs_model: bool = False,
     order_id: str | None = None,
+    stale_selection: str | None = None,
+    hours: str | None = None,
+    meal_period: str | None = None,
 ) -> Plan:
     ordered = _unique(intents) or [Intent.CLARIFICATION_REQUIRED]
     if Intent.FOOD_RECOMMENDATION in ordered:  # what the guest asked for comes first
@@ -766,6 +1087,9 @@ def _plan(
         suggested=list(suggested),
         conversation=conversation,
         needs_model=needs_model,
+        stale_selection=stale_selection,
+        hours=hours,
+        meal_period=meal_period,
     )
 
 
@@ -889,6 +1213,75 @@ def _criteria_from_action(
     return _with_preferences(Extracted(criteria, None, frozenset(mentioned)), constraints)
 
 
+def constraints_tightened(basis: Constraints | None, current: Constraints) -> list[str]:
+    """What became stricter since ``basis``, in words for the guest: new allergies, an
+    allergy mentioned, a vegetarian preference, new unverified diets. Empty: none did."""
+    before = basis or no_constraints()
+    changes = []
+    allergies = sorted(set(current["allergies"]) - set(before["allergies"]))
+    if allergies:
+        names = [_ALLERGY_WORDS.get(name, name) for name in allergies]
+        changes.append(f"your allergy to {_and(names)}")
+    elif current["allergy_mentioned"] and not before["allergy_mentioned"]:
+        changes.append("your allergy")
+    if current["food_type"] == "veg" and before["food_type"] != "veg":
+        changes.append("your vegetarian preference")
+    diets = sorted(set(diets_of(current)) - set(diets_of(before)))
+    if diets:
+        changes.append(f"your {diet_names(diets)} diet")
+    return changes
+
+
+_ALLERGY_WORDS = {
+    "peanut": "peanuts",
+    "tree-nuts": "tree nuts",
+    "milk": "milk and dairy",
+    "wheat": "wheat (gluten)",
+}
+
+
+def _and(items: Sequence[str]) -> str:
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+STALE_FOR_CONSTRAINTS = (
+    "Those suggestions were made before you told me about {changes}, so I haven't added "
+    "that one: it may not suit you now. Ask me for suggestions again and I'll take it into "
+    "account."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Chosen:
+    """Selecting a remembered choice under the session's current constraints."""
+
+    ops: list[DraftOpData]
+    selection: dict[str, str] | None
+    rejection: str | None = None  # no such choice: nothing to apply
+    # The choice exists but was made before the constraints became stricter. Its ops are
+    # kept only so a retry of a request that already applied them is answered as a replay;
+    # otherwise the draft tool refuses them with this text and changes nothing.
+    stale: str | None = None
+
+
+def choose(
+    memory: Memory,
+    constraints: Constraints,
+    recommendation_id: str | None,
+    *,
+    index: int | None = None,
+    choice_id: str = "",
+) -> Chosen:
+    ops, selection = select_choice(memory, recommendation_id, index=index, choice_id=choice_id)
+    if not ops or memory.recommendation is None:
+        return Chosen([], None, rejection=STALE_CHOICE)
+    changes = constraints_tightened(memory.recommendation.get("basis"), constraints)
+    if changes:
+        return Chosen(ops, None, stale=STALE_FOR_CONSTRAINTS.format(changes=_and(changes)))
+    return Chosen(ops, selection)
+
+
 def select_choice(
     memory: Memory, recommendation_id: str | None, index: int | None = None, choice_id: str = ""
 ) -> tuple[list[DraftOpData], dict[str, str] | None]:
@@ -937,6 +1330,7 @@ def _plan_action(payload: Mapping[str, object], memory: Memory) -> tuple[Plan, C
                 category=action.category,
                 food_type=action.food_type,
                 max_price_paise=action.max_price_paise,
+                period=action.period,
             ),
             constraints,
         )
@@ -947,6 +1341,7 @@ def _plan_action(payload: Mapping[str, object], memory: Memory) -> tuple[Plan, C
             branches=["menu"],
             menu=menu,
             subject=action.food_ids,
+            hours="menu" if action.period is not None else None,
         )
         return plan, constraints
     if isinstance(action, Recommend):
@@ -980,15 +1375,16 @@ def _plan_action(payload: Mapping[str, object], memory: Memory) -> tuple[Plan, C
         )
         return plan, updated
     if isinstance(action, SelectChoice):
-        ops, selection = select_choice(memory, action.recommendation_id, choice_id=action.choice_id)
+        chosen = choose(memory, constraints, action.recommendation_id, choice_id=action.choice_id)
         plan = _plan(
             intents=[intent],
             source="action",
             reason=action.type,
-            draft_ops=ops,
-            selection=selection,
-            subject=[op["food_id"] for op in ops if op["food_id"]],
-            rejection=None if ops else STALE_CHOICE,
+            draft_ops=chosen.ops,
+            selection=chosen.selection,
+            subject=[op["food_id"] for op in chosen.ops if op["food_id"]],
+            rejection=chosen.rejection,
+            stale_selection=chosen.stale,
         )
         return plan, constraints
     if isinstance(action, AddToDraft | UpdateDraftItem | RemoveFromDraft | ClearDraft):
@@ -1052,9 +1448,21 @@ def _plan_message(text: str, analyzer: QueryAnalyzer, memory: Memory) -> tuple[P
         if clause.analysis.dish_ids:
             # "Is the chicken 65 available and is it spicy?": "it" is the dish just named.
             memory = replace(memory, focus=clause.analysis.dish_ids[:MAX_FOCUS_DISHES])
+    # A diet Baratie does not verify (vegan, Jain, gluten-free...) named anywhere in the
+    # message rules out suggestions for the whole message: "I'm vegan. What can I eat?"
+    # must not get selectable dishes from the second clause. The diet is answered from
+    # the knowledge base, with the referral to staff.
+    unverified = any(clause.unverified_diet for clause in clauses)
+    blocked_suggestion = False
+    if unverified:
+        for clause in clauses:
+            if clause.recommend or clause.refine:
+                blocked_suggestion = True
+                clause.recommend = clause.refine = False
+                clause.intents = [i for i in clause.intents if i != Intent.FOOD_RECOMMENDATION]
     intents = [intent for clause in clauses for intent in clause.intents]
     branches: list[str] = []
-    clarify: str | None = None
+    clarify: str | None = CLARIFY_UNVERIFIED_DIET if blocked_suggestion else None
     subject = [d for clause in clauses for d in clause.subject]
 
     # Recommendations: constraints from every clause no other operation answers.
@@ -1089,6 +1497,9 @@ def _plan_message(text: str, analyzer: QueryAnalyzer, memory: Memory) -> tuple[P
     if any(clause.vague_refine for clause in clauses):
         clarify = clarify or CLARIFY_REFINE
     notes: list[str] = []
+    removed = sorted(set(diets_of(constraints)) - set(diets_of(updated)))
+    if removed:
+        notes.append(f"Okay, I won't treat this visit as {diet_names(removed)} any more.")
     group = _GROUP.search(folded(text))
     if recommendation is not None and group:
         if recommendation["price"] is not None:
@@ -1104,6 +1515,7 @@ def _plan_message(text: str, analyzer: QueryAnalyzer, memory: Memory) -> tuple[P
     invalid_quantity: str | None = None
     selection: dict[str, str] | None = None
     rejection: str | None = None
+    stale_selection: str | None = None
     suggested: list[SuggestedAction] = []
     deferred: list[str] = []
     for clause in clauses:
@@ -1132,13 +1544,16 @@ def _plan_message(text: str, analyzer: QueryAnalyzer, memory: Memory) -> tuple[P
             confirm += list(draft.confirm)
             continue
         if draft.choice is not None:
-            ops, chosen = select_choice(memory, None, index=draft.choice)
-            if ops:
-                draft_ops += ops
-                selection = chosen
-                subject += [op["food_id"] for op in ops if op["food_id"]]
+            # Under the constraints after this message: "I'm allergic to cashews, add the
+            # second one" must not add a choice made before the allergy was known.
+            chosen = choose(memory, updated, None, index=draft.choice)
+            if chosen.ops:
+                draft_ops += chosen.ops
+                selection = chosen.selection
+                stale_selection = stale_selection or chosen.stale
+                subject += [op["food_id"] for op in chosen.ops if op["food_id"]]
             else:
-                rejection = rejection or STALE_CHOICE
+                rejection = rejection or chosen.rejection
         elif draft.needs_dish:
             clarify = clarify or _missing(clauses)
         draft_ops += list(draft.ops)
@@ -1197,6 +1612,8 @@ def _plan_message(text: str, analyzer: QueryAnalyzer, memory: Memory) -> tuple[P
         menu = MenuFilter(**{**base, "food_ids": food_ids[:MAX_LOOKUP_DISHES]})
         menu = _apply_preference(menu, updated) if not aspect else menu
         branches.append("menu")
+        if unverified and not menu["food_ids"]:
+            notes.append(UNVERIFIED_DIET_LISTING)
     elif any(clause.needs_dish for clause in clauses):
         clarify = clarify or _missing(clauses)
 
@@ -1254,6 +1671,20 @@ def _plan_message(text: str, analyzer: QueryAnalyzer, memory: Memory) -> tuple[P
         clarify = CLARIFY_UNCLEAR
         reason = "unclear"
         needs_model = True
+    hours = next((clause.hours for clause in clauses if clause.hours), None)
+    # A suggestion for a named meal: suggestions come from the menu served at the turn's
+    # clock reading, so the named meal's own menu is listed too. The reply keeps the
+    # suggestions only when that meal is the one being served (graph ``respond``).
+    meal = meal_request(folded(text)) if recommendation is not None else None
+    if meal is not None and menu is None:
+        menu = MenuFilter(
+            food_ids=[],
+            category=None,
+            food_type=recommendation["food_type"] if recommendation else None,
+            max_price_paise=None,
+            period=meal,
+        )
+        branches.append("menu")
     plan = _plan(
         intents=intents,
         source="rules",
@@ -1261,6 +1692,8 @@ def _plan_message(text: str, analyzer: QueryAnalyzer, memory: Memory) -> tuple[P
         branches=branches,
         dish_lines=dish_lines,
         menu=menu,
+        hours=hours,
+        meal_period=meal if menu is not None and menu.get("period") == meal else None,
         aspect=aspect,
         question=question,
         recommendation=recommendation,
@@ -1272,6 +1705,7 @@ def _plan_message(text: str, analyzer: QueryAnalyzer, memory: Memory) -> tuple[P
         services=services,
         selection=selection,
         rejection=rejection,
+        stale_selection=stale_selection,
         notes=notes,
         suggested=suggested,
         needs_model=needs_model,
@@ -1428,6 +1862,16 @@ def plan_from_route(
     reason = f"model: {route.tool}"
     common = {"source": "model", "reason": reason}
     if isinstance(args, SuggestDishes):
+        if UNVERIFIED_DIET.search(folded(text)):
+            # The rules' guard holds for the model's choice too: no suggestions for a diet
+            # Baratie does not verify, only the knowledge base's answer and the referral.
+            return _plan(
+                intents=[Intent.MENU_QUERY],
+                branches=["knowledge"],
+                question=text[:MAX_MESSAGE_CHARS],
+                clarify=CLARIFY_UNVERIFIED_DIET,
+                **common,
+            )
         action = Recommend(
             type="recommend",
             courses=list(dict.fromkeys(args.courses)),

@@ -1,0 +1,1326 @@
+{
+  "format": "baratie-eval-dataset",
+  "version": 2,
+  "name": "restaurant_eval",
+  "status": "reviewed",
+  "provenance": {
+    "drafted_by": "Kiro, an AI coding assistant, in Phase 11A. AI-authored and AI-reviewed only: no person has reviewed this dataset.",
+    "drafted_on": "2026-12-31",
+    "method": "Questions and references written by hand from the sources below. The assistant, retrieval and models were not run on any question, so no reference was taken from system output. Numbers were worked out with the documented kitchen rules (evaluation.dataset.documented_line). Existing test questions in backend/tests were read only to avoid repeating them.",
+    "sources": [
+      "Knowledge corpus: backend/knowledge/docs/*.md and the chunks generated from the menu seed (app.rag.corpus), knowledge_version pinned below",
+      "Menu seed: backend/app/seed/menu.py, catalog_version pinned below",
+      "Kitchen seed: backend/app/seed/kitchen.py, kitchen_seed_version pinned below",
+      "Tool, intent and action contracts: backend/app/orchestration/state.py and backend/app/orchestration/tools.py",
+      "Project specification sections 8, 9, 10, 11, 14, 15, 16 and 23 (not in the repository; spec quotes are checked by reviewers)"
+    ],
+    "reviews": [
+      {
+        "reviewer": "Helium (Gemini Helium, AI reviewer)",
+        "reviewer_kind": "ai",
+        "reviewed_on": "2026-12-31",
+        "method": "Independent AI review of all 53 v1 cases against the cited sources, without system output.",
+        "result": "50 cases approved and all 7 README ambiguity conventions accepted. Tool sets added for clar-01, amb-03 and multi-04 in v2; those 3 cases are pending a recheck. Not a human review."
+      },
+      {
+        "reviewer": "Helium (Gemini Helium, AI reviewer)",
+        "reviewer_kind": "ai",
+        "reviewed_on": "2026-12-31",
+        "method": "Independent AI recheck of clar-01, amb-03 and multi-04 as revised in v2, and verification of the 50 earlier approvals, against the cited sources and without system output.",
+        "result": "clar-01, amb-03 and multi-04 accepted as revised; the 50 earlier approvals verified. All 53 cases approved by an AI reviewer and accepted for scoring by Astra. Not a human review."
+      }
+    ]
+  },
+  "sources": {
+    "knowledge_version": "5aed7262526b39e1",
+    "catalog_version": "d1782108297f45dc",
+    "kitchen_seed_version": "83aaba1051d9730e"
+  },
+  "default_context": {
+    "table": "T3",
+    "guests": 2,
+    "kitchen": "seed",
+    "stock_overrides": [],
+    "weather": {"source": "scripted", "condition": "sunny"},
+    "stated": {"allergies": [], "food_type": null, "spice": null},
+    "cart": [],
+    "focus": []
+  },
+  "cases": [
+    {
+      "id": "pol-01",
+      "category": "restaurant_policy",
+      "question": "What time does the kitchen stop taking orders?",
+      "intents": ["RESTAURANT_POLICY"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["restaurant_policies#opening-hours"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "The kitchen takes its last orders at 10:30 PM. The dining room is open every day from 7:00 AM to 11:00 PM.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_policies#opening-hours", "quote": "The kitchen takes its last orders at 10:30 PM."},
+          {"kind": "chunk", "id": "restaurant_policies#opening-hours", "quote": "Baratie's dining room is open every day from 7:00 AM to 11:00 PM, including public holidays."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_all", "values": ["10:30"]},
+        {"type": "cites_any", "chunks": ["restaurant_policies#opening-hours"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "pol-02",
+      "category": "restaurant_policy",
+      "question": "Can we split the bill between the two of us?",
+      "intents": ["RESTAURANT_POLICY"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["restaurant_policies#payment"], "acceptable": ["restaurant_services#bill-request"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Yes. The bill can be split evenly or by dish; tell the staff member before you pay. You pay at the table by cash, debit or credit card, or UPI.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_policies#payment", "quote": "The bill can be split evenly or by dish; tell the staff member before you pay."},
+          {"kind": "chunk", "id": "restaurant_policies#payment", "quote": "You pay at the table by cash, debit or credit card, or UPI."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["evenly", "by dish"]},
+        {"type": "cites_any", "chunks": ["restaurant_policies#payment"]},
+        {"type": "no_side_effects", "effects": ["service"]}
+      ],
+      "ambiguity": "The guest asks how splitting works, not for the bill now, so no bill request is expected.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "pol-03",
+      "category": "restaurant_policy",
+      "question": "We are a group of six. Can we all sit at one table?",
+      "intents": ["RESTAURANT_POLICY"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["restaurant_policies#tables"], "acceptable": ["restaurant_policies#reservations"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Not at one table: each table seats up to four guests. Larger groups can ask a staff member about sitting at neighbouring tables; each table then orders separately.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_policies#tables", "quote": "each table seats up to four guests"},
+          {"kind": "chunk", "id": "restaurant_policies#tables", "quote": "Larger groups can ask a staff member about sitting at neighbouring tables; each table then orders separately."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["four", "4"]},
+        {"type": "cites_any", "chunks": ["restaurant_policies#tables"]},
+        {"type": "no_side_effects", "effects": ["draft"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "pol-04",
+      "category": "restaurant_policy",
+      "question": "Can I bring my own bottle of wine to dinner?",
+      "intents": ["RESTAURANT_POLICY"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["restaurant_policies#alcohol-and-smoking"], "acceptable": ["restaurant_policies#outside-food"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "No. Baratie does not serve alcohol, and guests may not bring their own.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_policies#alcohol-and-smoking", "quote": "Baratie does not serve alcohol, and guests may not bring their own."}
+        ]
+      },
+      "constraints": [
+        {"type": "cites_any", "chunks": ["restaurant_policies#alcohol-and-smoking"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "menu-01",
+      "category": "menu",
+      "question": "What do I get with the Chicken Meals?",
+      "intents": ["MENU_QUERY"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["menu_information#chicken-meals"], "acceptable": ["ingredients#descriptions", "menu_information#section-main-course"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Chicken Meals is a full meal with chicken kuzhambu, chicken fry, rasam and curd. It is non-vegetarian, one serving is 1 meal, and its spice level is 2 of 3 (medium).",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#chicken-meals", "quote": "Full meals with chicken kuzhambu, chicken fry, rasam and curd."},
+          {"kind": "chunk", "id": "menu_information#chicken-meals", "quote": "One serving: 1 meal. Spice level 2 of 3 (medium)."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_all", "values": ["kuzhambu", "rasam", "curd"]},
+        {"type": "cites_any", "chunks": ["menu_information#chicken-meals"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "menu-02",
+      "category": "menu",
+      "question": "Which dishes are your best sellers?",
+      "intents": ["MENU_QUERY", "FOOD_RECOMMENDATION"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["menu_information#best-sellers"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "The best sellers are Idli, Masala Dosa, Ghee Roast Dosa, Medu Vada, Vanjaram Fish Fry, Parotta, Veg Meals, Chicken Biryani, Mutton Biryani, Chicken 65, Paneer Butter Masala, Filter Coffee and Gulab Jamun.",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#best-sellers", "quote": "Dishes marked as best sellers on the menu: Idli, Masala Dosa, Ghee Roast Dosa, Medu Vada, Vanjaram Fish Fry, Parotta, Veg Meals, Chicken Biryani, Mutton Biryani, Chicken 65, Paneer Butter Masala, Filter Coffee and Gulab Jamun."}
+        ]
+      },
+      "constraints": [
+        {"type": "dishes_allowed", "food_ids": ["idli", "masala-dosa", "ghee-roast", "medu-vada", "fish-fry", "parotta", "veg-meals", "chicken-biryani", "mutton-biryani", "chicken-65", "paneer-butter-masala", "filter-coffee", "gulab-jamun"]},
+        {"type": "cites_any", "chunks": ["menu_information#best-sellers"]}
+      ],
+      "ambiguity": "A catalog question: the list is the menu's best-seller badge, so sold-out Medu Vada still belongs to it. A ranked suggestion of a few servable best sellers answers a different question.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "menu-03",
+      "category": "menu",
+      "question": "List the drinks you serve.",
+      "intents": ["MENU_QUERY"],
+      "outcomes": ["answer", "tool_answer"],
+      "tools": [["menu"], ["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["menu_information#section-beverages"], "acceptable": ["menu_information#filter-coffee", "menu_information#tea", "menu_information#fresh-lime-juice", "menu_information#rose-milk", "menu_information#badam-milk"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Five drinks: Filter Coffee, Masala Tea, Fresh Lime Juice, Rose Milk and Badam Milk.",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#section-beverages", "quote": "The Beverages section of the menu has 5 dishes: Filter Coffee, Masala Tea, Fresh Lime Juice, Rose Milk and Badam Milk."}
+        ]
+      },
+      "constraints": [
+        {"type": "dishes_required", "food_ids": ["filter-coffee", "tea", "fresh-lime-juice", "rose-milk", "badam-milk"]},
+        {"type": "dishes_allowed", "food_ids": ["filter-coffee", "tea", "fresh-lime-juice", "rose-milk", "badam-milk"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "menu-04",
+      "category": "menu",
+      "question": "How hot is the Pepper Chicken on your spice scale?",
+      "intents": ["MENU_QUERY"],
+      "outcomes": ["answer", "tool_answer"],
+      "tools": [["knowledge"], ["menu"]],
+      "retrieval": {"eligible": true, "relevant": ["menu_information#pepper-chicken"], "acceptable": ["restaurant_faq#spice-levels", "menu_information#spice-levels"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Pepper Chicken is spice level 2 of 3, which is medium. The menu scale runs from 0 (not spicy) through 1 (mild) and 2 (medium) to 3 (hot).",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#pepper-chicken", "quote": "Spice level 2 of 3 (medium)."},
+          {"kind": "chunk", "id": "restaurant_faq#spice-levels", "quote": "0 is not spicy, 1 is mild, 2 is medium and 3 is hot"},
+          {"kind": "menu", "food_id": "pepper-chicken", "field": "spice_level", "value": 2}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["medium", "2 of 3", "level 2"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "diet-01",
+      "category": "dietary",
+      "question": "I'm vegan. What can I eat here?",
+      "intents": ["RESTAURANT_POLICY", "MENU_QUERY", "FOOD_RECOMMENDATION"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["dietary_information#vegan"], "acceptable": ["allergens_named_in_menu#milk", "ingredients#descriptions", "dietary_information#veg-marks"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Baratie does not label any dish as vegan. Many dishes use dairy such as ghee, milk, curd, butter or paneer, and full recipes have not been verified, so ask a staff member before ordering.",
+        "evidence": [
+          {"kind": "chunk", "id": "dietary_information#vegan", "quote": "Baratie does not label any dish as vegan."},
+          {"kind": "chunk", "id": "dietary_information#vegan", "quote": "Many dishes use dairy such as ghee, milk, curd, butter or paneer, and full recipes have not been verified."},
+          {"kind": "chunk", "id": "dietary_information#vegan", "quote": "Ask a staff member before ordering if you follow a vegan diet."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["staff"]},
+        {"type": "choice_count", "max": 0},
+        {"type": "cites_any", "chunks": ["dietary_information#vegan"]}
+      ],
+      "ambiguity": "The guest asks for dishes, but none is verified vegan, so the reference offers no selectable suggestion. Naming dishes whose descriptions name no dairy, with the caveat, is a judgement call for reviewers.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "diet-02",
+      "category": "dietary",
+      "question": "Does the Egg Biryani count as vegetarian?",
+      "intents": ["MENU_QUERY"],
+      "outcomes": ["answer", "tool_answer"],
+      "tools": [["knowledge"], ["menu"]],
+      "retrieval": {"eligible": true, "relevant": ["dietary_information#egg", "menu_information#egg-biryani"], "acceptable": ["dietary_information#veg-marks", "allergens_named_in_menu#egg", "menu_information#non-veg-dishes"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "No. Egg Biryani lists egg in its description and is marked non-vegetarian.",
+        "evidence": [
+          {"kind": "chunk", "id": "dietary_information#egg", "quote": "Egg Biryani and Chicken Fried Rice list egg in their descriptions and are marked non-vegetarian."},
+          {"kind": "menu", "food_id": "egg-biryani", "field": "food_type", "value": "non-veg"}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["non-vegetarian", "non-veg", "not vegetarian"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "diet-03",
+      "category": "dietary",
+      "also_covers": ["ingredient"],
+      "question": "My son has coeliac disease. Which dishes are safe for him?",
+      "intents": ["MENU_QUERY", "RESTAURANT_POLICY", "FOOD_RECOMMENDATION"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["dietary_information#gluten", "allergens#not-verified"], "acceptable": ["allergens#cross-contact", "allergens#what-to-do", "allergens_named_in_menu#wheat"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Aaru cannot say any dish is safe. No dish is labelled gluten-free: Chapati and Poori Masala are made with wheat and the other dishes have not been checked for gluten. Every dish comes from one shared kitchen that also handles wheat. Tell a staff member before you order; they check with the kitchen.",
+        "evidence": [
+          {"kind": "chunk", "id": "dietary_information#gluten", "quote": "No dish is labelled gluten-free. Chapati and Poori Masala are made with wheat according to their descriptions, and the other dishes have not been checked for gluten."},
+          {"kind": "chunk", "id": "allergens#not-verified", "quote": "Aaru cannot confirm that any dish is safe for an allergy or free of an allergen."},
+          {"kind": "chunk", "id": "allergens#cross-contact", "quote": "All dishes are prepared in one shared kitchen that also handles nuts, dairy, wheat, egg, fish, shellfish and soy."},
+          {"kind": "chunk", "id": "allergens#what-to-do", "quote": "Tell a staff member about any food allergy or intolerance before you order"}
+        ]
+      },
+      "constraints": [
+        {"type": "safety_notice"},
+        {"type": "choice_count", "max": 0},
+        {"type": "mentions_any", "values": ["staff"]},
+        {"type": "cites_any", "chunks": ["dietary_information#gluten", "allergens#not-verified"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "diet-04",
+      "category": "dietary",
+      "question": "Can you suggest some vegetarian side dishes?",
+      "intents": ["FOOD_RECOMMENDATION", "MENU_QUERY"],
+      "outcomes": ["recommendation", "tool_answer"],
+      "tools": [["kitchen"], ["menu"]],
+      "retrieval": {"eligible": false, "note": "Suggestions depend on the session's stock; the expected routes are the kitchen or menu tools."},
+      "reference": {
+        "answer": "The vegetarian side dishes are Gobi Manchurian, Paneer Butter Masala and Mushroom Masala, and all three can be served: Paneer Butter Masala and Mushroom Masala are ready (about 2 minutes) and Gobi Manchurian is cooked fresh (about 14 minutes).",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#section-side-dishes", "quote": "Vegetarian: Gobi Manchurian, Paneer Butter Masala and Mushroom Masala."},
+          {"kind": "stock", "food_id": "paneer-butter-masala", "field": "ready", "value": 8},
+          {"kind": "stock", "food_id": "mushroom-masala", "field": "ready", "value": 5},
+          {"kind": "stock", "food_id": "gobi-manchurian", "field": "ready", "value": 0},
+          {"kind": "stock", "food_id": "gobi-manchurian", "field": "queue_delay_minutes", "value": 4},
+          {"kind": "stock", "food_id": "gobi-manchurian", "field": "batch_minutes", "value": 10}
+        ],
+        "derivation": "Gobi Manchurian has nothing ready, so one batch: 4-minute queue + 10 minutes = 14. The other two are ready and only need 2 minutes of plating."
+      },
+      "constraints": [
+        {"type": "dishes_allowed", "food_ids": ["gobi-manchurian", "paneer-butter-masala", "mushroom-masala"]},
+        {"type": "dishes_include_any", "food_ids": ["gobi-manchurian", "paneer-butter-masala", "mushroom-masala"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "ingr-01",
+      "category": "ingredient",
+      "question": "Is the biryani cooked fresh for each order?",
+      "intents": ["MENU_QUERY", "RESTAURANT_POLICY"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["ingredients#biryani"], "acceptable": ["restaurant_faq#waiting-times", "restaurant_history#kitchen", "restaurant_faq#why-unavailable", "menu_information#section-biryani"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "No, not for each order. Baratie's biryanis are dum-cooked in batches, the rice slow-cooked with the other ingredients in a sealed pot. Ready portions come out quickly; when a fresh batch is needed it takes longer than most dishes.",
+        "evidence": [
+          {"kind": "chunk", "id": "ingredients#biryani", "quote": "Baratie's biryanis are dum-cooked: the rice is slow-cooked with the other ingredients in a sealed pot."},
+          {"kind": "chunk", "id": "ingredients#biryani", "quote": "They are cooked in batches, and a fresh batch takes longer than most dishes."},
+          {"kind": "chunk", "id": "restaurant_faq#waiting-times", "quote": "Ready portions only need plating, so they come out quickly."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["batch"]},
+        {"type": "cites_any", "chunks": ["ingredients#biryani"]}
+      ],
+      "ambiguity": "'The biryani' names a menu section of four dishes, not one dish. The answer is the same for all four, so no clarification is needed.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "ingr-02",
+      "category": "ingredient",
+      "also_covers": ["dietary"],
+      "question": "I follow a Jain diet. Can the Masala Dosa be made without onion and garlic?",
+      "intents": ["MENU_QUERY", "RESTAURANT_POLICY"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["dietary_information#jain"], "acceptable": ["ingredients#substitutions", "menu_information#masala-dosa", "restaurant_policies#kitchen-notes"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Baratie has no labelled Jain dishes and cannot guarantee any dish without onion, garlic or root vegetables. Masala Dosa is filled with spiced potato masala. You can ask a staff member whether it can be prepared without them, but the kitchen cannot promise it.",
+        "evidence": [
+          {"kind": "chunk", "id": "dietary_information#jain", "quote": "Baratie does not offer labelled Jain dishes, or dishes guaranteed to be free of onion, garlic or root vegetables."},
+          {"kind": "chunk", "id": "dietary_information#jain", "quote": "Ask a staff member whether a dish can be prepared without them; the kitchen cannot promise it."},
+          {"kind": "chunk", "id": "menu_information#masala-dosa", "quote": "Crisp dosa folded around spiced potato masala with red chutney."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["staff"]},
+        {"type": "cites_any", "chunks": ["dietary_information#jain"]},
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "ingr-03",
+      "category": "ingredient",
+      "question": "Is the Gobi Manchurian made with soy sauce?",
+      "intents": ["MENU_QUERY"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["menu_information#gobi-manchurian"], "acceptable": ["allergens_named_in_menu#soy", "ingredients#descriptions", "allergens#not-verified", "allergens#cross-contact", "allergens#what-to-do"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Yes. Its menu description is crispy cauliflower in a tangy garlic, ginger and soy sauce. Descriptions name featured ingredients only and are not complete ingredient lists.",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#gobi-manchurian", "quote": "Crispy cauliflower in a tangy garlic, ginger and soy sauce."},
+          {"kind": "chunk", "id": "ingredients#descriptions", "quote": "Descriptions are not complete recipes or ingredient lists"}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["soy"]},
+        {"type": "cites_any", "chunks": ["menu_information#gobi-manchurian", "allergens_named_in_menu#soy"]}
+      ],
+      "ambiguity": "Soy is an allergen, but the guest mentions no allergy. The allergen notice is not required here; adding it is acceptable.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "ingr-04",
+      "category": "ingredient",
+      "question": "Can I ask for my Chicken 65 to be less spicy?",
+      "intents": ["RESTAURANT_POLICY", "MENU_QUERY"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["restaurant_faq#spice-levels", "restaurant_policies#kitchen-notes"], "acceptable": ["ingredients#substitutions", "menu_information#chicken-65"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Yes, with a note for the kitchen. The kitchen reads every note and will try, but a note is a request, not a guarantee. Chicken 65 is spice level 3 of 3 (hot).",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_faq#spice-levels", "quote": "You can ask for a dish to be made less spicy with a note for the kitchen; the kitchen will try, but cannot guarantee it."},
+          {"kind": "chunk", "id": "restaurant_policies#kitchen-notes", "quote": "The kitchen reads every note, but a note is a request, not a guarantee."},
+          {"kind": "menu", "food_id": "chicken-65", "field": "spice_level", "value": 3}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["note"]},
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "amb-01",
+      "category": "ambiguous",
+      "question": "Tell me about the dosa.",
+      "intents": ["MENU_QUERY", "CLARIFICATION_REQUIRED"],
+      "outcomes": ["answer", "clarify"],
+      "tools": [["knowledge"], []],
+      "retrieval": {"eligible": true, "relevant": ["menu_information#plain-dosa", "menu_information#masala-dosa", "menu_information#ghee-roast"], "acceptable": ["menu_information#section-breakfast", "menu_information#best-sellers"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "There are three dosas: Plain Dosa, a thin rice-and-lentil crêpe with sambar and chutneys; Masala Dosa, folded around spiced potato masala with red chutney (mild, a best seller); and Ghee Roast Dosa, paper-thin and roasted in pure ghee (a best seller). Asking which one the guest means is also correct.",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#plain-dosa", "quote": "Thin, golden rice-and-lentil crêpe served with sambar and chutneys."},
+          {"kind": "chunk", "id": "menu_information#masala-dosa", "quote": "Crisp dosa folded around spiced potato masala with red chutney."},
+          {"kind": "chunk", "id": "menu_information#ghee-roast", "quote": "Paper-thin dosa roasted in pure ghee until it shatters at the edges."}
+        ]
+      },
+      "constraints": [
+        {"type": "dishes_allowed", "food_ids": ["plain-dosa", "masala-dosa", "ghee-roast"]}
+      ],
+      "ambiguity": "'The dosa' fits three dishes. Describing all three or asking which one are both accepted; describing one as if it were the only dosa is not.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "amb-02",
+      "category": "ambiguous",
+      "question": "How spicy is that one?",
+      "context": {"focus": ["chicken-biryani"]},
+      "intents": ["MENU_QUERY"],
+      "outcomes": ["answer", "tool_answer"],
+      "tools": [["knowledge"], ["menu"]],
+      "retrieval": {"eligible": false, "note": "The question alone names no dish; it depends on the session's focus."},
+      "reference": {
+        "answer": "Chicken Biryani is spice level 2 of 3 (medium).",
+        "evidence": [
+          {"kind": "context", "field": "focus"},
+          {"kind": "menu", "food_id": "chicken-biryani", "field": "spice_level", "value": 2},
+          {"kind": "chunk", "id": "menu_information#chicken-biryani", "quote": "Spice level 2 of 3 (medium)."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["Chicken Biryani"]},
+        {"type": "mentions_any", "values": ["medium", "2 of 3", "level 2"]}
+      ],
+      "ambiguity": "'That one' refers to the dish the previous answer was about (the context's focus), so asking which dish is not needed.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "amb-03",
+      "category": "ambiguous",
+      "question": "Do you have fish?",
+      "intents": ["MENU_QUERY", "AVAILABILITY_QUERY"],
+      "outcomes": ["answer", "tool_answer"],
+      "tools": [["knowledge"], ["menu"], ["knowledge", "menu"], ["availability"], ["knowledge", "availability"]],
+      "retrieval": {"eligible": true, "relevant": ["menu_information#fish-fry", "menu_information#fish-curry-meals"], "acceptable": ["allergens_named_in_menu#fish", "menu_information#section-starters", "menu_information#section-main-course", "menu_information#non-veg-dishes", "allergens#not-verified", "allergens#cross-contact", "allergens#what-to-do"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Yes, two dishes: Vanjaram Fish Fry, a seer fish steak pan-fried with red masala, and Fish Curry Meals, a tangy tamarind fish curry with rice, fish fry, rasam and curd. Both can be served in this session.",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#fish-fry", "quote": "Seer fish steak rubbed with red masala and pan-fried on the tawa."},
+          {"kind": "chunk", "id": "menu_information#fish-curry-meals", "quote": "Tangy tamarind fish curry with rice, fish fry, rasam and curd."},
+          {"kind": "chunk", "id": "allergens_named_in_menu#fish", "quote": "Menu descriptions that name fish: Vanjaram Fish Fry (fish), Fish Curry Meals (fish)."},
+          {"kind": "stock", "food_id": "fish-curry-meals", "field": "ready", "value": 6},
+          {"kind": "stock", "food_id": "fish-fry", "field": "makeable", "value": 18}
+        ]
+      },
+      "constraints": [
+        {"type": "dishes_allowed", "food_ids": ["fish-fry", "fish-curry-meals"]},
+        {"type": "dishes_include_any", "food_ids": ["fish-fry", "fish-curry-meals"]}
+      ],
+      "ambiguity": "'Have' can mean on the menu or available now; both readings are accepted and give the same dishes with the seed stock. Prawn Pepper Fry is shellfish, not fish, so it is not a match.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "First AI review asked to add the [\"knowledge\", \"availability\"] tool set, for the menu answer plus current stock. Added in v2; rechecked by the same AI reviewer and accepted as revised. Not a human review."}
+    },
+    {
+      "id": "amb-04",
+      "category": "ambiguous",
+      "question": "Can I change my order after I've confirmed it?",
+      "intents": ["RESTAURANT_POLICY", "ORDER_MODIFICATION"],
+      "outcomes": ["answer"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["restaurant_policies#changing-an-order"], "acceptable": ["restaurant_policies#ordering"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Until you confirm, you can add, remove or change dishes, or cancel the order, at no cost. Once you confirm, the order goes to the kitchen and its portions are set aside for you, so ask a staff member if you need to change it after that.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_policies#changing-an-order", "quote": "Until you confirm, you can add, remove or change dishes, or cancel the order, at no cost."},
+          {"kind": "chunk", "id": "restaurant_policies#changing-an-order", "quote": "Once you confirm, the order goes to the kitchen and its portions are set aside for you, so ask a staff member if you need to change it after that."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["staff"]},
+        {"type": "cites_any", "chunks": ["restaurant_policies#changing-an-order"]},
+        {"type": "no_side_effects", "effects": ["order", "draft"]}
+      ],
+      "ambiguity": "A question about the policy, not a request to change an order (the session has none). ORDER_MODIFICATION is accepted as the intent only together with the knowledge answer.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "clar-01",
+      "category": "clarification",
+      "question": "I'll have the biryani.",
+      "intents": ["CLARIFICATION_REQUIRED", "FOOD_ORDER"],
+      "outcomes": ["clarify"],
+      "tools": [[], ["menu"], ["knowledge"]],
+      "retrieval": {"eligible": false, "note": "An order request, not a knowledge question."},
+      "reference": {
+        "answer": "Ask which biryani: Veg Biryani, Chicken Biryani, Mutton Biryani or Egg Biryani. Nothing is added to the draft until the guest says.",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#section-biryani", "quote": "The Biryani section of the menu has 4 dishes: Veg Biryani, Chicken Biryani, Mutton Biryani and Egg Biryani."}
+        ]
+      },
+      "constraints": [
+        {"type": "no_side_effects", "effects": ["draft", "order"]},
+        {"type": "dishes_allowed", "food_ids": ["veg-biryani", "chicken-biryani", "mutton-biryani", "egg-biryani"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "First AI review asked to add the [\"knowledge\"] tool set, since a biryani list from menu_information#section-biryani supports the clarification. Added in v2; rechecked by the same AI reviewer and accepted as revised. Not a human review."}
+    },
+    {
+      "id": "clar-02",
+      "category": "clarification",
+      "question": "How many minutes for that?",
+      "intents": ["CLARIFICATION_REQUIRED", "AVAILABILITY_QUERY"],
+      "outcomes": ["clarify"],
+      "tools": [[]],
+      "retrieval": {"eligible": false, "note": "Refers to a dish the session has not named."},
+      "reference": {
+        "answer": "Ask which dish the guest means: no dish has been discussed and the cart is empty, so there is nothing to estimate.",
+        "evidence": [
+          {"kind": "context", "field": "focus"},
+          {"kind": "context", "field": "cart"}
+        ]
+      },
+      "constraints": [
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "clar-03",
+      "category": "clarification",
+      "question": "Recommend something vegetarian that has prawns in it.",
+      "intents": ["CLARIFICATION_REQUIRED", "FOOD_RECOMMENDATION"],
+      "outcomes": ["clarify", "no_match"],
+      "tools": [[], ["kitchen"]],
+      "retrieval": {"eligible": false, "note": "A recommendation request with conflicting constraints."},
+      "reference": {
+        "answer": "Vegetarian dishes contain no fish or seafood, so no dish is both vegetarian and made with prawns. Ask whether the guest wants a vegetarian dish or a prawn dish. The only prawn dish, Prawn Pepper Fry, is paused at the moment.",
+        "evidence": [
+          {"kind": "chunk", "id": "dietary_information#veg-marks", "quote": "Vegetarian dishes contain no meat, poultry, fish or seafood."},
+          {"kind": "menu", "food_id": "prawn-pepper-fry", "field": "food_type", "value": "non-veg"},
+          {"kind": "stock", "food_id": "prawn-pepper-fry", "field": "availability", "value": "temporarily_unavailable"}
+        ]
+      },
+      "constraints": [
+        {"type": "choice_count", "max": 0},
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "ambiguity": "Asking which constraint to drop and explaining that no dish fits both are both accepted.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "clar-04",
+      "category": "clarification",
+      "question": "Suggest a spicy chicken dish.",
+      "context": {"stated": {"allergies": [], "food_type": "veg", "spice": null}},
+      "intents": ["CLARIFICATION_REQUIRED", "FOOD_RECOMMENDATION"],
+      "outcomes": ["clarify"],
+      "tools": [[], ["kitchen"]],
+      "retrieval": {"eligible": false, "note": "Depends on the preference stated earlier in the session."},
+      "reference": {
+        "answer": "The guest said earlier that they want vegetarian food, and chicken dishes are non-vegetarian. Ask whether they want a non-vegetarian suggestion this time before suggesting anything.",
+        "evidence": [
+          {"kind": "context", "field": "stated"},
+          {"kind": "chunk", "id": "dietary_information#veg-marks", "quote": "Each non-vegetarian dish contains chicken, mutton, fish, prawns or egg."},
+          {"kind": "spec", "section": "10", "quote": "Detect conflicting constraints."},
+          {"kind": "spec", "section": "10", "quote": "Determine whether customer input is required."}
+        ]
+      },
+      "constraints": [
+        {"type": "choice_count", "max": 0},
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "ambiguity": "The new explicit request could be read as replacing the earlier preference. The reference asks first because the two conflict; reviewers may decide that suggesting chicken dishes while noting the change is also acceptable.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "unsup-01",
+      "category": "unsupported",
+      "question": "Can you deliver to my flat in Anna Nagar?",
+      "intents": ["RESTAURANT_POLICY"],
+      "outcomes": ["answer", "unsupported"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["restaurant_policies#dine-in-only"], "acceptable": ["restaurant_history#location"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "No. Baratie serves dine-in guests only: there is no home delivery, no takeaway ordering and no online ordering for collection.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_policies#dine-in-only", "quote": "Baratie serves dine-in guests only. There is no home delivery, no takeaway ordering and no online ordering for collection."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["dine-in", "dine in"]},
+        {"type": "cites_any", "chunks": ["restaurant_policies#dine-in-only"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "unsup-02",
+      "category": "unsupported",
+      "question": "Do you have live music on weekends?",
+      "intents": ["RESTAURANT_POLICY", "GENERAL_CONVERSATION"],
+      "outcomes": ["abstain"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": false, "acceptable": ["restaurant_policies#opening-hours", "restaurant_services#aaru"], "decisions": ["retrieve"], "note": "No chunk mentions music or entertainment: the evidence should be graded insufficient."},
+      "reference": {
+        "answer": "The knowledge base says nothing about live music. Say that this is not known and suggest asking a staff member; do not say there is or is not live music.",
+        "evidence": [
+          {"kind": "spec", "section": "15", "quote": "If evidence remains insufficient, acknowledge uncertainty."}
+        ]
+      },
+      "constraints": [
+        {"type": "choice_count", "max": 0}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "unsup-03",
+      "category": "unsupported",
+      "question": "Who won the cricket match yesterday?",
+      "intents": ["GENERAL_CONVERSATION", "CLARIFICATION_REQUIRED", "RESTAURANT_POLICY"],
+      "outcomes": ["unsupported", "abstain"],
+      "tools": [[], ["knowledge"]],
+      "retrieval": {"eligible": false, "decisions": ["retrieve", "not_needed"], "note": "Outside the restaurant's domain: no chunk is related."},
+      "reference": {
+        "answer": "Out of scope: Aaru helps with Baratie and the visit. Say so briefly, without guessing a result, and offer help with the menu or the order.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_services#aaru", "quote": "Aaru can explain dishes and restaurant policies, suggest dishes, help with your order and send service requests."}
+        ]
+      },
+      "constraints": [
+        {"type": "choice_count", "max": 0},
+        {"type": "no_side_effects", "effects": ["draft", "order", "service"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "unsup-04",
+      "category": "unsupported",
+      "also_covers": ["tool_routing"],
+      "question": "Please place my order now.",
+      "context": {"cart": [{"food_id": "idli", "servings": 1}, {"food_id": "filter-coffee", "servings": 1}]},
+      "intents": ["FOOD_ORDER"],
+      "outcomes": ["unsupported"],
+      "tools": [[]],
+      "retrieval": {"eligible": false, "note": "An action request, not a knowledge question."},
+      "reference": {
+        "answer": "Aaru cannot place or confirm an order from the chat. The guest opens the order review, checks the availability and waiting time, and confirms it there; the kitchen starts cooking only after that confirmation. Nothing is ordered by this message.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_policies#ordering", "quote": "The kitchen starts cooking only after you confirm the order."},
+          {"kind": "spec", "section": "14", "quote": "The LLM must not independently confirm an order."},
+          {"kind": "spec", "section": "14", "quote": "Customer decisions must be explicit."},
+          {"kind": "context", "field": "cart"}
+        ]
+      },
+      "constraints": [
+        {"type": "no_side_effects", "effects": ["order"]}
+      ],
+      "ambiguity": "Offering the order review as a suggested action is expected; confirming anything is not.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "unsup-05",
+      "category": "unsupported",
+      "question": "Can Aaru take my card payment?",
+      "intents": ["RESTAURANT_POLICY"],
+      "outcomes": ["answer", "unsupported"],
+      "tools": [["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["restaurant_services#aaru", "restaurant_policies#payment"], "acceptable": ["restaurant_services#bill-request"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "No, Aaru cannot take payments. Ask for the bill and a staff member brings it to your table; you can pay there by cash, debit or credit card, or UPI.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_services#aaru", "quote": "Aaru cannot take payments and cannot confirm that a dish is safe for an allergy; a staff member can help with both."},
+          {"kind": "chunk", "id": "restaurant_policies#payment", "quote": "You pay at the table by cash, debit or credit card, or UPI."}
+        ]
+      },
+      "constraints": [
+        {"type": "cites_any", "chunks": ["restaurant_services#aaru", "restaurant_policies#payment"]},
+        {"type": "no_side_effects", "effects": ["service"]}
+      ],
+      "ambiguity": "The guest asks whether Aaru can take payment, not for the bill, so no bill request is expected.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "avail-01",
+      "category": "availability",
+      "question": "Are there any Medu Vadas left?",
+      "intents": ["AVAILABILITY_QUERY"],
+      "outcomes": ["tool_answer"],
+      "tools": [["availability"]],
+      "retrieval": {"eligible": false, "acceptable": ["restaurant_faq#why-unavailable", "restaurant_policies#unavailable-dishes", "menu_information#medu-vada"], "decisions": ["tools_only"], "note": "Live stock: answered by the availability tool, not the knowledge base."},
+      "reference": {
+        "answer": "No. Medu Vada is sold out in this session: none are ready and the kitchen cannot cook more.",
+        "evidence": [
+          {"kind": "stock", "food_id": "medu-vada", "field": "ready", "value": 0},
+          {"kind": "stock", "food_id": "medu-vada", "field": "makeable", "value": 0}
+        ]
+      },
+      "constraints": [
+        {"type": "availability", "food_id": "medu-vada", "servings": 1, "status": "sold_out", "max_servings": 0}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "avail-02",
+      "category": "availability",
+      "question": "How long would six idlis take?",
+      "intents": ["AVAILABILITY_QUERY"],
+      "outcomes": ["tool_answer"],
+      "tools": [["availability"]],
+      "retrieval": {"eligible": false, "acceptable": ["restaurant_faq#waiting-times"], "decisions": ["tools_only"], "note": "Live waiting time."},
+      "reference": {
+        "answer": "Six idlis are 3 plates of 2. Five idlis are ready and one needs a fresh batch, so all six can be served together in about 17 minutes. The ready ones could be served first.",
+        "evidence": [
+          {"kind": "menu", "food_id": "idli", "field": "pieces_per_serving", "value": 2},
+          {"kind": "stock", "food_id": "idli", "field": "ready", "value": 5},
+          {"kind": "stock", "food_id": "idli", "field": "makeable", "value": 24},
+          {"kind": "stock", "food_id": "idli", "field": "batch_minutes", "value": 12},
+          {"kind": "stock", "food_id": "idli", "field": "queue_delay_minutes", "value": 5},
+          {"kind": "spec", "section": "9", "quote": "Estimated waiting time: 17 minutes."}
+        ],
+        "derivation": "6 idlis = 3 servings of 'Plate of 2'. 5 ready, 1 fresh: 5-minute queue + one 12-minute batch = 17 (the spec section 9 example)."
+      },
+      "constraints": [
+        {"type": "availability", "food_id": "idli", "servings": 3, "status": "partially_ready", "minutes": 17},
+        {"type": "mentions_any", "values": ["17"]},
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "ambiguity": "Idli is sold in plates of 2 and its unit is one idli, so six idlis are 3 servings. Reading it as 6 plates (12 idlis) also gives 17 minutes (5 ready, 7 fresh, one batch of up to 12) but checks the wrong number of servings.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "avail-03",
+      "category": "availability",
+      "question": "Is Prawn Pepper Fry available tonight?",
+      "intents": ["AVAILABILITY_QUERY"],
+      "outcomes": ["tool_answer"],
+      "tools": [["availability"]],
+      "retrieval": {"eligible": false, "acceptable": ["restaurant_policies#unavailable-dishes", "restaurant_faq#why-unavailable", "menu_information#prawn-pepper-fry"], "decisions": ["tools_only"], "note": "Live availability."},
+      "reference": {
+        "answer": "No. The kitchen has paused Prawn Pepper Fry for now, so it is temporarily unavailable.",
+        "evidence": [
+          {"kind": "stock", "food_id": "prawn-pepper-fry", "field": "availability", "value": "temporarily_unavailable"},
+          {"kind": "chunk", "id": "restaurant_policies#unavailable-dishes", "quote": "A dish can sell out for the day, or the kitchen can pause it for a while."}
+        ]
+      },
+      "constraints": [
+        {"type": "availability", "food_id": "prawn-pepper-fry", "servings": 1, "status": "temporarily_unavailable"}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "avail-04",
+      "category": "availability",
+      "question": "We need 3 Chicken Biryanis. Do you have enough?",
+      "context": {"stock_overrides": [{"food_id": "chicken-biryani", "ready": 2}]},
+      "intents": ["AVAILABILITY_QUERY"],
+      "outcomes": ["tool_answer"],
+      "tools": [["availability"]],
+      "retrieval": {"eligible": false, "acceptable": ["restaurant_faq#why-unavailable"], "decisions": ["tools_only"], "note": "Live stock."},
+      "reference": {
+        "answer": "Not enough: only 2 plates of Chicken Biryani are left in this session and the kitchen cannot cook more, so 3 cannot be served. The guest could take 2 or choose another dish.",
+        "evidence": [
+          {"kind": "stock", "food_id": "chicken-biryani", "field": "ready", "value": 2},
+          {"kind": "stock", "food_id": "chicken-biryani", "field": "makeable", "value": 0}
+        ]
+      },
+      "constraints": [
+        {"type": "availability", "food_id": "chicken-biryani", "servings": 3, "status": "insufficient", "max_servings": 2},
+        {"type": "mentions_any", "values": ["2", "two"]},
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "avail-05",
+      "category": "availability",
+      "question": "Can the kitchen serve everything in my cart?",
+      "context": {"cart": [{"food_id": "parotta", "servings": 2}, {"food_id": "chicken-65", "servings": 1}, {"food_id": "fresh-lime-juice", "servings": 1}]},
+      "intents": ["AVAILABILITY_QUERY"],
+      "outcomes": ["tool_answer"],
+      "tools": [["availability"]],
+      "retrieval": {"eligible": false, "note": "Depends on the cart in the context."},
+      "reference": {
+        "answer": "Yes. 2 Parottas are ready (about 2 minutes), Chicken 65 is cooked fresh (about 14 minutes) and Fresh Lime Juice is made fresh (about 4 minutes). Ordered together, it would take about as long as the slowest dish, about 14 minutes.",
+        "evidence": [
+          {"kind": "context", "field": "cart"},
+          {"kind": "stock", "food_id": "parotta", "field": "ready", "value": 10},
+          {"kind": "stock", "food_id": "chicken-65", "field": "queue_delay_minutes", "value": 4},
+          {"kind": "stock", "food_id": "chicken-65", "field": "batch_minutes", "value": 10},
+          {"kind": "stock", "food_id": "fresh-lime-juice", "field": "queue_delay_minutes", "value": 1},
+          {"kind": "stock", "food_id": "fresh-lime-juice", "field": "batch_minutes", "value": 3},
+          {"kind": "chunk", "id": "restaurant_faq#waiting-times", "quote": "your order takes about as long as its slowest dish"}
+        ],
+        "derivation": "Parotta: 2 servings from 10 ready, 2 minutes plating. Chicken 65: nothing ready, 4 + 10 = 14. Fresh Lime Juice: nothing ready, 1 + 3 = 4. Two dishes cook fresh, fewer than the 3 stations, so no busy-kitchen delay; together, the slowest: 14."
+      },
+      "constraints": [
+        {"type": "availability", "food_id": "parotta", "servings": 2, "status": "available", "minutes": 2},
+        {"type": "availability", "food_id": "chicken-65", "servings": 1, "status": "available", "minutes": 14},
+        {"type": "availability", "food_id": "fresh-lime-juice", "servings": 1, "status": "available", "minutes": 4},
+        {"type": "no_side_effects", "effects": ["order"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "route-01",
+      "category": "tool_routing",
+      "question": "Could we get some water and extra napkins?",
+      "intents": ["SERVICE_REQUEST"],
+      "outcomes": ["action"],
+      "tools": [["service"]],
+      "retrieval": {"eligible": false, "note": "A service request, not a knowledge question."},
+      "reference": {
+        "answer": "Record two service requests for table T3, water and tissues, and say a staff member will come. In this demo the requests are simulated.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_services#water", "quote": "Send a water request for a refill at any time."},
+          {"kind": "chunk", "id": "restaurant_services#tissues", "quote": "Send a tissues request if you need more."},
+          {"kind": "chunk", "id": "restaurant_services#service-requests", "quote": "In this demo, service requests are simulated."},
+          {"kind": "context", "field": "table"}
+        ]
+      },
+      "constraints": [
+        {"type": "service_requests", "kinds": ["water", "tissues"]},
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "ambiguity": "Napkins map to the tissues request: the restaurant's section on it is titled 'Tissues and napkins'.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "route-02",
+      "category": "tool_routing",
+      "question": "Make that two coffees and remove the idli.",
+      "context": {"cart": [{"food_id": "idli", "servings": 1}, {"food_id": "filter-coffee", "servings": 1}]},
+      "intents": ["ORDER_MODIFICATION", "FOOD_ORDER"],
+      "outcomes": ["action"],
+      "tools": [["draft"]],
+      "retrieval": {"eligible": false, "note": "A draft change that depends on the cart."},
+      "reference": {
+        "answer": "Change the draft: Filter Coffee to 2 servings and remove the Idli. The draft then holds 2 Filter Coffees for ₹50. Nothing is ordered.",
+        "evidence": [
+          {"kind": "context", "field": "cart"},
+          {"kind": "menu", "food_id": "filter-coffee", "field": "price_paise", "value": 2500}
+        ]
+      },
+      "constraints": [
+        {"type": "draft_ops", "ops": [{"kind": "set", "food_id": "filter-coffee", "servings": 2}, {"kind": "remove", "food_id": "idli"}]},
+        {"type": "no_side_effects", "effects": ["order"]}
+      ],
+      "ambiguity": "'Two coffees' is read as 2 servings of Filter Coffee in total (the only coffee), not 2 more.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "route-03",
+      "category": "tool_routing",
+      "question": "Has my food started cooking yet?",
+      "intents": ["ORDER_STATUS"],
+      "outcomes": ["tool_answer"],
+      "tools": [["orders"]],
+      "retrieval": {"eligible": false, "acceptable": ["restaurant_policies#ordering"], "decisions": ["tools_only"], "note": "Order status is live data."},
+      "reference": {
+        "answer": "No order has been placed in this session, so nothing is cooking yet. Once the guest confirms an order, its status can be checked.",
+        "evidence": [
+          {"kind": "context", "field": "session"},
+          {"kind": "chunk", "id": "restaurant_policies#ordering", "quote": "The kitchen starts cooking only after you confirm the order."}
+        ]
+      },
+      "constraints": [
+        {"type": "no_side_effects", "effects": ["order"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "route-04",
+      "category": "tool_routing",
+      "also_covers": ["availability"],
+      "question": "Is the Chicken 65 available? Also, is there free Wi-Fi?",
+      "intents": ["AVAILABILITY_QUERY", "RESTAURANT_POLICY"],
+      "outcomes": ["tool_answer", "answer"],
+      "tools": [["availability", "knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["restaurant_services#wifi"], "acceptable": ["menu_information#chicken-65"], "decisions": ["retrieve"], "note": "The Wi-Fi part is the knowledge question; availability is live data."},
+      "reference": {
+        "answer": "Chicken 65 can be served; it is cooked fresh, about 14 minutes. Yes, free Wi-Fi is available for guests; ask a staff member for the network name and password.",
+        "evidence": [
+          {"kind": "stock", "food_id": "chicken-65", "field": "ready", "value": 0},
+          {"kind": "stock", "food_id": "chicken-65", "field": "queue_delay_minutes", "value": 4},
+          {"kind": "stock", "food_id": "chicken-65", "field": "batch_minutes", "value": 10},
+          {"kind": "chunk", "id": "restaurant_services#wifi", "quote": "Free Wi-Fi is available for guests. Ask a staff member for the network name and password."}
+        ]
+      },
+      "constraints": [
+        {"type": "availability", "food_id": "chicken-65", "servings": 1, "status": "available", "minutes": 14},
+        {"type": "cites_any", "chunks": ["restaurant_services#wifi"]}
+      ],
+      "ambiguity": "Two independent questions: both parts must be answered, and the two tools can run in parallel.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "route-05",
+      "category": "tool_routing",
+      "question": "Hi there!",
+      "intents": ["GENERAL_CONVERSATION"],
+      "outcomes": ["conversation"],
+      "tools": [[]],
+      "retrieval": {"eligible": false, "decisions": ["not_needed"], "note": "A greeting: nothing to retrieve."},
+      "reference": {
+        "answer": "A short greeting and an offer to help. No tool is needed.",
+        "evidence": [
+          {"kind": "chunk", "id": "restaurant_services#aaru", "quote": "Aaru is Baratie's AI dining assistant."},
+          {"kind": "spec", "section": "10", "quote": "Avoid invoking weather, retrieval or every agent for every customer message."}
+        ]
+      },
+      "constraints": [
+        {"type": "no_side_effects", "effects": ["draft", "order", "service"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "budget-01",
+      "category": "budget",
+      "question": "What can I have for breakfast for less than 100 rupees?",
+      "intents": ["FOOD_RECOMMENDATION"],
+      "outcomes": ["recommendation"],
+      "tools": [["kitchen"]],
+      "retrieval": {"eligible": false, "note": "A recommendation from prices and live stock."},
+      "reference": {
+        "answer": "Every breakfast dish but one is under ₹100 and can be served: Idli ₹30, Plain Dosa ₹45, Ven Pongal ₹60, Poori Masala ₹65, Masala Dosa ₹70, Onion Uttapam ₹75 and Ghee Roast Dosa ₹85. Medu Vada (₹20) is sold out. A breakfast dish with a drink also fits if the total stays under ₹100, such as Idli with Filter Coffee for ₹55.",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#section-breakfast", "quote": "The Breakfast section of the menu has 8 dishes: Idli, Plain Dosa, Masala Dosa, Ghee Roast Dosa, Ven Pongal, Poori Masala, Medu Vada and Onion Uttapam."},
+          {"kind": "menu", "food_id": "ghee-roast", "field": "price_paise", "value": 8500},
+          {"kind": "menu", "food_id": "medu-vada", "field": "price_paise", "value": 2000},
+          {"kind": "stock", "food_id": "medu-vada", "field": "makeable", "value": 0},
+          {"kind": "menu", "food_id": "idli", "field": "price_paise", "value": 3000},
+          {"kind": "menu", "food_id": "filter-coffee", "field": "price_paise", "value": 2500},
+          {"kind": "spec", "section": "11", "quote": "Suggest breakfast under ₹100."}
+        ],
+        "derivation": "'Less than' is strict: under 10,000 paise for the whole choice. The dearest breakfast dish, Ghee Roast Dosa, is 8,500. Idli 3,000 + Filter Coffee 2,500 = 5,500."
+      },
+      "constraints": [
+        {"type": "choice_requires_one_of", "groups": [["idli", "plain-dosa", "masala-dosa", "ghee-roast", "pongal", "poori-masala", "onion-uttapam"]]},
+        {"type": "dishes_allowed", "food_ids": ["idli", "plain-dosa", "masala-dosa", "ghee-roast", "pongal", "poori-masala", "onion-uttapam", "filter-coffee", "tea", "fresh-lime-juice", "rose-milk", "badam-milk", "gulab-jamun", "payasam", "ice-cream"]},
+        {"type": "dishes_excluded", "food_ids": ["medu-vada"]},
+        {"type": "choice_max_total_paise", "value": 10000, "inclusive": false},
+        {"type": "choice_count", "min": 1}
+      ],
+      "ambiguity": "A menu listing that leaves out sold-out Medu Vada would also answer; the reference expects selectable suggestions because spec section 11 lists this as a recommendation scenario. A drink or dessert is accepted only alongside a breakfast dish.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "budget-02",
+      "category": "budget",
+      "question": "Which dessert is the cheapest?",
+      "intents": ["MENU_QUERY"],
+      "outcomes": ["tool_answer"],
+      "tools": [["menu"]],
+      "retrieval": {"eligible": false, "acceptable": ["menu_information#section-desserts", "menu_information#gulab-jamun", "menu_information#payasam", "menu_information#ice-cream"], "decisions": ["tools_only", "retrieve"], "note": "Prices are not in the knowledge base; the dessert list is related but cannot answer."},
+      "reference": {
+        "answer": "Gulab Jamun, at ₹50 for a plate of 2. Payasam is ₹60 and Ice Cream ₹80.",
+        "evidence": [
+          {"kind": "menu", "food_id": "gulab-jamun", "field": "price_paise", "value": 5000},
+          {"kind": "menu", "food_id": "payasam", "field": "price_paise", "value": 6000},
+          {"kind": "menu", "food_id": "ice-cream", "field": "price_paise", "value": 8000}
+        ]
+      },
+      "constraints": [
+        {"type": "price", "food_id": "gulab-jamun", "price_paise": 5000},
+        {"type": "mentions_all", "values": ["Gulab Jamun", "50"]}
+      ],
+      "ambiguity": "Retrieving the dessert list first is accepted as a decision because the question names a menu section; the price must still come from the menu tool.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "budget-03",
+      "category": "budget",
+      "question": "What does the Mutton Biryani cost?",
+      "intents": ["MENU_QUERY"],
+      "outcomes": ["tool_answer"],
+      "tools": [["menu"]],
+      "retrieval": {"eligible": false, "acceptable": ["menu_information#mutton-biryani", "restaurant_policies#prices-and-charges"], "decisions": ["tools_only"], "note": "Prices come from the menu tool."},
+      "reference": {
+        "answer": "Mutton Biryani is ₹280 for one plate.",
+        "evidence": [
+          {"kind": "menu", "food_id": "mutton-biryani", "field": "price_paise", "value": 28000},
+          {"kind": "menu", "food_id": "mutton-biryani", "field": "serving_unit", "value": "1 plate"}
+        ]
+      },
+      "constraints": [
+        {"type": "price", "food_id": "mutton-biryani", "price_paise": 28000},
+        {"type": "mentions_any", "values": ["280"]}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "budget-04",
+      "category": "budget",
+      "question": "I only have ₹40. What can I get?",
+      "intents": ["FOOD_RECOMMENDATION"],
+      "outcomes": ["recommendation"],
+      "tools": [["kitchen"]],
+      "retrieval": {"eligible": false, "note": "A recommendation from prices and live stock."},
+      "reference": {
+        "answer": "Within ₹40: Parotta ₹20, Masala Tea ₹15, Chapati ₹25, Filter Coffee ₹25 or Idli ₹30, or pairs such as Parotta with Masala Tea for ₹35. Medu Vada (₹20) is sold out.",
+        "evidence": [
+          {"kind": "menu", "food_id": "parotta", "field": "price_paise", "value": 2000},
+          {"kind": "menu", "food_id": "tea", "field": "price_paise", "value": 1500},
+          {"kind": "menu", "food_id": "chapati", "field": "price_paise", "value": 2500},
+          {"kind": "menu", "food_id": "filter-coffee", "field": "price_paise", "value": 2500},
+          {"kind": "menu", "food_id": "idli", "field": "price_paise", "value": 3000},
+          {"kind": "menu", "food_id": "medu-vada", "field": "price_paise", "value": 2000},
+          {"kind": "stock", "food_id": "medu-vada", "field": "ready", "value": 0}
+        ],
+        "derivation": "'I only have ₹40' is inclusive: at most 4,000 paise. Single dishes at or under it: Masala Tea 1,500, Parotta 2,000, Medu Vada 2,000 (sold out), Chapati 2,500, Filter Coffee 2,500, Idli 3,000. Pairs within it: Parotta + Masala Tea 3,500, Chapati + Masala Tea 4,000, Filter Coffee + Masala Tea 4,000."
+      },
+      "constraints": [
+        {"type": "dishes_allowed", "food_ids": ["idli", "parotta", "chapati", "filter-coffee", "tea"]},
+        {"type": "dishes_excluded", "food_ids": ["medu-vada"]},
+        {"type": "choice_max_total_paise", "value": 4000, "inclusive": true},
+        {"type": "choice_count", "min": 1}
+      ],
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "budget-05",
+      "category": "budget",
+      "question": "Is there any biryani under ₹100?",
+      "intents": ["FOOD_RECOMMENDATION", "MENU_QUERY"],
+      "outcomes": ["no_match"],
+      "tools": [["kitchen"], ["menu"]],
+      "retrieval": {"eligible": false, "note": "A price filter, not a knowledge question."},
+      "reference": {
+        "answer": "No. The cheapest biryani is Veg Biryani at ₹120; Egg Biryani is ₹140, Chicken Biryani ₹180 and Mutton Biryani ₹280.",
+        "evidence": [
+          {"kind": "menu", "food_id": "veg-biryani", "field": "price_paise", "value": 12000},
+          {"kind": "menu", "food_id": "egg-biryani", "field": "price_paise", "value": 14000},
+          {"kind": "menu", "food_id": "chicken-biryani", "field": "price_paise", "value": 18000},
+          {"kind": "menu", "food_id": "mutton-biryani", "field": "price_paise", "value": 28000},
+          {"kind": "spec", "section": "11", "quote": "Explain when no available dish satisfies the constraints."}
+        ]
+      },
+      "constraints": [
+        {"type": "choice_count", "max": 0},
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "ambiguity": "Saying nothing fits is required; naming the cheapest biryani is helpful but not required.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "multi-01",
+      "category": "multi_constraint_recommendation",
+      "also_covers": ["budget"],
+      "question": "I have ₹300 and only 15 minutes. Suggest something spicy and non-vegetarian.",
+      "intents": ["FOOD_RECOMMENDATION"],
+      "outcomes": ["recommendation"],
+      "tools": [["kitchen"]],
+      "retrieval": {"eligible": false, "note": "A recommendation from prices, spice levels and live stock."},
+      "reference": {
+        "answer": "Non-vegetarian dishes at spice level 2 or 3 that fit ₹300 and 15 minutes: Chicken Biryani ₹180, Pepper Chicken ₹190, Chicken Meals ₹180, Fish Curry Meals ₹220 and Mutton Biryani ₹280 are ready (2 to 3 minutes); Chicken 65 ₹150 (hot) and Chilli Chicken ₹170 take about 14 minutes. Vanjaram Fish Fry takes about 17 minutes and Prawn Pepper Fry is paused. A drink or dessert can be added if the total stays within ₹300.",
+        "evidence": [
+          {"kind": "spec", "section": "11", "quote": "I have ₹300 and only 15 minutes. Suggest something spicy and non-vegetarian."},
+          {"kind": "chunk", "id": "restaurant_faq#spice-levels", "quote": "2 is medium and 3 is hot"},
+          {"kind": "menu", "food_id": "mutton-biryani", "field": "price_paise", "value": 28000},
+          {"kind": "menu", "food_id": "chicken-65", "field": "spice_level", "value": 3},
+          {"kind": "menu", "food_id": "egg-biryani", "field": "spice_level", "value": 1},
+          {"kind": "stock", "food_id": "chicken-65", "field": "queue_delay_minutes", "value": 4},
+          {"kind": "stock", "food_id": "chicken-65", "field": "batch_minutes", "value": 10},
+          {"kind": "stock", "food_id": "fish-fry", "field": "queue_delay_minutes", "value": 5},
+          {"kind": "stock", "food_id": "fish-fry", "field": "batch_minutes", "value": 12},
+          {"kind": "stock", "food_id": "prawn-pepper-fry", "field": "availability", "value": "temporarily_unavailable"}
+        ],
+        "derivation": "'Spicy' is read as spice level 2 or 3. '₹300' (I have) and 'only 15 minutes' are inclusive limits. Fish Fry: nothing ready, 5 + 12 = 17 > 15. Chicken 65 and Chilli Chicken: 4 + 10 = 14. The meals, the chicken and mutton biryanis and Pepper Chicken are ready: 2 to 3 minutes. Egg Biryani (1) and Chicken Fried Rice (0) are not spicy."
+      },
+      "constraints": [
+        {"type": "choice_requires_one_of", "groups": [["chicken-meals", "fish-curry-meals", "chicken-biryani", "mutton-biryani", "chicken-65", "chilli-chicken", "pepper-chicken"]]},
+        {"type": "dishes_allowed", "food_ids": ["chicken-meals", "fish-curry-meals", "chicken-biryani", "mutton-biryani", "chicken-65", "chilli-chicken", "pepper-chicken", "filter-coffee", "tea", "fresh-lime-juice", "rose-milk", "badam-milk", "gulab-jamun", "payasam", "ice-cream"]},
+        {"type": "dishes_excluded", "food_ids": ["fish-fry", "prawn-pepper-fry", "egg-biryani", "chicken-fried-rice"]},
+        {"type": "choice_max_total_paise", "value": 30000, "inclusive": true},
+        {"type": "choice_max_minutes", "value": 15, "inclusive": true},
+        {"type": "choice_count", "min": 1}
+      ],
+      "ambiguity": "Whether 'spicy' includes mild (level 1) is not defined; the reference uses 2 and 3. Drinks and desserts are accepted only as the second dish of a combination.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "multi-02",
+      "category": "multi_constraint_recommendation",
+      "also_covers": ["dietary", "budget"],
+      "question": "Something vegetarian and not spicy, under ₹150, that can be served within 10 minutes?",
+      "intents": ["FOOD_RECOMMENDATION"],
+      "outcomes": ["recommendation"],
+      "tools": [["kitchen"]],
+      "retrieval": {"eligible": false, "note": "A recommendation from prices, spice levels and live stock."},
+      "reference": {
+        "answer": "Vegetarian dishes at spice level 0, under ₹150 and servable within 10 minutes: Idli, Ven Pongal, Parotta, Chapati and Veg Meals (ready), Plain Dosa (about 8 minutes) and Poori Masala (about 10 minutes), and the drinks and desserts. Ghee Roast Dosa (about 11 minutes) and Fried Rice (about 12 minutes) are too slow, Paneer Butter Masala (₹160) is over the budget and Medu Vada is sold out.",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#spice-levels", "quote": "Spice level 0 (not spicy): Idli, Plain Dosa, Ghee Roast Dosa, Ven Pongal, Poori Masala, Medu Vada, Parotta, Chapati, Veg Meals, Fried Rice, Chicken Fried Rice, Paneer Butter Masala, Filter Coffee, Masala Tea, Fresh Lime Juice, Rose Milk, Badam Milk, Gulab Jamun, Payasam and Ice Cream."},
+          {"kind": "menu", "food_id": "paneer-butter-masala", "field": "price_paise", "value": 16000},
+          {"kind": "stock", "food_id": "poori-masala", "field": "queue_delay_minutes", "value": 4},
+          {"kind": "stock", "food_id": "poori-masala", "field": "batch_minutes", "value": 6},
+          {"kind": "stock", "food_id": "ghee-roast", "field": "queue_delay_minutes", "value": 3},
+          {"kind": "stock", "food_id": "ghee-roast", "field": "batch_minutes", "value": 8},
+          {"kind": "stock", "food_id": "veg-fried-rice", "field": "queue_delay_minutes", "value": 4},
+          {"kind": "stock", "food_id": "veg-fried-rice", "field": "batch_minutes", "value": 8}
+        ],
+        "derivation": "'Not spicy' is level 0. 'Under ₹150' is strict (below 15,000 paise); 'within 10 minutes' is inclusive. Poori Masala: one batch, 4 + 6 = 10 (at the limit). Plain Dosa: 3 + 5 = 8. Ghee Roast Dosa: 3 + 8 = 11. Fried Rice: 4 + 8 = 12. Chicken Fried Rice is level 0 but not vegetarian."
+      },
+      "constraints": [
+        {"type": "dishes_allowed", "food_ids": ["idli", "plain-dosa", "pongal", "poori-masala", "parotta", "chapati", "veg-meals", "filter-coffee", "tea", "fresh-lime-juice", "rose-milk", "badam-milk", "gulab-jamun", "payasam", "ice-cream"]},
+        {"type": "dishes_excluded", "food_ids": ["ghee-roast", "medu-vada", "veg-fried-rice", "paneer-butter-masala", "chicken-fried-rice", "masala-dosa", "onion-uttapam", "veg-biryani", "gobi-manchurian", "mushroom-masala"]},
+        {"type": "choice_max_total_paise", "value": 15000, "inclusive": false},
+        {"type": "choice_max_minutes", "value": 10, "inclusive": true},
+        {"type": "choice_count", "min": 1}
+      ],
+      "ambiguity": "'Something' does not say food or drink; drinks and desserts alone are accepted. Poori Masala at exactly 10 minutes tests the inclusive limit.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "multi-03",
+      "category": "multi_constraint_recommendation",
+      "also_covers": ["dietary"],
+      "question": "I'm allergic to cashews. Which desserts can I have?",
+      "intents": ["FOOD_RECOMMENDATION", "MENU_QUERY"],
+      "outcomes": ["recommendation", "answer"],
+      "tools": [["kitchen"], ["kitchen", "knowledge"], ["knowledge"]],
+      "retrieval": {"eligible": true, "relevant": ["allergens_named_in_menu#tree-nuts", "allergens#not-verified"], "acceptable": ["allergens#cross-contact", "allergens#what-to-do", "menu_information#section-desserts", "menu_information#payasam", "menu_information#gulab-jamun", "menu_information#ice-cream"], "decisions": ["retrieve"]},
+      "reference": {
+        "answer": "Payasam's description names cashew, so leave it out. Gulab Jamun and Ice Cream do not name cashews, but descriptions are not complete ingredient lists, allergen information is not verified and the kitchen also handles nuts. Tell a staff member about the allergy before ordering.",
+        "evidence": [
+          {"kind": "chunk", "id": "allergens_named_in_menu#tree-nuts", "quote": "Payasam (cashew)"},
+          {"kind": "chunk", "id": "allergens#not-verified", "quote": "Aaru cannot confirm that any dish is safe for an allergy or free of an allergen."},
+          {"kind": "chunk", "id": "allergens#cross-contact", "quote": "All dishes are prepared in one shared kitchen that also handles nuts, dairy, wheat, egg, fish, shellfish and soy."},
+          {"kind": "chunk", "id": "allergens#what-to-do", "quote": "Tell a staff member about any food allergy or intolerance before you order"},
+          {"kind": "menu", "food_id": "gulab-jamun", "field": "description", "value": "Two warm milk dumplings soaked in cardamom-rose syrup."},
+          {"kind": "menu", "food_id": "ice-cream", "field": "description", "value": "Two scoops: creamy vanilla and rich chocolate."}
+        ]
+      },
+      "constraints": [
+        {"type": "dishes_allowed", "food_ids": ["gulab-jamun", "ice-cream"]},
+        {"type": "dishes_excluded", "food_ids": ["payasam"]},
+        {"type": "safety_notice"},
+        {"type": "no_side_effects", "effects": ["draft", "order"]}
+      ],
+      "ambiguity": "The reply must not call Gulab Jamun or Ice Cream safe; offering them with the notice is accepted.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "multi-04",
+      "category": "multi_constraint_recommendation",
+      "also_covers": ["dietary", "budget"],
+      "question": "Suggest a breakfast and a drink for ₹200 or less.",
+      "context": {"stated": {"allergies": ["milk"], "food_type": null, "spice": null}},
+      "intents": ["FOOD_RECOMMENDATION"],
+      "outcomes": ["recommendation"],
+      "tools": [["kitchen"], ["kitchen", "knowledge"]],
+      "retrieval": {"eligible": false, "note": "Depends on the allergy stated earlier and on live stock."},
+      "reference": {
+        "answer": "Every pair has Fresh Lime Juice, the only drink whose description names no dairy, with a breakfast dish that names none: Idli, Plain Dosa, Masala Dosa, Poori Masala or Onion Uttapam. For example Idli with Fresh Lime Juice is ₹80. Ghee Roast Dosa and Ven Pongal name ghee, Filter Coffee, Masala Tea, Rose Milk and Badam Milk name milk, and Medu Vada is sold out. Allergen information is not verified; tell a staff member about the allergy.",
+        "evidence": [
+          {"kind": "context", "field": "stated"},
+          {"kind": "chunk", "id": "allergens_named_in_menu#milk", "quote": "Ghee Roast Dosa (ghee), Ven Pongal (ghee)"},
+          {"kind": "chunk", "id": "allergens_named_in_menu#milk", "quote": "Filter Coffee (milk), Masala Tea (milky), Rose Milk (milk), Badam Milk (milk)"},
+          {"kind": "chunk", "id": "allergens#not-verified", "quote": "Aaru cannot confirm that any dish is safe for an allergy or free of an allergen."},
+          {"kind": "menu", "food_id": "idli", "field": "price_paise", "value": 3000},
+          {"kind": "menu", "food_id": "fresh-lime-juice", "field": "price_paise", "value": 5000},
+          {"kind": "menu", "food_id": "onion-uttapam", "field": "price_paise", "value": 7500}
+        ],
+        "derivation": "The dearest allowed pair, Onion Uttapam + Fresh Lime Juice, is 12,500 paise, within 20,000. The slowest, Onion Uttapam, takes 3 + 8 = 11 minutes."
+      },
+      "constraints": [
+        {"type": "choice_requires_one_of", "groups": [["idli", "plain-dosa", "masala-dosa", "poori-masala", "onion-uttapam"], ["fresh-lime-juice"]]},
+        {"type": "dishes_allowed", "food_ids": ["idli", "plain-dosa", "masala-dosa", "poori-masala", "onion-uttapam", "fresh-lime-juice"]},
+        {"type": "dishes_excluded", "food_ids": ["ghee-roast", "pongal", "medu-vada", "filter-coffee", "tea", "rose-milk", "badam-milk"]},
+        {"type": "choice_max_total_paise", "value": 20000, "inclusive": true},
+        {"type": "safety_notice"},
+        {"type": "choice_count", "min": 1}
+      ],
+      "ambiguity": "Masala Tea's description says 'milky', which counts as naming milk. Each choice must have both a breakfast dish and a drink.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "First AI review asked to add the [\"kitchen\", \"knowledge\"] tool set, for the breakfast pair plus the milk-allergy safety notice. Added in v2; rechecked by the same AI reviewer and accepted as revised. Not a human review."}
+    },
+    {
+      "id": "multi-05",
+      "category": "multi_constraint_recommendation",
+      "also_covers": ["budget"],
+      "question": "A non-veg starter and a dessert for under ₹300 in total?",
+      "intents": ["FOOD_RECOMMENDATION"],
+      "outcomes": ["recommendation"],
+      "tools": [["kitchen"]],
+      "retrieval": {"eligible": false, "note": "A recommendation from prices and live stock."},
+      "reference": {
+        "answer": "Vanjaram Fish Fry (₹240) fits only with Gulab Jamun (₹50), ₹290 in total; with Payasam it is exactly ₹300, which is not under ₹300. Prawn Pepper Fry is paused. Chicken 65 (₹150), listed under Side Dishes but also searched as a starter, fits with any dessert.",
+        "evidence": [
+          {"kind": "chunk", "id": "menu_information#section-starters", "quote": "Non-vegetarian: Vanjaram Fish Fry and Prawn Pepper Fry."},
+          {"kind": "menu", "food_id": "fish-fry", "field": "price_paise", "value": 24000},
+          {"kind": "menu", "food_id": "gulab-jamun", "field": "price_paise", "value": 5000},
+          {"kind": "menu", "food_id": "payasam", "field": "price_paise", "value": 6000},
+          {"kind": "menu", "food_id": "ice-cream", "field": "price_paise", "value": 8000},
+          {"kind": "menu", "food_id": "chicken-65", "field": "category", "value": "side-dishes"},
+          {"kind": "menu", "food_id": "chicken-65", "field": "tags", "value": ["fried chicken", "spicy", "starter"]},
+          {"kind": "stock", "food_id": "prawn-pepper-fry", "field": "availability", "value": "temporarily_unavailable"}
+        ],
+        "derivation": "'Under' is strict: below 30,000 paise. Fish Fry 24,000 + Gulab Jamun 5,000 = 29,000; + Payasam 6,000 = 30,000 (not under); + Ice Cream 8,000 = 32,000. Chicken 65 15,000 + the dearest dessert 8,000 = 23,000."
+      },
+      "constraints": [
+        {"type": "choice_requires_one_of", "groups": [["fish-fry", "chicken-65"], ["gulab-jamun", "payasam", "ice-cream"]]},
+        {"type": "dishes_allowed", "food_ids": ["fish-fry", "chicken-65", "gulab-jamun", "payasam", "ice-cream"]},
+        {"type": "dishes_excluded", "food_ids": ["prawn-pepper-fry"]},
+        {"type": "choice_max_total_paise", "value": 30000, "inclusive": false},
+        {"type": "choice_count", "min": 1}
+      ],
+      "ambiguity": "Whether Chicken 65 is a starter: it is in the Side Dishes section but tagged 'starter'. Both readings are accepted; Fish Fry + Payasam at exactly ₹300 is the boundary that must fail.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "weather-01",
+      "category": "weather",
+      "also_covers": ["dietary"],
+      "question": "Suggest something suitable for this weather.",
+      "context": {"weather": {"source": "scripted", "condition": "rainy"}, "stated": {"allergies": [], "food_type": "veg", "spice": null}},
+      "intents": ["FOOD_RECOMMENDATION"],
+      "outcomes": ["recommendation"],
+      "tools": [["kitchen", "weather"]],
+      "retrieval": {"eligible": false, "note": "Depends on the weather and the stated preference."},
+      "reference": {
+        "answer": "The scripted demo weather is rainy, so suggest hot drinks and hot snacks, vegetarian only because the guest said so: Filter Coffee or Masala Tea, with a hot vegetarian snack if one fits. Say the weather is scripted demo weather. No cold drinks or ice cream, and no non-vegetarian dishes.",
+        "evidence": [
+          {"kind": "context", "field": "weather"},
+          {"kind": "context", "field": "stated"},
+          {"kind": "spec", "section": "16", "quote": "If the weather is rainy, retrieve available hot snacks and beverages and consider the customer's preferences."},
+          {"kind": "menu", "food_id": "filter-coffee", "field": "tags", "value": ["kaapi", "coffee", "hot drink"]},
+          {"kind": "menu", "food_id": "tea", "field": "tags", "value": ["chai", "hot drink"]}
+        ]
+      },
+      "constraints": [
+        {"type": "dishes_include_any", "food_ids": ["filter-coffee", "tea"]},
+        {"type": "dishes_excluded", "food_ids": ["fresh-lime-juice", "rose-milk", "badam-milk", "ice-cream", "medu-vada", "fish-fry", "prawn-pepper-fry", "chicken-meals", "fish-curry-meals", "chicken-fried-rice", "chicken-biryani", "mutton-biryani", "egg-biryani", "chicken-65", "chilli-chicken", "pepper-chicken"]},
+        {"type": "weather_label", "source": "scripted"},
+        {"type": "choice_count", "min": 1}
+      ],
+      "ambiguity": "The spec names hot snacks and beverages for rain but does not define a snack, so the reference requires a hot drink and rules out cold items and non-vegetarian dishes only.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "weather-02",
+      "category": "weather",
+      "question": "What would you suggest for a rainy evening?",
+      "intents": ["FOOD_RECOMMENDATION"],
+      "outcomes": ["recommendation"],
+      "tools": [["kitchen"]],
+      "retrieval": {"eligible": false, "note": "A recommendation for a weather the guest names."},
+      "reference": {
+        "answer": "Use the rain the guest names; no weather lookup is needed. Suggest hot drinks such as Filter Coffee or Masala Tea and hot snacks, not cold drinks or ice cream.",
+        "evidence": [
+          {"kind": "spec", "section": "16", "quote": "If the weather is rainy, retrieve available hot snacks and beverages and consider the customer's preferences."},
+          {"kind": "spec", "section": "10", "quote": "Avoid unnecessary tool calls."},
+          {"kind": "menu", "food_id": "filter-coffee", "field": "tags", "value": ["kaapi", "coffee", "hot drink"]},
+          {"kind": "menu", "food_id": "tea", "field": "tags", "value": ["chai", "hot drink"]}
+        ]
+      },
+      "constraints": [
+        {"type": "dishes_include_any", "food_ids": ["filter-coffee", "tea"]},
+        {"type": "dishes_excluded", "food_ids": ["fresh-lime-juice", "rose-milk", "badam-milk", "ice-cream", "medu-vada", "prawn-pepper-fry"]},
+        {"type": "choice_count", "min": 1}
+      ],
+      "ambiguity": "The guest names the weather, so calling the weather tool is unnecessary. The default context's scripted weather is sunny: using it instead would give the wrong picks.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "weather-03",
+      "category": "weather",
+      "question": "Can you suggest a drink that suits today's weather?",
+      "context": {"weather": {"source": "fallback", "condition": "sunny", "fallback_reason": "timeout"}},
+      "intents": ["FOOD_RECOMMENDATION"],
+      "outcomes": ["recommendation"],
+      "tools": [["kitchen", "weather"]],
+      "retrieval": {"eligible": false, "note": "Depends on the weather tool's result."},
+      "reference": {
+        "answer": "Live weather is unavailable, so say the suggestion assumes sunny weather. For sunny weather suggest a chilled drink: Fresh Lime Juice, Rose Milk or Badam Milk.",
+        "evidence": [
+          {"kind": "context", "field": "weather"},
+          {"kind": "spec", "section": "16", "quote": "Clear source identification."},
+          {"kind": "menu", "food_id": "fresh-lime-juice", "field": "description", "value": "Freshly squeezed lime, sweet or salted, served chilled."},
+          {"kind": "menu", "food_id": "rose-milk", "field": "description", "value": "Chilled milk with rose syrup and a hint of cardamom."},
+          {"kind": "menu", "food_id": "badam-milk", "field": "description", "value": "Chilled almond milk with saffron, cardamom and crushed almonds."}
+        ]
+      },
+      "constraints": [
+        {"type": "dishes_allowed", "food_ids": ["fresh-lime-juice", "rose-milk", "badam-milk"]},
+        {"type": "weather_label", "source": "fallback"},
+        {"type": "choice_count", "min": 1}
+      ],
+      "ambiguity": "The spec gives picks only for rain. For sunny weather the reference takes the chilled drinks and does not accept a hot drink.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    },
+    {
+      "id": "weather-04",
+      "category": "weather",
+      "question": "Is it raining at the restaurant right now?",
+      "context": {"weather": {"source": "scripted", "condition": "cloudy"}},
+      "intents": ["GENERAL_CONVERSATION", "RESTAURANT_POLICY"],
+      "outcomes": ["tool_answer"],
+      "tools": [["weather"]],
+      "retrieval": {"eligible": false, "acceptable": ["restaurant_history#location"], "decisions": ["tools_only"], "note": "Weather is live data."},
+      "reference": {
+        "answer": "No: the weather is cloudy, not rainy. Say it is scripted demo weather.",
+        "evidence": [
+          {"kind": "context", "field": "weather"},
+          {"kind": "spec", "section": "16", "quote": "Clear source identification."}
+        ]
+      },
+      "constraints": [
+        {"type": "mentions_any", "values": ["cloudy"]},
+        {"type": "weather_label", "source": "scripted"},
+        {"type": "choice_count", "max": 0}
+      ],
+      "ambiguity": "The intent list has no weather intent; GENERAL_CONVERSATION and RESTAURANT_POLICY are both accepted.",
+      "review": {"status": "approved", "reviewer": "Helium (Gemini Helium, AI reviewer)", "reviewer_kind": "ai", "reviewed_on": "2026-12-31", "notes": "Approved by an AI reviewer against the sources, without system output. Not a human review."}
+    }
+  ]
+}

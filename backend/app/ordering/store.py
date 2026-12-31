@@ -11,10 +11,12 @@ so a step can only see and change the caller's own draft, stock and orders.
 - ``change_draft``: a reduce, replace or remove decision, applied only if the
   draft is still at the reviewed revision.
 - ``place``: the confirmation. In one transaction it checks that no order exists
-  for the key or the review, that the seating and the draft are still the ones
-  reviewed, deducts the stock with ``commit_stock`` (which reviews the order again
-  and refuses a plan other than the reviewed fingerprint), stores the order and
-  its items with their serving choices, and clears the draft. Any failure rolls
+  for the key or the review (a repeat is answered at any hour), that the kitchen is
+  still taking orders (``app.service_hours``, read inside the transaction), that the
+  seating and the draft are still the ones reviewed, deducts the stock with
+  ``commit_stock`` (which reviews the order again and refuses a plan other than
+  the reviewed fingerprint), stores the order and its items with their serving
+  choices, and clears the draft. Any failure rolls
   all of it back: stock is never deducted without an order, nor twice for one.
 - ``clear_reviewed_draft``: a cancellation clears the draft only if nobody changed
   it since the review, and refuses a review that already has an order. Stock is
@@ -52,6 +54,7 @@ from app.models import DemoSession, MenuItem, Order, OrderDraft, OrderItem
 from app.ordering.errors import InvalidItems, OrderNotFound, ReviewClosed, SeatingMismatch
 from app.ordering.review import LineRef
 from app.pricing import CartRequestLine, UnknownMenuItems, quote_cart
+from app.service_hours import ClockData, ServiceHours, clock_data, dish_hours, resolve
 from app.sessions import SessionService
 
 # Called as each part of an evaluation starts and finishes: (step, status, detail).
@@ -68,7 +71,9 @@ Stage = Literal["received", "preparing", "almost_ready", "ready"]
 
 class ReviewMoved(Exception):
     """What a review was based on changed. ``reason``: draft_changed, seating_changed,
-    kitchen_changed or draft_rejected. Nothing was written."""
+    kitchen_changed, service_hours_changed (a dish is no longer served at this
+    service), ordering_closed (the kitchen stopped taking orders) or draft_rejected.
+    Nothing was written."""
 
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
@@ -91,6 +96,9 @@ class ReviewInputs:
     kitchen: KitchenReview | None
     problem: str | None
     now: datetime
+    # The service hours the kitchen review used, and each dish's hours at that time.
+    service: ClockData | None = None
+    dish_hours: dict[str, dict[str, object]] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,8 +304,13 @@ def _existing(
 
 
 class OrderStore:
-    def __init__(self, sessions: SessionService) -> None:
+    def __init__(self, sessions: SessionService, *, hours: ServiceHours | None = None) -> None:
         self._sessions = sessions
+        self._hours = resolve(hours)
+
+    def clock(self) -> ClockData:
+        """The service hours now (the server's clock), as plain data."""
+        return clock_data(self._hours.now())
 
     def prepare(
         self,
@@ -354,6 +367,10 @@ class OrderStore:
             lines = _refs(draft)
             kitchen: KitchenReview | None = None
             problem: str | None = None
+            moment = self._hours.now()
+            hours: dict[str, dict[str, object]] = {
+                line["food_id"]: dict(dish_hours(moment, line["food_id"])) for line in lines
+            }
             if session.table_id is None:
                 problem = "table_required"
             elif not lines:
@@ -368,7 +385,7 @@ class OrderStore:
                 except UnknownMenuItems:
                     problem = "unknown_dish"
                 else:
-                    kitchen = review(quote, load_kitchen(db, active.session_id))
+                    kitchen = review(quote, load_kitchen(db, active.session_id, moment=moment))
                     if progress is not None:
                         _report(progress, kitchen)
             return ReviewInputs(
@@ -381,6 +398,8 @@ class OrderStore:
                 kitchen=kitchen,
                 problem=problem,
                 now=active.now,
+                service=clock_data(moment),
+                dish_hours=hours,
             )
 
     def change_draft(
@@ -422,6 +441,9 @@ class OrderStore:
                 )
                 if existing is not None:
                     return existing
+                moment = self._hours.now()
+                if not moment.ordering_open:
+                    raise ReviewMoved("ordering_closed")
                 if (session.table_id, session.guest_count) != (
                     review["table_id"],
                     review["guest_count"],
@@ -441,6 +463,7 @@ class OrderStore:
                     idempotency_key=kitchen_key(review_id),
                     lines=_cart(review["lines"]),
                     expected_fingerprint=review["fingerprint"],
+                    moment=moment,
                 )
                 if commit.replayed:
                     # Stock and order are written together, so this cannot happen
@@ -494,8 +517,9 @@ class OrderStore:
                     expected_revision=revision,
                 )
                 return _view(db, order)
-        except (StockUnavailable, ReviewChanged):
-            raise ReviewMoved("kitchen_changed") from None
+        except (StockUnavailable, ReviewChanged) as exc:
+            hours = any(line.out_of_service for line in exc.review.lines)
+            raise ReviewMoved("service_hours_changed" if hours else "kitchen_changed") from None
 
     def clear_reviewed_draft(self, token: str, *, review_id: str, expected_revision: int) -> bool:
         """Clear the draft of a cancelled review, unless it changed since. Never touches stock.

@@ -12,6 +12,19 @@ export const CHARACTER_VIEWBOX = "-30 -94 60 100";
 export const CHARACTER_WIDTH = 60;
 export const CHARACTER_HEIGHT = 100;
 
+/**
+ * Optional additions for staff such as cooks. Every part is drawn inside the
+ * view it belongs to, so it moves with the head, torso or arm under it.
+ */
+export interface CharacterExtras {
+  /** Over the hair of each view, e.g. a chef's hat. */
+  headwear?: { front?: ReactNode; back?: ReactNode; side?: ReactNode };
+  /** Over the torso of each view, e.g. an apron. */
+  torso?: { front?: ReactNode; back?: ReactNode; side?: ReactNode };
+  /** Held in the front view's hands; they swing with the arms. */
+  hands?: { left?: ReactNode; right?: ReactNode };
+}
+
 const EYE = "#2A1E18";
 const MOUTH = "#7A3B2B";
 const BLUSH = "#F08C7A";
@@ -182,7 +195,7 @@ function FrontFace({ look }: { look: CharacterLook }) {
   );
 }
 
-function FrontView({ look, children, headwear }: { look: CharacterLook; children?: ReactNode; headwear?: ReactNode }) {
+function FrontView({ look, children, headwear, hands }: { look: CharacterLook; children?: ReactNode; headwear?: ReactNode; hands?: CharacterExtras["hands"] }) {
   const hair = hairFront(look.hairStyle, look.hair);
   return (
     <g className="cv cv-front">
@@ -212,6 +225,20 @@ function FrontView({ look, children, headwear }: { look: CharacterLook; children
         <path d="M-4.8,-47.4 L0,-41.8 L4.8,-47.4" stroke={look.accent} strokeWidth={1.3} fill="none" strokeLinejoin="round" />
         <rect x={-3} y={-51} width={6} height={5} rx={2} fill={look.skinShade} />
         {children}
+        {hands ? (
+          // Same classes as the arms, so they turn with them, but drawn over the torso:
+          // a hand brought forward stays visible with what it holds.
+          <>
+            <g className="arm arm-l hand">
+              <circle cx={-13.5} cy={-26.4} r={2.9} fill={look.skin} />
+              {hands.left}
+            </g>
+            <g className="arm arm-r hand">
+              <circle cx={13.5} cy={-26.4} r={2.9} fill={look.skinShade} />
+              {hands.right}
+            </g>
+          </>
+        ) : null}
         <g className="head">
           {hair.behind}
           <circle cx={-12.3} cy={-57.2} r={2.5} fill={look.skinShade} />
@@ -232,7 +259,7 @@ function FrontView({ look, children, headwear }: { look: CharacterLook; children
   );
 }
 
-function BackView({ look }: { look: CharacterLook }) {
+function BackView({ look, headwear, torso }: { look: CharacterLook; headwear?: ReactNode; torso?: ReactNode }) {
   return (
     <g className="cv cv-back">
       <g className="legs">
@@ -257,19 +284,21 @@ function BackView({ look }: { look: CharacterLook }) {
         <rect x={-10.8} y={-28} width={21.6} height={6} rx={2.4} fill={look.bottomShade} />
         <path d={TORSO_FRONT} fill={look.top} />
         <path d="M-7,-47.4 C-9.8,-47 -12,-45 -12,-40.5 L-11,-25.5 C-11,-24 -10,-23.2 -8.6,-23.2 L-7.4,-23.2 C-8.3,-30 -8.5,-40 -7,-47.4 Z" fill={look.topShade} />
+        {torso}
         <rect x={-3} y={-51} width={6} height={5} rx={2} fill={look.skinShade} />
         <g className="head">
           <circle cx={-12.3} cy={-57.2} r={2.5} fill={look.skinShade} />
           <circle cx={12.3} cy={-57.2} r={2.5} fill={look.skinShade} />
           <circle cx={0} cy={-58} r={12.5} fill={look.skin} />
           {hairBack(look.hairStyle, look.hair, look.accent)}
+          {headwear}
         </g>
       </g>
     </g>
   );
 }
 
-function SideView({ look }: { look: CharacterLook }) {
+function SideView({ look, headwear, torso }: { look: CharacterLook; headwear?: ReactNode; torso?: ReactNode }) {
   const hair = hairSide(look.hairStyle, look.hair, look.accent);
   const leg = (cls: string, fill: string) => (
     <g className={`thigh ${cls}`}>
@@ -298,6 +327,7 @@ function SideView({ look }: { look: CharacterLook }) {
           <path d={TORSO_SIDE} fill={look.top} />
           <path d={TORSO_SIDE_SHADE} fill={look.topShade} />
           <path d="M2.6,-47.4 C4.4,-44 5.6,-42 7.2,-41.6" stroke={look.accent} strokeWidth={1.3} fill="none" strokeLinecap="round" />
+          {torso}
           <rect x={-2.6} y={-51} width={5.2} height={5} rx={2} fill={look.skinShade} />
           <g className="head">
             {hair.behind}
@@ -323,6 +353,7 @@ function SideView({ look }: { look: CharacterLook }) {
                 <path d="M4.1,-58 L-1,-58.6" />
               </g>
             ) : null}
+            {headwear}
           </g>
           <g className="arm arm-f">
             <rect x={-2.9} y={-45.8} width={5.8} height={18.6} rx={2.9} fill={look.top} />
@@ -335,13 +366,15 @@ function SideView({ look }: { look: CharacterLook }) {
 }
 
 /** All three views of a character inside one <svg>; CSS shows the right one. */
-export function CharacterArt({ look, shadow = true }: { look: CharacterLook; shadow?: boolean }) {
+export function CharacterArt({ look, shadow = true, extras }: { look: CharacterLook; shadow?: boolean; extras?: CharacterExtras }) {
   return (
     <>
       {shadow ? <ellipse className="char-shadow" cx={0} cy={0} rx={12} ry={3.6} fill="rgba(70,35,15,0.22)" /> : null}
-      <FrontView look={look} />
-      <BackView look={look} />
-      <SideView look={look} />
+      <FrontView look={look} headwear={extras?.headwear?.front} hands={extras?.hands}>
+        {extras?.torso?.front}
+      </FrontView>
+      <BackView look={look} headwear={extras?.headwear?.back} torso={extras?.torso?.back} />
+      <SideView look={look} headwear={extras?.headwear?.side} torso={extras?.torso?.side} />
     </>
   );
 }

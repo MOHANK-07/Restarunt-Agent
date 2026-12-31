@@ -167,6 +167,19 @@ export const FALLBACK_REPLY: AssistantReply = {
   text: "I can help with your order, timings, dish details and notes for the chef. For anything else, a member of our staff will be happy to help at your table.",
 };
 
+/** Live builds: questions the real assistant answers (recommendations, menu, drafts, status). */
+export const LIVE_QUICK_REPLIES = [
+  "Recommend something spicy under ₹300",
+  "What can I order now?",
+  "What's on the night menu?",
+  "What are your special dishes?",
+  "How did Baratie begin?",
+  "What's quick and vegetarian?",
+  "Is everything in my order available?",
+  "How long will my order take?",
+  "I'm allergic to peanuts",
+];
+
 export const QUICK_REPLIES = [
   "How long will my order take?",
   "Can you make it less spicy?",

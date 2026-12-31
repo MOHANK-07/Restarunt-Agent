@@ -94,9 +94,19 @@ export interface PlacedOrder {
   snapshot: OrderSnapshot;
   estimatedMinutes: number;
   servingNote?: string;
+  /** Live: per-dish serving notes from the server (split or together). */
+  servingNotes?: ServingNoteLine[];
   placedAt: number;
-  /** True while the frontend runs against mock services. */
+  /** Mock: no backend. Live: the backend's kitchen stock and stages are simulated demo data. */
   simulated: boolean;
+  /** Live: the backend session that placed it (its status is only readable there). */
+  sessionId?: string;
+}
+
+/** A serving note shown under one dish, e.g. "5 idlis now, 1 more in ~17 min". */
+export interface ServingNoteLine {
+  foodId: string;
+  text: string;
 }
 
 export type KitchenOrderStage = "received" | "preparing" | "almost_ready" | "ready";

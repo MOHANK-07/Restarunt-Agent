@@ -81,6 +81,11 @@ ErrorCode = Literal[
     "order_key_conflict",
     "order_not_found",
     "order_unavailable",
+    "ordering_closed",
+    # Workflow history (app.observability)
+    "workflow_run_not_found",
+    "workflow_stream_limit",
+    "workflow_stream_busy",
 ]
 
 
@@ -163,6 +168,91 @@ class MenuItemResponse(ApiModel):
     spice_level: Literal[0, 1, 2, 3]
 
 
+# Service hours (app.service_hours): always the server's clock, in Asia/Kolkata.
+
+ServicePhase = Literal["ordering", "last_orders_passed", "closed"]
+
+
+class ServiceClockResponse(ApiModel):
+    """The server's clock and the service running at it. Never the client's time."""
+
+    timezone: Literal["Asia/Kolkata"]
+    instant: datetime = Field(description="When the server read its clock (UTC).")
+    local_time: datetime = Field(description="The same instant in restaurant time (+05:30).")
+    time_text: str = Field(description='"2:30 PM"')
+    day_text: str = Field(description='"Wednesday 30 December"')
+    phase: ServicePhase = Field(
+        description="ordering (a service is running), last_orders_passed (dining room still "
+        "open, no orders) or closed."
+    )
+    period: str | None = Field(description="The running service: morning, afternoon, ...")
+    period_label: str | None
+    period_until: str | None = Field(
+        description='When the running service ends: "4:00 PM", "7:00 AM tomorrow".'
+    )
+    period_ends_at: datetime | None = Field(
+        default=None, description="When the running service ends (restaurant time)."
+    )
+    period_demo: bool = Field(
+        default=False, description="The running service is demo hours (overnight)."
+    )
+    always_open: bool = Field(
+        default=False,
+        description="The services cover the whole day: orders are taken around the clock.",
+    )
+    ordering_open: bool
+    dining_open: bool
+    first_order: str
+    last_orders: str
+    dining_closes: str
+    next_period: str | None = Field(description="While ordering is closed: the next service.")
+    next_opening: datetime | None = Field(description="While ordering is closed: when it opens.")
+    next_opening_text: str | None
+
+
+class DishHoursResponse(ApiModel):
+    """One dish's service hours at the server's clock reading."""
+
+    periods: list[str] = Field(description="The services that serve it.")
+    served_now: bool
+    hours_text: str
+    next_period: str | None = Field(description="When not served now: the next service.")
+    next_served_at: datetime | None
+    next_text: str | None
+    served_until: datetime | None = Field(description="When served now: the service's end.")
+
+
+class ServicePeriodResponse(ApiModel):
+    id: str
+    label: str
+    starts: str = Field(description='"07:00", restaurant time.')
+    ends: str = Field(
+        description='"11:00": exclusive. Earlier than `starts` when the service crosses '
+        'midnight ("22:30" to "07:00").'
+    )
+    last_order: str = Field(description='"10:59": the last minute an order is taken.')
+    food_ids: list[str] = Field(description="Dishes this service serves, in menu order.")
+    demo: bool = Field(
+        default=False,
+        description="Demo hours: overnight, 22:30 to 07:00, serving exactly the night menu.",
+    )
+
+
+class ServiceDishResponse(DishHoursResponse):
+    food_id: str
+
+
+class ServiceHoursResponse(ApiModel):
+    """The schedule, the server's clock and every dish's hours now. No stock: the
+    session's inventory combines both (``orderableNow``)."""
+
+    clock: ServiceClockResponse
+    periods: list[ServicePeriodResponse]
+    dining_opens: str
+    dining_closes: str
+    items: list[ServiceDishResponse]
+
+
 class MenuResponse(ApiModel):
     catalog_version: str = Field(description="Changes whenever any price or menu field changes.")
     currency: Literal["INR"]
@@ -221,11 +311,22 @@ class InventoryItemResponse(ApiModel):
     min_prep_minutes: int = Field(description="Least time to serve ready pieces.")
     queue_delay_minutes: int = Field(description="Simulated wait before a fresh batch starts.")
     availability: Availability
+    served_now: bool | None = Field(
+        default=None, description="Served at the service running now (server clock)."
+    )
+    orderable_now: bool | None = Field(
+        default=None,
+        description="Served now, not paused and at least one serving in stock.",
+    )
+    service_hours: DishHoursResponse | None = None
 
 
 class InventoryResponse(ApiModel):
     simulated: Literal[True] = Field(description="Kitchen stock is simulated demo data.")
     items: list[InventoryItemResponse]
+    service: ServiceClockResponse | None = Field(
+        default=None, description="The server clock reading the inventory was combined with."
+    )
 
 
 # Cart quote
@@ -332,6 +433,10 @@ class BrowseMenuAction(ApiModel):
     category: FoodCategory | None = None
     food_type: FoodType | None = None
     max_price_paise: PricePaise | None = None
+    period: Literal["morning", "afternoon", "evening", "night", "overnight", "now"] | None = Field(
+        default=None,
+        description="One service's dishes, or `now` for the service running at the server's clock.",
+    )
 
 
 class RecommendAction(ApiModel):
@@ -596,6 +701,10 @@ class AssistantMessageResponse(ApiModel):
     suggested_actions: list[SuggestedActionResponse]
     execution: ExecutionResponse
     error: str | None
+    service: ServiceClockResponse | None = Field(
+        default=None,
+        description="The server clock reading this turn used (order-related turns only).",
+    )
 
 
 class ServiceRequestBody(ApiModel):
@@ -657,6 +766,26 @@ class OrderReviewRequest(ApiModel):
     )
     table_id: TableId | None = None
     guest_count: GuestCount | None = None
+
+
+class DraftSyncRequest(ApiModel):
+    """The order the guest sees in the app: dishes, serving counts and the kitchen note.
+
+    ``PUT /api/assistant/draft`` makes the session's draft exactly this before a chat
+    turn, so the assistant works on the order the guest sees. Prices, totals and times
+    are never accepted (422).
+    """
+
+    request_key: RequestKey = Field(description="Unique per request.")
+    items: Annotated[
+        list[CartLineRequest],
+        Field(max_length=MAX_CART_LINES, description="0 to 36 dishes, each once."),
+        AfterValidator(_unique_food_ids),
+    ]
+    special_instructions: SpecialInstructions = Field(
+        description=f"At most {MAX_INSTRUCTIONS_CHARS} characters; whitespace runs become "
+        "one space. No control characters."
+    )
 
 
 class ServeDecision(ApiModel):
@@ -815,6 +944,10 @@ class ReviewLineResponse(ApiModel):
         description="null while a serving choice is open or the dish cannot be served."
     )
     options: list[LineOption]
+    service_hours: DishHoursResponse | None = None
+    unavailable_reason: Literal["outside_service_hours"] | None = Field(
+        default=None, description="Set when the dish is not served at the running service."
+    )
 
 
 class PendingDecisionResponse(ApiModel):
@@ -853,6 +986,9 @@ class OrderReviewResponse(ApiModel):
     pending: list[PendingDecisionResponse]
     actions: list[ReviewAction] = Field(description="Decisions accepted now.")
     simulated: Literal[True]
+    service: ServiceClockResponse | None = Field(
+        default=None, description="The server clock reading this version was reviewed at."
+    )
 
 
 class PartialResultResponse(ApiModel):
@@ -904,6 +1040,7 @@ class OrderReviewEnvelope(ApiModel):
     outcome: ReviewOutcome
     reason: str | None = Field(
         description="Why, for changed (draft_changed, seating_changed, kitchen_changed, "
+        "service_hours_changed, ordering_closed, "
         "draft_rejected) and for an editing review that ended (empty)."
     )
     replayed: bool
@@ -959,6 +1096,23 @@ class CancelOrderResponse(ApiModel):
 KitchenStage = Literal["received", "preparing", "almost_ready", "ready"]
 
 
+class ReviewLookupResponse(ApiModel):
+    """What became of one of the caller's reviews. Read-only; never confirms anything.
+
+    ``confirmed`` always has ``order``; every other state has none. ``open`` can still
+    be answered. ``cancelled``, ``editing``, ``expired`` and ``gone`` are final: no order
+    can be placed from them.
+    """
+
+    session_id: str = Field(description="The public ID of the session that answered.")
+    review_id: str
+    state: Literal["open", "confirmed", "cancelled", "editing", "expired", "gone"]
+    review: OrderReviewResponse | None = Field(
+        description="The review as the server still holds it; null when it is gone."
+    )
+    order: PlacedOrderResponse | None = Field(description="The order placed from this review.")
+
+
 class OrderStatusSummary(ApiModel):
     """An order's simulated kitchen stage, computed from the clock when asked."""
 
@@ -983,6 +1137,325 @@ class OrderErrorResponse(ApiModel):
     error: ErrorBody
     review: OrderReviewResponse | None = None
     order: PlacedOrderResponse | None = None
+    service: ServiceClockResponse | None = Field(
+        default=None, description="For ordering_closed: the server clock reading."
+    )
+
+
+# Workflow history (app.observability, /api/workflow)
+#
+# Every field is typed and allowlisted: node names, statuses and codes are fixed
+# vocabularies, summaries are short code-written text that never holds customer text
+# (``SAFE_SUMMARY_PATTERN``), and model IDs follow the configured ID pattern. Nothing
+# here carries prompts, messages, model output, reasoning, exception text, notes,
+# prices, the session token or another session's data.
+
+HEX_ID_PATTERN = r"^[0-9a-f]{32}$"
+# ``{epoch}-{seq}``: the session history's random epoch and an event number in it.
+WORKFLOW_CURSOR_PATTERN = r"^[0-9a-f]{8}-[0-9]{1,9}$"
+WORKFLOW_CODE_PATTERN = r"^[a-z][a-z0-9_.:-]{0,63}$"
+WORKFLOW_INTENT_PATTERN = r"^[A-Z][A-Z_]{0,63}$"
+# Letters, digits, spaces and a little punctuation: enough for counts, codes and model
+# IDs, not for sentences with quotes, e-mail addresses or URLs.
+SAFE_SUMMARY_PATTERN = r"^[A-Za-z0-9 _.,:;()+=/>%#-]*$"
+MAX_SUMMARY_CHARS = 160
+_MODEL_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"  # app.config.MODEL_ID_PATTERN
+
+HexId = Annotated[str, StringConstraints(pattern=HEX_ID_PATTERN)]
+WorkflowCode = Annotated[str, StringConstraints(pattern=WORKFLOW_CODE_PATTERN)]
+WorkflowIntent = Annotated[str, StringConstraints(pattern=WORKFLOW_INTENT_PATTERN)]
+SafeSummary = Annotated[
+    str, StringConstraints(max_length=MAX_SUMMARY_CHARS, pattern=SAFE_SUMMARY_PATTERN)
+]
+ModelName = Annotated[str, StringConstraints(pattern=_MODEL_ID_PATTERN)]
+Count = Annotated[int, Field(ge=0)]
+
+WorkflowRunKind = Literal[
+    "assistant_turn", "order_review", "order_decision", "order_confirm", "order_cancel"
+]  # fmt: skip
+WorkflowRunStatus = Literal["running", "completed", "waiting_for_customer", "rejected", "failed"]
+WorkflowStepKind = Literal["node", "tool", "model", "check"]
+WorkflowStepStatus = Literal["completed", "failed", "skipped", "fallback", "waiting"]
+# Nodes of the assistant graph (app.orchestration.graph), of the order graph
+# (app.ordering.graph) and the order checks reported inside it.
+WorkflowNode = Literal[
+    "supervisor", "interpret", "availability", "menu", "knowledge", "weather", "kitchen",
+    "recommend", "draft", "service", "orders", "respond", "clock",
+    "review", "evaluate", "await_customer", "record", "change", "execute", "cancel", "edit",
+    "timing",
+]  # fmt: skip
+RetrievalStepName = Literal[
+    "query_analysis", "retrieval_decision", "query_rewrite", "metadata_filter", "bm25",
+    "semantic", "rrf", "rerank", "relevance", "corrective_retrieval", "generation",
+    "grounding_validation", "quoted_answer", "extractive_answer",
+]  # fmt: skip
+OrderCheckDetail = Literal[
+    "dishes", "draftRevision", "draftChanged", "partlyReady", "unavailable", "freshDishes",
+    "stations", "busy", "estimatedMinutes", "normalMinutes",
+]  # fmt: skip
+DecisionKind = Literal["serve", "continue", "reduce", "replace", "remove", "confirm", "cancel",
+                       "edit"]  # fmt: skip
+
+
+class WorkflowTokens(ApiModel):
+    """Tokens as the providers reported them. null: no call reported that count."""
+
+    input: Count | None = None
+    output: Count | None = None
+    reasoning: Count | None = None
+    cached_input: Count | None = None
+
+
+class WorkflowCorrelation(ApiModel):
+    """What the run belongs to, once the workflow has validated it as the session's own."""
+
+    turn_id: HexId | None = None
+    review_id: HexId | None = None
+    review_version: Count | None = None
+    order_id: Annotated[str, StringConstraints(pattern=ORDER_ID_PATTERN)] | None = None
+
+
+class WorkflowRetrievalMetrics(ApiModel):
+    method: Literal["hybrid", "keyword", "semantic", "none"]
+    semantic: WorkflowCode
+    documents: Count = Field(description="Sections kept as evidence.")
+    duration_ms: Count
+
+
+class WorkflowMetrics(ApiModel):
+    """Measured for this run only. Counts of operations that did not run are 0."""
+
+    duration_ms: Count | None = Field(description="null while the run is running.")
+    steps: Count = Field(description="Completed or failed node, tool, model and check steps.")
+    tool_calls: Count
+    llm_calls: Count = Field(description="Generative provider calls sent, failed ones included.")
+    embedding_calls: Count = Field(description="Query embedding requests sent.")
+    provider_calls: Count
+    fallbacks: Count = Field(description="Provider calls made after another provider failed.")
+    tokens: WorkflowTokens
+    providers: list[Literal["cerebras", "gemini"]]
+    models: list[ModelName] = Field(description="Model IDs the providers reported.")
+    tools: list[WorkflowNode] = Field(description="Tools that ran, in order.")
+    retrieval: WorkflowRetrievalMetrics | None = None
+    errors: list[WorkflowCode] = Field(description="Error categories seen in this run.")
+
+
+class WorkflowRunSummary(ApiModel):
+    run_id: HexId
+    kind: WorkflowRunKind
+    status: WorkflowRunStatus
+    outcome: WorkflowCode | None = Field(
+        description="The workflow's own outcome: the turn status, or the order outcome."
+    )
+    error: WorkflowCode | None
+    trigger: WorkflowCode = Field(
+        description="message, action:<type>, review, decision:<kind>, confirm or cancel."
+    )
+    replayed: bool = Field(description="An idempotent retry: a stored result, no new work.")
+    replay_of: HexId | None = Field(description="The recorded run it repeats, when still held.")
+    correlation: WorkflowCorrelation
+    intent: WorkflowIntent | None = None
+    intents: list[WorkflowIntent] = Field(default_factory=list)
+    route: Literal["action", "rules", "model"] | None = None
+    ai_unavailable: WorkflowCode | None = Field(
+        default=None, description="The limit that ruled out model calls for this turn."
+    )
+    human_approval: Literal["waiting", "received"] | None = None
+    started_at: datetime
+    ended_at: datetime | None
+    metrics: WorkflowMetrics
+    event_count: Count
+    truncated: bool = Field(description="Events past the per-run limit were not kept.")
+
+
+class WorkflowStepRef(ApiModel):
+    node: WorkflowNode
+    kind: WorkflowStepKind
+
+
+class WorkflowStep(WorkflowStepRef):
+    status: WorkflowStepStatus
+    duration_ms: Count | None
+    summary: SafeSummary = ""
+    details: dict[OrderCheckDetail, int | bool] | None = None
+
+
+class WorkflowProviderCall(ApiModel):
+    provider: Literal["cerebras", "gemini"]
+    model: ModelName
+    purpose: Literal["generation", "embedding"]
+    outcome: WorkflowCode = Field(description="ok, or the classified error kind.")
+    fallback: bool
+    duration_ms: Count
+    tokens: WorkflowTokens
+
+
+class WorkflowRetrievalStep(ApiModel):
+    name: RetrievalStepName
+    status: Literal["completed", "skipped", "fallback", "failed"]
+    duration_ms: Count
+    cycle: Annotated[int, Field(ge=1, le=3)]
+    summary: SafeSummary = ""
+
+
+class WorkflowRetrieval(ApiModel):
+    """The knowledge tool's retrieval and answer, measured inside the tool."""
+
+    decision: Literal["retrieve", "not_needed", "tools_only"]
+    method: Literal["hybrid", "keyword", "semantic", "none"]
+    semantic: WorkflowCode
+    grade: Literal["sufficient", "insufficient", "not_needed"]
+    cycles: Annotated[int, Field(ge=0, le=3)]
+    corrected: bool
+    documents: Count
+    duration_ms: Count
+    answer: Literal["answered", "abstained", "needs_tools", "not_needed"]
+    generation: Literal["llm", "quoted", "extractive", "none"]
+    citations: Count
+    problems: list[WorkflowCode]
+    steps: Annotated[list[WorkflowRetrievalStep], Field(max_length=32)]
+
+
+class WorkflowHumanInput(ApiModel):
+    state: Literal["waiting", "received"]
+    decision: DecisionKind | None = None
+    review_version: Count | None = None
+    pending: Count | None = Field(default=None, description="Open questions while waiting.")
+
+
+class _WorkflowEventBase(ApiModel):
+    seq: Annotated[int, Field(ge=1)]
+    cursor: Annotated[str, StringConstraints(pattern=WORKFLOW_CURSOR_PATTERN)]
+    run_id: HexId
+    at: datetime
+
+
+class RunStartedEvent(_WorkflowEventBase):
+    type: Literal["run_started"]
+    run: WorkflowRunSummary
+
+
+class StepStartedEvent(_WorkflowEventBase):
+    type: Literal["step_started"]
+    step: WorkflowStepRef
+
+
+class StepCompletedEvent(_WorkflowEventBase):
+    type: Literal["step_completed"]
+    step: WorkflowStep
+
+
+class ProviderCallEvent(_WorkflowEventBase):
+    type: Literal["provider_call"]
+    call: WorkflowProviderCall
+
+
+class RetrievalEvent(_WorkflowEventBase):
+    type: Literal["retrieval"]
+    retrieval: WorkflowRetrieval
+
+
+class HumanInputEvent(_WorkflowEventBase):
+    type: Literal["human_input"]
+    human: WorkflowHumanInput
+
+
+class ReplayEvent(_WorkflowEventBase):
+    type: Literal["replay"]
+    replay_of: HexId | None
+
+
+class RunCompletedEvent(_WorkflowEventBase):
+    type: Literal["run_completed"]
+    run: WorkflowRunSummary
+
+
+WorkflowEvent = Annotated[
+    RunStartedEvent
+    | StepStartedEvent
+    | StepCompletedEvent
+    | ProviderCallEvent
+    | RetrievalEvent
+    | HumanInputEvent
+    | ReplayEvent
+    | RunCompletedEvent,
+    Field(discriminator="type"),
+]
+
+
+class WorkflowTotals(ApiModel):
+    """Sums over the runs listed."""
+
+    runs: Count
+    tool_calls: Count
+    llm_calls: Count
+    embedding_calls: Count
+    provider_calls: Count
+    fallbacks: Count
+    tokens: WorkflowTokens
+    errors: dict[WorkflowCode, Count]
+
+
+class WorkflowHistoryLimits(ApiModel):
+    runs_per_session: Count
+    events_per_run: Count
+    bytes_per_session: Count
+    retention_minutes: Count
+    stream_seconds: Count
+    streams_per_session: Count
+
+
+class WorkflowRunsResponse(ApiModel):
+    """The caller's recorded workflow runs, oldest first. Read-only."""
+
+    source: Literal["recorded"]
+    session_id: str = Field(description="The public ID of the session that answered.")
+    cursor: Annotated[str, StringConstraints(pattern=WORKFLOW_CURSOR_PATTERN)] = Field(
+        description="Pass as `after` (or Last-Event-ID) to follow live from here."
+    )
+    runs: list[WorkflowRunSummary]
+    totals: WorkflowTotals
+    evicted: bool = Field(description="Older runs of this session were dropped (limits).")
+    limits: WorkflowHistoryLimits
+
+
+class WorkflowRunResponse(ApiModel):
+    """One recorded run with every event kept for it, in order. Read-only."""
+
+    source: Literal["recorded"]
+    run: WorkflowRunSummary
+    events: list[WorkflowEvent]
+
+
+# Control events of the live stream (GET /api/workflow/events), next to WorkflowEvent.
+
+
+class WorkflowStreamReady(ApiModel):
+    """First event of every stream. History events after ``cursor`` follow."""
+
+    type: Literal["ready"]
+    source: Literal["live"]
+    session_id: str = Field(description="The public ID of the session that answered.")
+    cursor: Annotated[str, StringConstraints(pattern=WORKFLOW_CURSOR_PATTERN)]
+    stream_seconds: Count = Field(description="The stream ends (`end`, `timeout`) after this.")
+    heartbeat_seconds: Count
+
+
+class WorkflowStreamReset(ApiModel):
+    """Drop what was built from earlier events and rebuild from the events that follow."""
+
+    type: Literal["reset"]
+    reason: Literal["unknown_cursor", "evicted"] = Field(
+        description="`unknown_cursor`: the cursor is from another history (a restart, a "
+        "dropped history). `evicted`: events this stream had not read yet were dropped."
+    )
+
+
+class WorkflowStreamEnd(ApiModel):
+    """Last event of a stream. Reconnect after `timeout` (and `evicted`), not otherwise."""
+
+    type: Literal["end"]
+    reason: Literal["timeout", "session_ended", "evicted", "shutdown"]
 
 
 AssistantOrderStatusResponse.model_rebuild()

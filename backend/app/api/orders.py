@@ -13,9 +13,16 @@ counts, a bounded note, and the review ID and version the guest answered.
   stock, once per review, revalidated in the same transaction.
 - ``POST /orders/cancel`` closes the review; it never touches stock.
 - ``GET /orders/{order_id}`` reads a placed order and its simulated kitchen stage.
+- ``GET /orders/reviews/{review_id}`` says what became of a review (open, confirmed
+  with its order, closed, expired or gone). Read-only: a client settles a
+  confirmation whose answer was lost with it, never by confirming again.
 
 Errors use the shared error shape; order errors add the current ``review`` (and
 ``order``) next to ``error`` when the request was answered against them.
+
+Each review, decision, cancellation and confirmation is also recorded, while it
+runs, as a run of the session's workflow history (``/api/workflow``), linked to the
+review and the placed order; see ``app.ordering.service``.
 """
 
 import asyncio
@@ -40,6 +47,7 @@ from app.ordering import (
     DecisionRejected,
     InvalidItems,
     NothingToReview,
+    OrderingClosed,
     OrderNotFound,
     OrderWorkflow,
     PlacedOrder,
@@ -47,6 +55,7 @@ from app.ordering import (
     ReviewClosed,
     ReviewExpired,
     ReviewKeyConflict,
+    ReviewLookup,
     ReviewNotFound,
     ReviewStep,
     ReviewSummary,
@@ -74,6 +83,8 @@ from app.schemas import (
     OrderStatusResponse,
     OrderStatusSummary,
     PlacedOrderResponse,
+    ReviewLookupResponse,
+    ServiceClockResponse,
 )
 from app.seed import MENU_SEED
 
@@ -84,6 +95,7 @@ router = APIRouter(prefix="/orders", tags=["orders"], dependencies=[Depends(no_s
 _UNAVAILABLE = "Ordering is starting or temporarily unavailable. Try again shortly."
 _FOOD_IDS = frozenset(item.id for item in MENU_SEED)
 _ORDER_ID = re.compile(ORDER_ID_PATTERN)
+_REVIEW_ID = re.compile(r"^[0-9a-f]{32}$")
 SSE_MEDIA_TYPE = "text/event-stream"
 # The frontend's step labels (src/data/mockResponses.ts REVIEW_STEPS).
 STEP_LABELS = {
@@ -102,8 +114,9 @@ _ERRORS: dict[int | str, dict[str, Any]] = {
         "model": OrderErrorResponse,
         "description": "`review_stale`, `review_changed`, `review_closed`, `review_busy`, "
         "`decision_rejected`, `review_key_conflict`, `order_key_conflict`, "
-        "`seating_mismatch`, `cart_changed`, `table_required`, `order_empty` or "
-        "`order_needs_edit`. `review` holds the current review when there is one.",
+        "`seating_mismatch`, `cart_changed`, `table_required`, `order_empty`, "
+        "`order_needs_edit` or `ordering_closed` (with `service`, the server clock "
+        "reading). `review` holds the current review when there is one.",
     },
     410: {"model": OrderErrorResponse, "description": "`review_expired`: review again."},
     422: {"model": ErrorResponse, "description": "Invalid body or dishes (`validation_error`)."},
@@ -185,6 +198,7 @@ def kitchen_result(summary: Mapping[str, Any] | None) -> KitchenResultResponse |
             {
                 "outcome": "sold_out",
                 "estimated_minutes": minutes,
+                "message": _hours_message(line),
                 "sold_out": {
                     "food_id": line["food_id"],
                     "item_name": line["name"],
@@ -223,6 +237,15 @@ def kitchen_result(summary: Mapping[str, Any] | None) -> KitchenResultResponse |
             outcome="busy", estimated_minutes=minutes, normal_minutes=summary["normal_minutes"]
         )
     return KitchenResultResponse(outcome="available", estimated_minutes=minutes)
+
+
+def _hours_message(line: Mapping[str, Any]) -> str | None:
+    """Why a line is unavailable, when the reason is the time of day."""
+    hours = line.get("service_hours")
+    if line.get("unavailable_reason") != "outside_service_hours" or not hours:
+        return None
+    later = f" It's next served from {hours['next_text']}." if hours.get("next_text") else ""
+    return f"{line['name']} is on {hours['hours_text']} and isn't served right now.{later}"
 
 
 def placed_response(order: PlacedOrder) -> PlacedOrderResponse:
@@ -342,6 +365,9 @@ def order_error(exc: Exception) -> ApiError | None:
         case NothingToReview():
             code, message = _NOTHING.get(exc.reason, ("order_empty", exc.message))
             return ApiError(409, code, message)  # type: ignore[arg-type]
+        case OrderingClosed():
+            service = ServiceClockResponse.model_validate(exc.service).model_dump(mode="json")
+            return ApiError(409, "ordering_closed", exc.message, extra={"service": service})
         case InvalidItems():
             return ApiError(
                 422,
@@ -577,6 +603,39 @@ def cancel(
         raise _failed(result)
     return CancelOrderResponse(
         cancelled=True, replayed=result.replayed, review=review_response(result.review)
+    )
+
+
+@router.get(
+    "/reviews/{review_id}",
+    summary="What became of one of the caller's reviews (read-only)",
+    description=(
+        "Reads only: never confirms, resumes, cancels or releases anything. `confirmed` "
+        "has the order placed from the review (stored in SQLite, so also after a "
+        "restart); `open` can still be answered; `cancelled`, `editing`, `expired` and "
+        "`gone` (lost on restart, replaced by a newer review, or not this session's) "
+        "are final and have no order: nothing can be placed from them. `sessionId` "
+        "names the session that answered."
+    ),
+    responses={
+        401: _ERRORS[401],
+        404: {"model": ErrorResponse, "description": "`review_not_found`: a malformed ID."},
+        409: {"model": ErrorResponse, "description": "`review_busy`; honour Retry-After."},
+    },
+)
+def review_lookup(
+    review_id: str, workflow: WorkflowDep, settings: SettingsDep, token: SessionTokenDep
+) -> ReviewLookupResponse:
+    if _REVIEW_ID.fullmatch(review_id) is None:
+        raise ApiError(404, "review_not_found", ReviewNotFound.message)
+    with order_errors(settings):
+        found: ReviewLookup = workflow.lookup(token, review_id)
+    return ReviewLookupResponse(
+        session_id=found.session_public_id,
+        review_id=review_id,
+        state=found.state,
+        review=review_response(found.review),
+        order=placed_response(found.order) if found.order is not None else None,
     )
 
 

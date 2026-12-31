@@ -271,8 +271,9 @@ def test_allergen_claims_on_other_topics_are_rejected(answer: str, problem: str)
         ),
         ("Do you have 500 tables?", "Yes, Baratie has 500 tables.", "tables", "unsupported_number"),
         (
-            "Are you open at five in the morning?",
-            "Yes, the dining room opens at five in the morning.",
+            # Number words too ("five" is in the policy now: "five menus").
+            "Are you open at three in the morning?",
+            "Yes, the dining room opens at three in the morning.",
             "opening-hours",
             "unsupported_number",
         ),
@@ -411,7 +412,7 @@ def test_dish_specific_availability_claims_are_rejected() -> None:
         ("Tell me about masala dosa", "Masala Dosa comes with lobster.", [1], "unknown_term"),
         (
             "Are breakfast dishes served all day?",
-            "Breakfast dishes are not served whenever the dining room is open.",
+            "Idli, masala dosa and medu vada are not served at every menu.",
             [1],
             "polarity_mismatch",
         ),

@@ -2,10 +2,11 @@ import { Sparkles } from "lucide-react";
 import { Suspense } from "react";
 import { FloatingDecor } from "@/components/animations/FoodDoodles";
 import { BrowserOnly } from "@/components/layout/BrowserOnly";
+import { VisitBanner } from "@/components/layout/LiveVisit";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { BrandLockup } from "@/components/ui/BrandMark";
-import { SoundToggle } from "@/components/ui/SoundToggle";
 import { WelcomeControls, WelcomeScene } from "@/components/welcome/WelcomeExperience";
+import { IS_LIVE } from "@/config/appMode";
 
 function SceneSkeleton() {
   return <div className="aspect-[1000/900] animate-pulse rounded-[22px] border-[5px] border-white bg-sand-dark/60 shadow-lift sm:rounded-[30px] sm:border-[7px]" aria-hidden="true" />;
@@ -29,14 +30,16 @@ export default function WelcomePage() {
           ]}
         />
         <div className="relative mx-auto max-w-6xl px-3 pt-[max(env(safe-area-inset-top),0.75rem)] sm:px-6 xl:max-w-7xl">
-          <header className="flex items-center justify-between py-2">
+          <header className="flex min-h-[60px] items-center py-2">
             <BrandLockup />
-            <Suspense fallback={<span className="size-11" />}>
-              <BrowserOnly reason="Sound preference is stored on this device.">
-                <SoundToggle />
+          </header>
+          {IS_LIVE && (
+            <Suspense fallback={null}>
+              <BrowserOnly reason="The visit's backend session is kept in a browser cookie.">
+                <VisitBanner className="mt-1" />
               </BrowserOnly>
             </Suspense>
-          </header>
+          )}
 
           <div className="mt-3 grid gap-x-10 sm:mt-5 lg:mt-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-14">
             <div className="mx-auto max-w-2xl text-center lg:col-start-1 lg:row-start-1 lg:mx-0 lg:pt-6 lg:text-left">

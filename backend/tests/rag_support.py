@@ -15,10 +15,10 @@ from typing import Any
 
 import httpx2
 import numpy as np
+import pytest
 
-from app.config import DEFAULT_RAG_INDEX_DIR
-from app.rag.corpus import default_corpus
 from app.rag.index import MANIFEST_FILE, VECTORS_FILE, EmbeddingIndex, load_index
+from evaluation.frozen import FROZEN_INDEX_DIR, frozen_corpus
 
 from .ai_support import GEMINI_KEY, json_reply
 
@@ -26,9 +26,9 @@ __all__ = [
     "GEMINI_KEY",
     "FakeEmbeddings",
     "fake_vector",
+    "frozen_index",
     "rewrite_manifest",
     "rewrite_vectors",
-    "shipped_index",
 ]
 
 GEMINI_HOST = "generativelanguage.googleapis.com"
@@ -104,8 +104,18 @@ def rewrite_vectors(directory: Path, array: np.ndarray, *, allow_pickle: bool = 
     (directory / MANIFEST_FILE).write_text(json.dumps(manifest))
 
 
-def shipped_index() -> EmbeddingIndex:
-    """The shipped index in knowledge/index (gemini-embedding-2, 768), read only."""
-    return load_index(
-        DEFAULT_RAG_INDEX_DIR, default_corpus(), model="gemini-embedding-2", dimensions=768
-    )
+def frozen_index() -> EmbeddingIndex:
+    """The index of the frozen v2 corpus (``evaluation/frozen``), read only: the last
+    Gemini index (gemini-embedding-2, 768) and the corpus it was built for. The retrieval
+    tests run on it, so their rankings do not move when the live knowledge changes."""
+    return load_index(FROZEN_INDEX_DIR, frozen_corpus(), model="gemini-embedding-2", dimensions=768)
+
+
+def use_frozen_knowledge(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
+    """Make the app load the frozen v2 corpus with the index built for it, for tests of the
+    semantic path (query embeddings). The live corpus's index is pending a rebuild
+    (``tests/test_rag_corpus.py``), so the app would run by keyword. Returns the settings."""
+    import app.rag.service as rag_service
+
+    monkeypatch.setattr(rag_service, "default_corpus", frozen_corpus)
+    return {"rag_index_dir": FROZEN_INDEX_DIR}

@@ -4,8 +4,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { Check, ChefHat, Clock, Loader2, NotebookPen, Users } from "lucide-react";
 import { FoodImage } from "@/components/menu/FoodImage";
 import { VegMark } from "@/components/ui/VegMark";
+import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import type { ProgressMessage } from "@/types/assistant";
-import type { OrderLine, OrderSnapshot } from "@/types/order";
+import type { OrderLine, OrderSnapshot, ServingNoteLine } from "@/types/order";
 import { guestLabel, tableLabel } from "@/types/restaurant";
 import { cn } from "@/utils/cn";
 import { formatRupees } from "@/utils/currency";
@@ -14,8 +15,9 @@ export function CardShell({ children, className }: { children: React.ReactNode; 
   return <div className={cn("rounded-[22px] border border-line bg-surface p-4 shadow-soft sm:p-5", className)}>{children}</div>;
 }
 
-export function OrderLines({ lines, stagger = true, note }: { lines: OrderLine[]; stagger?: boolean; note?: { foodId: string; text: string } }) {
+export function OrderLines({ lines, stagger = true, note, notes }: { lines: OrderLine[]; stagger?: boolean; note?: ServingNoteLine; notes?: ServingNoteLine[] }) {
   const reduce = useReducedMotion();
+  const servingNotes = notes ?? (note ? [note] : []);
   return (
     <ul className="divide-y divide-line/80">
       {lines.map((line, index) => (
@@ -37,7 +39,13 @@ export function OrderLines({ lines, stagger = true, note }: { lines: OrderLine[]
               {formatRupees(line.unitPrice)} each
               {line.piecesPerServing > 1 && ` · ${line.quantity * line.piecesPerServing} pcs`}
             </p>
-            {note?.foodId === line.foodId && <p className="mt-0.5 text-xs font-semibold text-leaf-dark">{note.text}</p>}
+            {servingNotes
+              .filter((entry) => entry.foodId === line.foodId)
+              .map((entry) => (
+                <p key={entry.text} className="mt-0.5 text-xs font-semibold text-leaf-dark">
+                  {entry.text}
+                </p>
+              ))}
           </div>
           <span className="text-[15px] font-bold tabular">{formatRupees(line.subtotal)}</span>
         </motion.li>
@@ -129,13 +137,22 @@ function KitchenPot({ active }: { active: boolean }) {
 /** Live checklist while the kitchen check runs. */
 export function ProgressCard({ message }: { message: ProgressMessage }) {
   const running = message.state === "running";
+  const slow = useDelayedFlag(running, 8000);
   return (
     <CardShell className={cn(message.state === "stopped" && "opacity-80")}>
       <div className="flex items-center gap-3">
         <KitchenPot active={running} />
         <div>
           <p className="font-display text-lg font-semibold">{running ? "Checking with the kitchen" : message.state === "done" ? "Kitchen check complete" : "Kitchen check paused"}</p>
-          <p className="text-[13px] text-muted">{running ? "This only takes a few seconds." : message.state === "done" ? "Here's what the kitchen said." : "Something interrupted the check."}</p>
+          <p className="text-[13px] text-muted" aria-live="polite">
+            {running
+              ? slow
+                ? "The kitchen is taking a little longer than usual. Hang tight…"
+                : "This only takes a few seconds."
+              : message.state === "done"
+                ? "Here's what the kitchen said."
+                : "Something interrupted the check."}
+          </p>
         </div>
       </div>
       <ol className="mt-3 grid gap-1.5">

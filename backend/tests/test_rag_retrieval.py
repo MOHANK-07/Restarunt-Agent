@@ -1,5 +1,6 @@
-"""Hybrid and adaptive retrieval: BM25, semantic search on the shipped index, RRF, rerank,
-relevance, corrective retrieval, cache, budgets and keyword fallback. All offline."""
+"""Hybrid and adaptive retrieval: BM25, semantic search on the frozen v2 index
+(``evaluation/frozen``), RRF, rerank, relevance, corrective retrieval, cache, budgets and
+keyword fallback. All offline."""
 
 import asyncio
 import json
@@ -11,7 +12,6 @@ from pydantic import SecretStr
 
 from app.llm.budget import WorkflowBudget, WorkflowLimits
 from app.llm.errors import BudgetExceeded, ErrorKind, UsageLimitExceeded
-from app.rag.corpus import default_corpus
 from app.rag.embeddings import GeminiEmbedder, format_query
 from app.rag.index import EmbeddingIndex
 from app.rag.retrieval import (
@@ -23,9 +23,10 @@ from app.rag.retrieval import (
     reciprocal_rank_fusion,
 )
 from app.rag.semantic import QueryEmbedder
+from evaluation.frozen import frozen_corpus
 
 from .ai_support import FakeMonotonic, budget, json_reply, run
-from .rag_support import GEMINI_KEY, FakeEmbeddings, shipped_index
+from .rag_support import GEMINI_KEY, FakeEmbeddings, frozen_index
 
 STEPS = ["query_analysis", "retrieval_decision", "query_rewrite", "metadata_filter", "bm25"]
 STEPS += ["semantic", "rrf", "rerank", "relevance"]
@@ -33,11 +34,11 @@ STEPS += ["semantic", "rrf", "rerank", "relevance"]
 
 @pytest.fixture(scope="module")
 def index() -> EmbeddingIndex:
-    return shipped_index()
+    return frozen_index()
 
 
 def keyword_retriever() -> KnowledgeRetriever:
-    return KnowledgeRetriever(default_corpus(), semantic_off_reason="disabled")
+    return KnowledgeRetriever(frozen_corpus(), semantic_off_reason="disabled")
 
 
 def hybrid_retriever(
@@ -70,8 +71,8 @@ def ids(result: RetrievalResult) -> list[str]:
 
 
 def test_bm25_prefers_rare_terms_and_headings() -> None:
-    bm25 = BM25Index(default_corpus())
-    corpus = default_corpus()
+    bm25 = BM25Index(frozen_corpus())
+    corpus = frozen_corpus()
 
     scores = bm25.scores(["wifi"])
     assert corpus.chunks[int(np.argmax(scores))].id == "restaurant_services#wifi"
@@ -95,7 +96,7 @@ def test_reciprocal_rank_fusion_sums_reciprocal_ranks() -> None:
     [("biriyani", "biryani"), ("reservaton", "reservation"), ("park", None), ("wifi", None)],
 )
 def test_spelling_correction_is_conservative(term: str, expected: str | None) -> None:
-    assert BM25Index(default_corpus()).correct(term) == expected
+    assert BM25Index(frozen_corpus()).correct(term) == expected
 
 
 # --- Keyword retrieval (no semantic search) -----------------------------------------------
@@ -435,7 +436,7 @@ def test_a_flat_semantic_match_is_not_enough(index: EmbeddingIndex) -> None:
 
 
 def test_the_index_must_belong_to_the_corpus(index: EmbeddingIndex) -> None:
-    other = default_corpus().__class__(
+    other = frozen_corpus().__class__(
         chunks=index.corpus.chunks, catalog_version=index.corpus.catalog_version
     )
     with pytest.raises(ValueError):

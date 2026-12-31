@@ -283,6 +283,10 @@ def test_stock_lists_every_dish_for_the_caller(client: TestClient) -> None:
     assert body["simulated"] is True
     assert len(body["items"]) == 36
     by_id = {item["foodId"]: item for item in body["items"]}
+    # The server clock reading the stock was combined with (this suite serves all day).
+    assert body["service"]["timezone"] == "Asia/Kolkata"
+    hours = {key: by_id["idli"].pop(key) for key in ("servedNow", "orderableNow", "serviceHours")}
+    assert hours["servedNow"] is True and hours["orderableNow"] is True
     assert by_id["idli"] == {
         "foodId": "idli",
         "piecesPerServing": 2,

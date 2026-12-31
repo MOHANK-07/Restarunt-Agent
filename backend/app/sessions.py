@@ -19,7 +19,7 @@ import secrets
 import uuid
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Final
@@ -119,6 +119,8 @@ class IssuedSession:
 
     token: str
     session: SessionView
+    # The public ID of the caller's session this one replaced (create or reset), if any.
+    replaced_public_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,14 +192,19 @@ class SessionService:
         now = self._clock()
         with self._database.write() as db:
             self._delete_expired(db, now)
+            replaced: str | None = None
             if presented_token is not None and is_well_formed_token(presented_token):
                 presented_hash = hash_token(presented_token)
+                replaced = db.scalar(
+                    select(DemoSession.public_id).where(DemoSession.token_hash == presented_hash)
+                )
                 db.execute(delete(DemoSession).where(DemoSession.token_hash == presented_hash))
             active = db.scalar(select(func.count()).select_from(DemoSession)) or 0
             if active >= self.max_active:
                 oldest = db.scalar(select(func.min(DemoSession.last_seen_at)))
                 raise SessionLimitReached(self._seconds_until_expiry(oldest, now))
-            return self._insert(db, now, table_id, guest_count)
+            issued = self._insert(db, now, table_id, guest_count)
+        return replace(issued, replaced_public_id=replaced)
 
     def current(self, token: str | None) -> SessionView:
         """The caller's session. Counts as activity, so it extends the idle timeout."""
@@ -247,12 +254,36 @@ class SessionService:
         with self._database.write() as db:
             row = self._resolve(db, token_hash, now)
             if row is not None:
-                table_id, guest_count = row.table_id, row.guest_count
+                table_id, guest_count, replaced = row.table_id, row.guest_count, row.public_id
                 db.execute(delete(DemoSession).where(DemoSession.id == row.id))
                 issued = self._insert(db, now, table_id, guest_count)
         if row is None:
             raise SessionExpired()
-        return issued
+        return replace(issued, replaced_public_id=replaced)
+
+    def peek(self, token: str | None) -> SessionView:
+        """The caller's session, read only: not counted as activity, so the idle timeout
+        is not extended (the workflow history and its live stream use it). Raises
+        ``SessionRequired`` or ``SessionExpired`` like the other operations."""
+        token_hash = self._token_hash(token)
+        now = self._clock()
+        with self._database.read() as db:
+            row = db.scalar(select(DemoSession).where(DemoSession.token_hash == token_hash))
+            view = self._view(row) if row is not None else None
+        if view is None or now >= view.expires_at:
+            raise SessionExpired()
+        return view
+
+    def is_active(self, public_id: str) -> bool:
+        """Whether the session has not ended. Reads only; extends nothing."""
+        cutoff = self._clock() - self.idle_timeout
+        with self._database.read() as db:
+            found = db.scalar(
+                select(DemoSession.id).where(
+                    DemoSession.public_id == public_id, DemoSession.last_seen_at > cutoff
+                )
+            )
+        return found is not None
 
     @contextmanager
     def active(self, token: str | None) -> Iterator[ActiveSession]:

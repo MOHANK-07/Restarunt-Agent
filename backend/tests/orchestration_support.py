@@ -9,6 +9,7 @@ import asyncio
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 import httpx2
@@ -32,6 +33,7 @@ from app.orchestration.weather import WeatherInfo, WeatherService, scripted
 from app.rag.answer import KnowledgeAnswerer
 from app.rag.retrieval import KnowledgeRetriever
 from app.seed import KITCHEN_SEED, MENU_SEED
+from app.service_hours import ALL_DAY_SCHEDULE, ClockData, ServiceHours, clock_data
 from app.sessions import SessionService
 
 from .ai_support import FakeProviders, make_router
@@ -235,6 +237,7 @@ class FakeTools:
     """Records each call with its start and end time on the event loop clock."""
 
     def __init__(self, weather: WeatherInfo | None = None) -> None:
+        self.hours = ServiceHours(ALL_DAY_SCHEDULE, clock=FakeClock())
         self.calls: list[tuple[str, float, float]] = []
         self.hooks: dict[str, Callable[[], Any]] = {}
         self.tracing: list[object] = []
@@ -292,9 +295,15 @@ class FakeTools:
         await self._run("knowledge")
         return KNOWLEDGE
 
-    async def kitchen(self, token: str, budget: WorkflowBudget) -> KitchenSnapshot:
+    async def kitchen(
+        self, token: str, budget: WorkflowBudget, at: datetime | None = None
+    ) -> KitchenSnapshot:
         await self._run("kitchen")
         return KitchenSnapshot(simulated=True, dishes=seed_snapshot())
+
+    async def clock(self, budget: WorkflowBudget) -> ClockData:
+        # A local read: not recorded as a tool call of the fake, like the real one.
+        return clock_data(self.hours.now())
 
     async def weather(self, budget: WorkflowBudget) -> WeatherInfo:
         await self._run("weather")

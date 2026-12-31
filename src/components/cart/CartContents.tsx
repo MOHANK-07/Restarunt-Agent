@@ -1,22 +1,26 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { AlertCircle, ArrowRight, Sparkles, X } from "lucide-react";
+import { AlertCircle, ArrowRight, Clock3, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
 import { FoodImage } from "@/components/menu/FoodImage";
 import { useId } from "react";
 import { Button } from "@/components/ui/Button";
 import { QuantityControl } from "@/components/ui/QuantityControl";
 import { VegMark } from "@/components/ui/VegMark";
+import { notServedNow, useHoursStore } from "@/features/hours/serviceHours";
+import { useCartPricing } from "@/hooks/useCartPricing";
 import { playSound } from "@/hooks/useSound";
 import { useRestaurantStore } from "@/store/restaurantStore";
 import type { FoodItem } from "@/types/menu";
+import { cn } from "@/utils/cn";
 import { formatRupees, pluralize } from "@/utils/currency";
 
 interface CartLinesProps {
   menu: ReadonlyMap<string, FoodItem>;
 }
 
-export function EmptyCart() {
+/** `onAskAaru` (live): a way to get suggestions before the first dish. */
+export function EmptyCart({ onAskAaru }: { onAskAaru?: () => void } = {}) {
   return (
     <div className="flex flex-col items-center px-4 py-8 text-center">
       <svg viewBox="0 0 120 80" className="w-32" aria-hidden="true">
@@ -27,6 +31,15 @@ export function EmptyCart() {
       </svg>
       <p className="mt-3 font-display text-lg font-semibold">Your order is empty</p>
       <p className="mt-1 text-sm text-muted">Tap ADD on any dish and it will appear here.</p>
+      {onAskAaru && (
+        <button
+          type="button"
+          onClick={onAskAaru}
+          className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink-soft shadow-soft hover:border-sand-dark"
+        >
+          <Sparkles className="size-4 text-brand" aria-hidden="true" /> Not sure? Ask Aaru for ideas
+        </button>
+      )}
     </div>
   );
 }
@@ -34,8 +47,10 @@ export function EmptyCart() {
 /** Editable list of dishes in the order with live subtotals. */
 export function CartLines({ menu }: CartLinesProps) {
   const cart = useRestaurantStore((s) => s.cart);
+  const { unitPrice } = useCartPricing(menu);
   const changeQuantity = useRestaurantStore((s) => s.changeQuantity);
   const removeItem = useRestaurantStore((s) => s.removeItem);
+  const hours = useHoursStore((s) => s.snapshot);
 
   return (
     <ul className="divide-y divide-line">
@@ -43,6 +58,9 @@ export function CartLines({ menu }: CartLinesProps) {
         {cart.map((line) => {
           const food = menu.get(line.foodId);
           if (!food) return null;
+          const price = unitPrice(food.id);
+          const dishHours = hours?.dishes[food.id] ?? null;
+          const notServed = dishHours !== null && !dishHours.servedNow;
           return (
             <motion.li
               key={line.foodId}
@@ -61,7 +79,7 @@ export function CartLines({ menu }: CartLinesProps) {
                     <p className="truncate text-[15px] font-semibold">{food.name}</p>
                   </div>
                   <p className="mt-0.5 text-[13px] text-muted tabular">
-                    {formatRupees(food.price)} × {line.quantity}
+                    {formatRupees(price)} × {line.quantity}
                     {food.piecesPerServing > 1 && <span> · {line.quantity * food.piecesPerServing} pcs</span>}
                   </p>
                   {!food.isAvailable && (
@@ -69,9 +87,18 @@ export function CartLines({ menu }: CartLinesProps) {
                       <AlertCircle className="size-3.5" aria-hidden="true" /> Sold out today, please remove
                     </p>
                   )}
+                  {food.isAvailable && notServed && dishHours && (
+                    <p className="mt-1 flex items-start gap-1 text-xs font-semibold text-[#8A5A10]" data-testid="cart-not-served">
+                      <Clock3 className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        Not served now: it&apos;s on {dishHours.hoursText}
+                        {dishHours.nextText ? `, next from ${dishHours.nextText}` : ""}. Remove it to order the rest.
+                      </span>
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-col items-end gap-1.5">
-                  <span className="text-[15px] font-bold tabular">{formatRupees(food.price * line.quantity)}</span>
+                  <span className="text-[15px] font-bold tabular">{formatRupees(price * line.quantity)}</span>
                   <QuantityControl
                     name={food.name}
                     quantity={line.quantity}
@@ -79,9 +106,11 @@ export function CartLines({ menu }: CartLinesProps) {
                     trashAtOne
                     onAdd={() => changeQuantity(food.id, 1)}
                     onIncrement={() => {
+                      if (notServed) return;
                       changeQuantity(food.id, 1);
                       playSound("add");
                     }}
+                    max={notServed ? line.quantity : undefined}
                     onDecrement={() => {
                       changeQuantity(food.id, -1);
                       playSound("remove");
@@ -139,10 +168,18 @@ interface CartSummaryProps {
 
 export function CartSummary({ menu, onContinue, continuing = false }: CartSummaryProps) {
   const cart = useRestaurantStore((s) => s.cart);
+  const pricing = useCartPricing(menu);
   const count = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const total = cart.reduce((sum, item) => sum + (menu.get(item.foodId)?.price ?? 0) * item.quantity, 0);
+  const total = pricing.total;
   const hasUnavailable = cart.some((item) => menu.get(item.foodId)?.isAvailable === false);
+  const hours = useHoursStore((s) => s.snapshot);
+  const hoursState = useHoursStore();
+  const notServed = cart.filter((item) => notServedNow(hoursState, item.foodId));
+  // The server's last clock reading: no new review while the kitchen takes no orders.
+  const closed = hours !== null && !hours.simulated && !hours.clock.orderingOpen;
   const empty = count === 0;
+  // The order is reviewed only with the server's prices for exactly this cart.
+  const blocked = empty || hasUnavailable || !pricing.confirmed || closed || notServed.length > 0;
 
   return (
     <div>
@@ -159,21 +196,46 @@ export function CartSummary({ menu, onContinue, continuing = false }: CartSummar
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -8, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="text-xl font-extrabold tabular"
+            className={cn("text-xl font-extrabold tabular", !pricing.confirmed && !empty && "text-muted")}
             aria-live="polite"
+            aria-busy={pricing.checking || undefined}
           >
             {formatRupees(total)}
           </motion.span>
         </AnimatePresence>
       </div>
       {hasUnavailable && <p className="mt-2 text-xs font-semibold text-brand-dark">Remove sold-out dishes to continue.</p>}
+      {!empty && closed && hours && (
+        <p className="mt-2 text-xs font-semibold text-brand-dark" role="status">
+          The kitchen isn&apos;t taking orders right now (last orders {hours.clock.lastOrders}).
+          {hours.clock.nextOpeningText ? ` Orders start again at ${hours.clock.nextOpeningText}.` : ""}
+        </p>
+      )}
+      {!empty && !closed && notServed.length > 0 && (
+        <p className="mt-2 text-xs font-semibold text-brand-dark" role="status">
+          Remove {notServed.length === 1 ? "the dish that isn't" : "the dishes that aren't"} served now to continue.
+        </p>
+      )}
+      {!empty && pricing.checking && (
+        <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-muted" role="status">
+          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Checking prices with the kitchen…
+        </p>
+      )}
+      {!empty && pricing.error && (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-dark" role="alert">
+          <span>{pricing.error}</span>
+          <button type="button" onClick={pricing.retry} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 hover:bg-white/70">
+            <RefreshCw className="size-3.5" aria-hidden="true" /> Retry
+          </button>
+        </div>
+      )}
       <Button
         size="lg"
         className="mt-3 w-full"
-        softDisabled={empty || hasUnavailable}
+        softDisabled={blocked}
         loading={continuing}
         onClick={() => {
-          if (!empty && !hasUnavailable) onContinue();
+          if (!blocked) onContinue();
         }}
         icon={<Sparkles className="size-5" aria-hidden="true" />}
         trailingIcon={<ArrowRight className="size-5" aria-hidden="true" />}

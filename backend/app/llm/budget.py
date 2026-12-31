@@ -10,6 +10,7 @@ every limit of spec section 24 has one place to be enforced.
 provider call, so the cap holds across workflows, sessions and restarts.
 """
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -20,6 +21,8 @@ from app.llm.types import ProviderName, Usage
 
 if TYPE_CHECKING:
     from app.config import Settings
+
+logger = logging.getLogger(__name__)
 
 # An attempt needs at least this long; with less time left the workflow stops.
 MIN_ATTEMPT_SECONDS = 1.0
@@ -59,6 +62,13 @@ class CallRecord:
     outcome: Literal["ok"] | ErrorKind
     usage: Usage
     duration_ms: int
+    # Sent after another provider failed in the same request (``LLMRouter.generate``).
+    fallback: bool = False
+    purpose: Literal["generation", "embedding"] = "generation"
+
+
+# Sees every call as it is recorded (the workflow history); must not raise.
+CallObserver = Callable[[CallRecord], None]
 
 
 class CallQuota(Protocol):
@@ -86,6 +96,8 @@ class WorkflowBudget:
         self._steps = 0
         self._embedding_requests = 0
         self._retrieval_retries = 0
+        # Set by the workflow that owns the budget; never part of the limits.
+        self.observer: CallObserver | None = None
 
     def remaining_seconds(self) -> float:
         return max(0.0, self._deadline - self._clock())
@@ -105,6 +117,11 @@ class WorkflowBudget:
 
     def record_call(self, record: CallRecord) -> None:
         self._calls.append(record)
+        if self.observer is not None:
+            try:
+                self.observer(record)
+            except Exception:  # an observer never changes what the workflow does
+                logger.debug("Call observer failed", exc_info=False)
 
     def try_take_fallback(self) -> bool:
         if self._fallbacks >= self.limits.max_provider_fallbacks:
@@ -139,6 +156,11 @@ class WorkflowBudget:
         if self._quota is not None:
             await self._quota.reserve_call()
         self._embedding_requests += 1
+
+    @property
+    def fallbacks(self) -> int:
+        """Provider fallbacks taken in this workflow."""
+        return self._fallbacks
 
     @property
     def embedding_requests(self) -> int:

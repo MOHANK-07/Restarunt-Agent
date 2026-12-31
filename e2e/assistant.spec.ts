@@ -38,7 +38,8 @@ test("reviews the order with the kitchen and confirms it", async ({ page }) => {
 
   await page.getByRole("button", { name: "Confirm Order", exact: true }).click();
   const confirmed = orderCard(log, "Order Confirmed!");
-  await expect(confirmed).toContainText("Your order has been sent to the kitchen.");
+  await expect(confirmed).toContainText("Your order has been confirmed.");
+  await expect(confirmed).toContainText(`Estimated preparation time: ${minutes} minutes.`);
   await expect(confirmed).toContainText("Table 3 · 2 Guests");
   await expect(confirmed).toContainText(`${minutes} minutes`);
   await expectTotal(confirmed, STANDARD_TOTAL);

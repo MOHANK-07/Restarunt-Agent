@@ -1,6 +1,7 @@
 """The knowledge base: curated Markdown documents plus chunks generated from the menu seed.
 
-Documents live in ``backend/knowledge/docs/*.md``. Each starts with a small
+Documents live in ``backend/knowledge/docs/*.md``; the menu seed and the service
+schedule (``app.service_hours``) add generated sections. Each starts with a small
 front matter block (``id``, ``title``, ``version``, ``topic`` and optionally
 ``safety: true``) and is split into one chunk per ``## Heading {#anchor}``
 section. Sections are written to stand alone, and a section longer than
@@ -31,9 +32,11 @@ from app.rag.menu_knowledge import (
     allergen_mention_sections,
     menu_sections,
 )
+from app.rag.schedule_knowledge import schedule_sections
 from app.rag.text import all_terms, clean_text
 from app.redaction import SafeMessageError
 from app.seed import CATALOG_VERSION, MENU_SEED, MenuSeed
+from app.service_hours import SERVICE_SCHEDULE, ServiceSchedule
 
 KNOWLEDGE_DIR = BACKEND_DIR / "knowledge" / "docs"
 MAX_CHUNK_CHARS = 1200
@@ -268,8 +271,12 @@ def build_corpus(
     *,
     menu: tuple[MenuSeed, ...] = MENU_SEED,
     catalog_version: str = CATALOG_VERSION,
+    schedule: ServiceSchedule | None = SERVICE_SCHEDULE,
 ) -> Corpus:
-    """Load and validate every document. Raises ``KnowledgeDataError``."""
+    """Load and validate every document. Raises ``KnowledgeDataError``.
+
+    ``schedule`` adds the sections generated from the service hours; None leaves them
+    out (the frozen corpus of the v2 benchmark, which predates them)."""
     paths = sorted(directory.glob("*.md"))
     if not paths:
         raise KnowledgeDataError("no knowledge documents found")
@@ -278,6 +285,8 @@ def build_corpus(
         chunks.extend(_document_chunks(path))
     chunks.extend(_generated_chunks(menu_sections(menu), GENERATED_VERSION))
     chunks.extend(_generated_chunks(allergen_mention_sections(menu), GENERATED_VERSION))
+    if schedule is not None:
+        chunks.extend(_generated_chunks(schedule_sections(schedule, menu), GENERATED_VERSION))
     _validate(chunks, menu)
     return Corpus(chunks=tuple(chunks), catalog_version=catalog_version, menu=menu)
 

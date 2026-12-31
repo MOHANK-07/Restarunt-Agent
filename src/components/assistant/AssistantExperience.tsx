@@ -1,15 +1,20 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Check, FlaskConical, PencilLine, UtensilsCrossed, XCircle } from "lucide-react";
+import { ArrowLeft, Check, ChefHat, FlaskConical, PencilLine, RefreshCw, UtensilsCrossed, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { VisitBanner } from "@/components/layout/LiveVisit";
 import { NoTableNotice } from "@/components/menu/MenuExperience";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
-import { SoundToggle } from "@/components/ui/SoundToggle";
 import { TableChipContent } from "@/components/ui/TableChip";
-import { ASSISTANT_NAME, ASSISTANT_ROLE } from "@/data/mockResponses";
-import { useAssistantFlow, type AssistantFlow } from "@/features/assistant/useAssistantFlow";
+import { IS_MOCK } from "@/config/appMode";
+import { ASSISTANT_NAME, ASSISTANT_ROLE, LIVE_QUICK_REPLIES } from "@/data/mockResponses";
+import type { AssistantFlow } from "@/features/assistant/flow";
+import { useAssistantFlow } from "@/features/assistant/useAssistantFlow";
+import { useLiveAssistantFlow } from "@/features/assistant/useLiveAssistantFlow";
+import { useCartPricing, useCartQuoteSync } from "@/hooks/useCartPricing";
 import { useMenu } from "@/hooks/useMenu";
 import { useAudioUnlock } from "@/hooks/useSound";
 import { useRestaurantStore } from "@/store/restaurantStore";
@@ -17,14 +22,72 @@ import type { AssistantMessage, AssistantMood, TextMessage } from "@/types/assis
 import type { FoodItem } from "@/types/menu";
 import type { KitchenReviewResult, OrderStatus } from "@/types/order";
 import { cn } from "@/utils/cn";
+import { formatRupees, pluralize } from "@/utils/currency";
 import { AaruAvatar } from "./AaruAvatar";
+import { ChatReplyBubble, ServiceCard } from "./ChatReply";
 import { Composer } from "./Composer";
 import { DecisionCard } from "./DecisionCards";
 import { DevScenarioPanel } from "./DevScenarioPanel";
 import { OrderReceivedCard, ProgressCard } from "./OrderCards";
 import { ConfirmationCard, OutcomeCard } from "./OutcomeCards";
+import { ServiceBar } from "./ServiceBar";
+import { ServiceHoursStatus } from "@/components/hours/ServiceHours";
+import { useHoursStore } from "@/features/hours/serviceHours";
 
 const STAGES = ["Review", "Kitchen check", "Confirm"] as const;
+
+/** Fixed per build: the simulated kitchen (mock) or the backend (live). */
+const useOrderFlow: (menu: ReadonlyMap<string, FoodItem>) => AssistantFlow = IS_MOCK ? useAssistantFlow : useLiveAssistantFlow;
+
+/** Statuses during which the conversation waits (no chat, no new order changes). */
+const BUSY_STATUSES: readonly OrderStatus[] = ["reviewing", "checking_kitchen", "confirming"];
+
+/** Live: the first screen of a chat (also with an empty order). */
+function ChatWelcome({ hasOrder }: { hasOrder: boolean }) {
+  return (
+    <div className="flex flex-col items-center px-4 py-8 text-center">
+      <AaruAvatar mood="greeting" size={96} />
+      <h2 className="mt-4 font-display text-2xl font-semibold">Hi, I&apos;m {ASSISTANT_NAME}!</h2>
+      <p className="mt-1 max-w-sm text-[15px] text-muted">
+        {hasOrder
+          ? "Ask me about the menu, or have me check your order with the kitchen when you're ready."
+          : "Tell me what you feel like, your budget or how much time you have, and I'll suggest something. You can also ask for water or the bill below."}
+      </p>
+    </div>
+  );
+}
+
+/** Live: the order as it is now, with the way to check it with the kitchen (nothing is placed here). */
+function OrderBar({ flow, menu }: { flow: AssistantFlow; menu: ReadonlyMap<string, FoodItem> }) {
+  const cart = useRestaurantStore((s) => s.cart);
+  const status = useRestaurantStore((s) => s.orderStatus);
+  const pricing = useCartPricing(menu);
+  // The server's last clock reading: no kitchen check while it takes no orders (chat still works).
+  const closed = useHoursStore((s) => (s.snapshot !== null && !s.snapshot.simulated && !s.snapshot.clock.orderingOpen ? s.snapshot.clock : null));
+  const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+  if (!flow.chat || count === 0 || !["draft", "cancelled", "confirmed"].includes(status)) return null;
+  return (
+    <div className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-2xl border border-leaf/25 bg-leaf-50 px-3.5 py-2.5 sm:mx-4" role="region" aria-label="Your order">
+      <p className="min-w-0 text-sm">
+        <span className="font-semibold">Your order</span>{" "}
+        <span className="text-muted tabular">
+          · {pluralize(count, "item", "items")} · {formatRupees(pricing.total)}
+        </span>
+      </p>
+      <Button
+        size="sm"
+        variant="leaf"
+        className="shrink-0"
+        disabled={flow.typing || !pricing.confirmed || closed !== null}
+        title={closed?.nextOpeningText ? `The kitchen takes orders again at ${closed.nextOpeningText}` : undefined}
+        onClick={() => flow.chat?.reviewOrder()}
+        icon={<ChefHat className="size-4" aria-hidden="true" />}
+      >
+        {closed ? "Kitchen closed" : "Check with the kitchen"}
+      </Button>
+    </div>
+  );
+}
 
 function stageIndex(status: OrderStatus): number {
   switch (status) {
@@ -114,9 +177,24 @@ function StageStepper({ status, vertical = false }: { status: OrderStatus; verti
 
 function TextBubble({ message, flow, showAvatar, mood }: { message: TextMessage; flow: AssistantFlow; showAvatar: boolean; mood: AssistantMood }) {
   if (message.role === "customer") {
+    const unanswered = flow.chat?.retryMessageId === message.id;
+    const wait = flow.chat?.retryAfterSeconds;
     return (
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end">
         <p className="max-w-[85%] rounded-[20px] rounded-br-md bg-brand px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap text-white shadow-soft">{message.text}</p>
+        {unanswered && (
+          <p className="mt-1 flex items-center gap-2 text-xs text-muted" role="status">
+            Not answered yet{wait ? ` · try again in ${wait}s` : ""}
+            <button
+              type="button"
+              disabled={flow.typing}
+              onClick={() => flow.chat?.retryTurn()}
+              className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 font-semibold text-brand-dark hover:bg-brand-50 disabled:opacity-60"
+            >
+              <RefreshCw className="size-3.5" aria-hidden="true" /> Retry
+            </button>
+          </p>
+        )}
       </div>
     );
   }
@@ -135,6 +213,7 @@ function TextBubble({ message, flow, showAvatar, mood }: { message: TextMessage;
                     key={index}
                     href="/menu"
                     transitionTypes={["nav-back"]}
+                    onNavigate={() => flow.chat?.editOrder()}
                     className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-sand-dark"
                   >
                     <PencilLine className="size-4" aria-hidden="true" /> {action.label}
@@ -188,6 +267,7 @@ function MessageView({
   flow,
   menu,
   mood,
+  chatLocked,
   onRequestCancel,
 }: {
   message: AssistantMessage;
@@ -195,11 +275,18 @@ function MessageView({
   flow: AssistantFlow;
   menu: ReadonlyMap<string, FoodItem>;
   mood: AssistantMood;
+  /** Live: chat buttons wait while a turn, review or confirmation runs. */
+  chatLocked: boolean;
   onRequestCancel: () => void;
 }) {
+  const previousFromAaru = (previous?.kind === "text" && previous.role === "assistant") || previous?.kind === "reply";
   if (message.kind === "text") {
-    const showAvatar = message.role === "assistant" && !(previous?.kind === "text" && previous.role === "assistant");
+    const showAvatar = message.role === "assistant" && !previousFromAaru;
     return <TextBubble message={message} flow={flow} showAvatar={showAvatar} mood={mood} />;
+  }
+  if (message.kind === "reply") {
+    if (!flow.chat) return null;
+    return <ChatReplyBubble message={message} chat={flow.chat} disabled={chatLocked} showAvatar={!previousFromAaru} />;
   }
   const card = (() => {
     switch (message.kind) {
@@ -213,6 +300,8 @@ function MessageView({
         return <ConfirmationCard message={message} flow={flow} menu={menu} onRequestCancel={onRequestCancel} />;
       case "outcome":
         return <OutcomeCard message={message} />;
+      case "service":
+        return <ServiceCard message={message} />;
     }
   })();
   return <div className="sm:pl-11">{card}</div>;
@@ -227,7 +316,8 @@ export function AssistantExperience() {
   const orderStatus = useRestaurantStore((s) => s.orderStatus);
   const messages = useRestaurantStore((s) => s.messages);
   const review = useRestaurantStore((s) => s.review);
-  const flow = useAssistantFlow(byId);
+  const flow = useOrderFlow(byId);
+  useCartQuoteSync();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [greeting, setGreeting] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -251,8 +341,12 @@ export function AssistantExperience() {
   if (!tableId) return <NoTableNotice />;
 
   const mood = moodFor(orderStatus, review?.result, flow.typing, greeting);
-  const canCancel = ["reviewing", "checking_kitchen", "awaiting_customer", "ready_to_confirm", "error"].includes(orderStatus) && cart.length > 0;
-  const isEmpty = cart.length === 0 && messages.length === 0;
+  // Live: only an open server review can be cancelled (the server confirms it).
+  const canCancel =
+    flow.canCancel ?? (["reviewing", "checking_kitchen", "awaiting_customer", "ready_to_confirm", "error"].includes(orderStatus) && cart.length > 0);
+  // Live: Aaru can be asked anything with an empty order. Mock: the order review needs dishes.
+  const isEmpty = flow.mode === "mock" && cart.length === 0 && messages.length === 0;
+  const chatLocked = flow.typing || flow.cancelling || BUSY_STATUSES.includes(orderStatus);
 
   return (
     <div className="paper flex h-dvh overflow-hidden">
@@ -291,7 +385,8 @@ export function AssistantExperience() {
         <div className="mt-auto grid gap-3">
           <DevScenarioPanel placement="above" canRerun={cart.length > 0 && orderStatus !== "confirming"} onRerun={() => void flow.runReview("greeting")} />
           <p className="inline-flex items-center gap-1.5 text-xs text-muted">
-            <FlaskConical className="size-3.5" aria-hidden="true" /> Preview build · kitchen responses are simulated
+            <FlaskConical className="size-3.5" aria-hidden="true" />
+            {IS_MOCK ? "Preview build · kitchen responses are simulated" : "Demo · kitchen stock and timings are simulated"}
           </p>
         </div>
       </aside>
@@ -315,12 +410,9 @@ export function AssistantExperience() {
               </div>
             </div>
             <h1 className="hidden font-display text-xl font-semibold lg:block">Order review</h1>
-            <div className="ml-auto flex items-center gap-2">
-              <span className="hidden rounded-full border border-line bg-surface px-3 py-1.5 shadow-soft sm:inline-flex lg:hidden">
-                <TableChipContent tableId={tableId} guestCount={guestCount} className="text-[13px]" />
-              </span>
-              <SoundToggle />
-            </div>
+            <span className="ml-auto hidden rounded-full border border-line bg-surface px-3 py-1.5 shadow-soft sm:inline-flex lg:hidden">
+              <TableChipContent tableId={tableId} guestCount={guestCount} className="text-[13px]" />
+            </span>
           </div>
           <div className="mx-auto flex h-10 max-w-3xl items-center justify-between gap-2 px-3 sm:px-5 lg:hidden">
             <StageStepper status={orderStatus} />
@@ -335,6 +427,12 @@ export function AssistantExperience() {
             )}
           </div>
         </header>
+        {flow.mode === "live" && <VisitBanner className="mx-auto w-full max-w-3xl px-3 pt-2 sm:px-5" />}
+        {flow.mode === "live" && (
+          <div className="mx-auto w-full max-w-3xl px-3 pt-2 sm:px-5">
+            <ServiceHoursStatus compact />
+          </div>
+        )}
 
         <div
           ref={scrollRef}
@@ -361,6 +459,7 @@ export function AssistantExperience() {
             </div>
           ) : (
             <div className="mx-auto grid max-w-3xl gap-3 px-3 py-5 sm:px-5">
+              {flow.mode === "live" && messages.length === 0 && <ChatWelcome hasOrder={cart.length > 0} />}
               <DevScenarioPanel className="justify-self-center lg:hidden" canRerun={cart.length > 0 && orderStatus !== "confirming"} onRerun={() => void flow.runReview("greeting")} />
               <div className="grid gap-3" role="log" aria-label="Conversation with Aaru" aria-live="polite">
               {messages.map((message, index) => (
@@ -370,7 +469,15 @@ export function AssistantExperience() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <MessageView message={message} previous={messages[index - 1]} flow={flow} menu={byId} mood={mood} onRequestCancel={() => setCancelOpen(true)} />
+                  <MessageView
+                    message={message}
+                    previous={messages[index - 1]}
+                    flow={flow}
+                    menu={byId}
+                    mood={mood}
+                    chatLocked={chatLocked}
+                    onRequestCancel={() => setCancelOpen(true)}
+                  />
                 </motion.div>
               ))}
               </div>
@@ -386,7 +493,28 @@ export function AssistantExperience() {
           )}
         </div>
 
-        {!isEmpty && <Composer onSend={(text) => void flow.sendMessage(text)} disabled={flow.typing} />}
+        {!isEmpty &&
+          (flow.chat ? (
+            <Composer
+              onSend={(text) => void flow.sendMessage(text)}
+              disabled={chatLocked}
+              replies={LIVE_QUICK_REPLIES}
+              placeholder="Ask Aaru about the menu or your order…"
+              extra={
+                <>
+                  {BUSY_STATUSES.includes(orderStatus) && (
+                    <p className="px-4 pb-2 text-xs text-muted" role="status">
+                      You can chat with {ASSISTANT_NAME} again once this step is done.
+                    </p>
+                  )}
+                  <OrderBar flow={flow} menu={byId} />
+                  <ServiceBar chat={flow.chat} />
+                </>
+              }
+            />
+          ) : (
+            <Composer onSend={(text) => void flow.sendMessage(text)} disabled={flow.typing} />
+          ))}
       </div>
 
       <ConfirmDialog

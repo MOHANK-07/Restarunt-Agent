@@ -7,7 +7,11 @@ known dish IDs only) and returns plain data for the graph state.
   (``app.kitchen.review``) against the caller's own session stock: status, servings
   possible and waiting minutes. Reads only; nothing is reserved or deducted.
 - ``menu``: catalog dishes matching a filter, with prices from the database and
-  whether one serving can be served now from the caller's session stock.
+  whether one serving can be served now from the caller's session stock. With the
+  session's stated allergies (``avoid_allergens``), a listing leaves out dishes whose
+  name, description or tags name one of them and reports them (``allergy_excluded``);
+  a dish the guest named is still shown, with the allergen groups it names. Nothing
+  shown is called safe: descriptions are not complete ingredient lists.
 - ``knowledge``: ``KnowledgeAnswerer.answer`` (``app.rag.answer``): cited answers,
   quoted policies, abstentions, and at most one generative call within the budget.
 - ``kitchen``: every dish with the catalog facts and the caller's session stock,
@@ -23,6 +27,13 @@ known dish IDs only) and returns plain data for the graph state.
 - ``orders``: the session's placed orders with their simulated kitchen stage, and
   whether an order review is waiting for the guest (``OrderWorkflow.overview``).
   Reads only: it cannot confirm, resume, change or cancel anything.
+- ``clock``: the server's clock in restaurant time (``app.service_hours``): the
+  running service, whether orders are taken and when they start again. Read afresh
+  by every order-related turn; the client's time is never used. The kitchen tools
+  take that reading (``at``) and combine each dish's service hours with the stock:
+  a dish outside its hours is ``temporarily_unavailable`` and reports when it is
+  served next, with dishes served now that can take its place (``alternatives``,
+  vegetarian for a vegetarian dish or guest, none naming a stated allergen).
 
 Kitchen tools resolve the session from the token on every call, in one SQLite
 transaction (``SessionService.active``), so they can only ever read the caller's
@@ -30,18 +41,27 @@ session. The token is an argument here and never part of the graph state.
 """
 
 import hashlib
-from collections.abc import Sequence
-from typing import TYPE_CHECKING, Annotated, Literal, Protocol, Self, TypedDict
+from collections.abc import Mapping, Sequence
+from datetime import datetime
+from typing import TYPE_CHECKING, Annotated, Literal, NotRequired, Protocol, Self, TypedDict
 
-from pydantic import Field, StrictInt, StringConstraints, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    Field,
+    StrictInt,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
 from app.drafts import DraftOp, DraftRejected, DraftService, DraftView
-from app.kitchen import SERVABLE, classify, review
+from app.kitchen import SERVABLE, DishStock, classify, review, suggest_replacements
 from app.kitchen_service import load_kitchen
 from app.llm.budget import WorkflowBudget
 from app.models import MenuItem
+from app.observability.sanitize import safe_code
 from app.orchestration.criteria import INGREDIENT_WORDS
 from app.orchestration.recommend import DishSnapshot
 from app.orchestration.state import (
@@ -50,6 +70,7 @@ from app.orchestration.state import (
     MAX_MESSAGE_CHARS,
     MAX_PRICE_FILTER_PAISE,
     ORDER_ID_PATTERN,
+    Allergen,
     Category,
     DishLine,
     FoodType,
@@ -59,9 +80,19 @@ from app.orchestration.state import (
 )
 from app.orchestration.weather import WeatherInfo, WeatherService
 from app.pricing import MAX_SERVINGS_PER_ITEM, CartRequestLine, Quote, quote_cart
-from app.rag.answer import KnowledgeAnswerer
+from app.rag.answer import KnowledgeAnswer, KnowledgeAnswerer
 from app.rag.menu_knowledge import ALLERGEN_TERMS
 from app.rag.text import fold, raw_tokens
+from app.service_hours import (
+    ClockData,
+    DishHours,
+    ServiceHours,
+    ServiceMoment,
+    clock_data,
+    dish_hours,
+    period_phrase,
+    resolve,
+)
 from app.sessions import SessionService
 from app.table_service import (
     ServiceRecord,
@@ -77,8 +108,17 @@ if TYPE_CHECKING:  # app.ordering imports app.orchestration.memory
 # --- Inputs -------------------------------------------------------------------------------
 
 
+# A service the menu can be filtered by, or "now" for the service running now.
+ServiceFilter = Literal["morning", "afternoon", "evening", "night", "overnight", "now"]
+
+
 class AvailabilityQuery(StrictModel):
     items: Annotated[list[DishLine], Field(min_length=1, max_length=MAX_LOOKUP_DISHES)]
+    # The turn's server clock reading; None reads the clock now.
+    at: AwareDatetime | None = None
+    # For alternatives to a dish not served now: the guest's stated preference and allergies.
+    food_type: FoodType | None = None
+    avoid_allergens: Annotated[list[Allergen], Field(default_factory=list, max_length=11)]
 
     @field_validator("items")
     @classmethod
@@ -93,11 +133,21 @@ class MenuQuery(StrictModel):
     food_type: FoodType | None = None
     max_price_paise: Annotated[StrictInt, Field(ge=1, le=MAX_PRICE_FILTER_PAISE)] | None = None
     limit: Annotated[StrictInt, Field(ge=1, le=MAX_MENU_RESULTS)] = MAX_MENU_RESULTS
+    # The session's stated allergies: listed matches that name one are left out.
+    avoid_allergens: Annotated[list[Allergen], Field(default_factory=list, max_length=11)]
+    # Only dishes of this service ("now": the one running at ``at``).
+    period: ServiceFilter | None = None
+    at: AwareDatetime | None = None
 
     @field_validator("food_ids")
     @classmethod
     def _known(cls, food_ids: list[str]) -> list[str]:
         return check_food_ids(food_ids)
+
+    @field_validator("avoid_allergens")
+    @classmethod
+    def _unique(cls, allergens: list[str]) -> list[str]:
+        return sorted(set(allergens))
 
 
 class KnowledgeQuery(StrictModel):
@@ -123,6 +173,10 @@ class DraftOpInput(StrictModel):
 
 class DraftQuery(StrictModel):
     ops: Annotated[list[DraftOpInput], Field(min_length=1, max_length=MAX_LOOKUP_DISHES)]
+    # Refuse the change with this text unless the request key already applied it (a retry).
+    refuse_unless_replayed: Annotated[str, Field(min_length=1, max_length=500)] | None = None
+    # The turn's server clock reading: additions are checked against its service.
+    at: AwareDatetime | None = None
 
 
 class OrdersQuery(StrictModel):
@@ -143,6 +197,11 @@ class ServiceQuery(StrictModel):
 # --- Results (plain data) -----------------------------------------------------------------
 
 
+class AlternativeDish(TypedDict):
+    food_id: str
+    name: str
+
+
 class DishAvailability(TypedDict):
     food_id: str
     name: str
@@ -151,11 +210,16 @@ class DishAvailability(TypedDict):
     max_servings: int  # most servings the kitchen can serve now
     ready_servings: int  # whole servings ready now
     minutes: int | None  # until the asked servings can be served together
+    # The dish's service hours at the reading the check used.
+    hours: NotRequired[DishHours]
+    # Served now and able to serve the same servings, when this dish is not served now.
+    alternatives: NotRequired[list[AlternativeDish]]
 
 
 class AvailabilityData(TypedDict):
     simulated: bool
     dishes: list[DishAvailability]
+    service: NotRequired[ClockData]  # the clock reading the check used
 
 
 class MenuDish(TypedDict):
@@ -168,12 +232,27 @@ class MenuDish(TypedDict):
     spice_level: int
     status: str  # app.kitchen.LineStatus for one serving
     available: bool  # one serving can be served now
+    # Stated allergen groups its name, description or tags name (a dish the guest named).
+    named_allergens: NotRequired[list[str]]
+    hours: NotRequired[DishHours]
 
 
 class MenuData(TypedDict):
     dishes: list[MenuDish]
     total: int  # dishes matching the filter; ``dishes`` holds at most ``limit`` of them
     filters: dict[str, object]
+    # Dishes that matched but were left out because they name a stated allergen.
+    allergy_excluded: NotRequired[list[str]]
+    service: NotRequired[ClockData]  # the clock reading the listing used
+    period_text: NotRequired[str | None]  # the service listed: "the morning menu (...)"
+    # The service listed: being served now, or when it starts ("7:00 PM today").
+    period_now: NotRequired[bool]
+    period_starts: NotRequired[str | None]
+    # Every dish of the service listed is served now (the overnight service serves the
+    # night menu), and whether the schedule has no such service (the all-day schedule).
+    period_available_now: NotRequired[bool]
+    period_unknown: NotRequired[bool]
+    no_service: NotRequired[bool]  # "now" was asked for while no service is running
 
 
 class Citation(TypedDict):
@@ -190,6 +269,40 @@ class KnowledgeData(TypedDict):
     safety_notice: bool
     provider: str | None
     model: str | None
+    # What retrieval measured, for the workflow history (``retrieval_record``). The
+    # graph takes it out before the result reaches the state.
+    retrieval: NotRequired[dict[str, object]]
+
+
+def retrieval_record(answer: KnowledgeAnswer) -> dict[str, object]:
+    """The answer's retrieval as the history keeps it (``WorkflowRetrieval``): fixed
+    vocabularies, counts, measured durations and the pipeline's code-written step
+    details. No question text, rewrite terms, evidence text or model output."""
+    retrieval = answer.retrieval
+    return {
+        "decision": retrieval.decision,
+        "method": retrieval.method,
+        "semantic": safe_code(retrieval.semantic) or "unknown",
+        "grade": retrieval.grade,
+        "cycles": retrieval.cycles,
+        "corrected": retrieval.corrected,
+        "documents": len(retrieval.evidence),
+        "duration_ms": retrieval.duration_ms,
+        "answer": answer.status,
+        "generation": answer.generation,
+        "citations": len(answer.citations),
+        "problems": list(answer.problems),
+        "steps": [
+            {
+                "name": step.name,
+                "status": step.status,
+                "duration_ms": step.duration_ms,
+                "cycle": step.cycle,
+                "summary": step.detail,
+            }
+            for step in answer.trace
+        ],
+    }
 
 
 class DraftLineData(TypedDict):
@@ -257,6 +370,7 @@ class OrdersData(TypedDict):
 class KitchenSnapshot(TypedDict):
     simulated: bool
     dishes: list[DishSnapshot]
+    service: NotRequired[ClockData]  # the clock reading the snapshot used
 
 
 class Tools(Protocol):
@@ -270,7 +384,11 @@ class Tools(Protocol):
 
     async def knowledge(self, query: KnowledgeQuery, budget: WorkflowBudget) -> KnowledgeData: ...
 
-    async def kitchen(self, token: str, budget: WorkflowBudget) -> KitchenSnapshot: ...
+    async def kitchen(
+        self, token: str, budget: WorkflowBudget, at: datetime | None = None
+    ) -> KitchenSnapshot: ...
+
+    async def clock(self, budget: WorkflowBudget) -> ClockData: ...
 
     async def weather(self, budget: WorkflowBudget) -> WeatherInfo: ...
 
@@ -359,17 +477,26 @@ class SessionTools:
         drafts: DraftService | None = None,
         table_service: TableService | None = None,
         orders: "OrderWorkflow | None" = None,
+        hours: ServiceHours | None = None,
     ) -> None:
         self._sessions = sessions
         self._answerer = answerer
         self._weather = weather
-        self._drafts = drafts or DraftService(sessions)
+        self._hours = resolve(hours)
+        self._drafts = drafts or DraftService(sessions, hours=self._hours)
         self._table = table_service or TableService(sessions, max_per_session=20, repeat_seconds=60)
         if orders is None:
             from app.ordering import OrderWorkflow  # imported late: see TYPE_CHECKING above
 
-            orders = OrderWorkflow(sessions, max_sessions=20)
+            orders = OrderWorkflow(sessions, max_sessions=20, hours=self._hours)
         self._orders = orders
+
+    def _moment(self, at: datetime | None) -> ServiceMoment:
+        return self._hours.at(at) if at is not None else self._hours.now()
+
+    async def clock(self, budget: WorkflowBudget) -> ClockData:
+        """The server's clock now, in restaurant time. Never the client's."""
+        return clock_data(self._hours.now())
 
     async def orders(self, token: str, query: OrdersQuery, budget: WorkflowBudget) -> OrdersData:
         return await run_in_threadpool(self._order_overview, token, query.order_id)
@@ -408,11 +535,24 @@ class SessionTools:
         self, token: str, query: DraftQuery, request_key: str, budget: WorkflowBudget
     ) -> DraftData:
         ops = [DraftOp(kind=op.kind, food_id=op.food_id, servings=op.servings) for op in query.ops]
-        return await run_in_threadpool(self._draft, token, ops, request_key)
+        return await run_in_threadpool(
+            self._draft, token, ops, request_key, query.refuse_unless_replayed, query.at
+        )
 
-    def _draft(self, token: str, ops: list[DraftOp], request_key: str) -> DraftData:
+    def _draft(
+        self,
+        token: str,
+        ops: list[DraftOp],
+        request_key: str,
+        refusal: str | None = None,
+        at: datetime | None = None,
+    ) -> DraftData:
+        if refusal is not None and not self._drafts.applied(token, request_key):
+            return draft_data(
+                self._drafts.get(token), rejected=DraftRejected("stale_choice", refusal)
+            )
         try:
-            change = self._drafts.apply(token, ops, request_key=request_key)
+            change = self._drafts.apply(token, ops, request_key=request_key, at=at)
         except DraftRejected as exc:
             return draft_data(self._drafts.get(token), rejected=exc)
         return draft_data(
@@ -443,15 +583,18 @@ class SessionTools:
             return ServiceData(records=records, problem="key_conflict")
         return ServiceData(records=records, problem=None)
 
-    async def kitchen(self, token: str, budget: WorkflowBudget) -> KitchenSnapshot:
-        return await run_in_threadpool(self._kitchen, token)
+    async def kitchen(
+        self, token: str, budget: WorkflowBudget, at: datetime | None = None
+    ) -> KitchenSnapshot:
+        return await run_in_threadpool(self._kitchen, token, at)
 
     async def weather(self, budget: WorkflowBudget) -> WeatherInfo:
         return await self._weather.current(budget)
 
-    def _kitchen(self, token: str) -> KitchenSnapshot:
+    def _kitchen(self, token: str, at: datetime | None = None) -> KitchenSnapshot:
+        moment = self._moment(at)
         with self._sessions.active(token) as active:
-            stock = load_kitchen(active.db, active.session_id)
+            stock = load_kitchen(active.db, active.session_id, moment=moment)
             items = {item.id: item for item in active.db.scalars(select(MenuItem))}
             dishes = []
             for dish in sorted(stock.values(), key=lambda dish: dish.position):
@@ -482,15 +625,17 @@ class SessionTools:
                         queue_delay_minutes=dish.queue_delay_minutes,
                         allergens=allergens,
                         ingredients=ingredients,
+                        in_service=dish.in_service,
+                        hours=dish_hours(moment, dish.food_id),
                     )
                 )
-        return KitchenSnapshot(simulated=True, dishes=dishes)
+        return KitchenSnapshot(simulated=True, dishes=dishes, service=clock_data(moment))
 
     async def availability(
         self, token: str, query: AvailabilityQuery, budget: WorkflowBudget
     ) -> AvailabilityData:
         # Synchronous SQLite work runs in a worker thread, so other branches keep running.
-        return await run_in_threadpool(self._availability, token, query.items)
+        return await run_in_threadpool(self._availability, token, query)
 
     async def menu(self, token: str, query: MenuQuery, budget: WorkflowBudget) -> MenuData:
         return await run_in_threadpool(self._menu, token, query)
@@ -509,13 +654,18 @@ class SessionTools:
             safety_notice=answer.safety_notice,
             provider=answer.provider,
             model=answer.model,
+            retrieval=retrieval_record(answer),
         )
 
-    def _availability(self, token: str, items: Sequence[DishLine]) -> AvailabilityData:
+    def _availability(self, token: str, query: AvailabilityQuery) -> AvailabilityData:
+        items = query.items
+        moment = self._moment(query.at)
         lines = [CartRequestLine(food_id=item.food_id, servings=item.servings) for item in items]
         with self._sessions.active(token) as active:
-            kitchen = load_kitchen(active.db, active.session_id)
+            kitchen = load_kitchen(active.db, active.session_id, moment=moment)
             quote = quote_cart(active.db, lines)
+            catalog = {item.id: item for item in active.db.scalars(select(MenuItem))}
+        asked = frozenset(item.food_id for item in items)
         dishes = []
         for quoted in quote.lines:
             # Each dish on its own: a question about two dishes is not one order.
@@ -523,26 +673,40 @@ class SessionTools:
                 lines=(quoted,), total_servings=quoted.servings, total_paise=quoted.subtotal_paise
             )
             line = review(single, kitchen).lines[0]
-            dishes.append(
-                DishAvailability(
-                    food_id=line.food_id,
-                    name=line.name,
-                    servings=line.servings,
-                    status=line.status.value,
-                    max_servings=line.max_servings,
-                    ready_servings=line.ready_servings,
-                    minutes=line.minutes,
-                )
+            found = DishAvailability(
+                food_id=line.food_id,
+                name=line.name,
+                servings=line.servings,
+                status=line.status.value,
+                max_servings=line.max_servings,
+                ready_servings=line.ready_servings,
+                minutes=line.minutes,
+                hours=dish_hours(moment, line.food_id),
             )
-        return AvailabilityData(simulated=True, dishes=dishes)
+            if line.out_of_service:
+                found["alternatives"] = _alternatives(
+                    kitchen[line.food_id], line.servings, kitchen, catalog, asked, query
+                )
+            dishes.append(found)
+        return AvailabilityData(simulated=True, dishes=dishes, service=clock_data(moment))
 
     def _menu(self, token: str, query: MenuQuery) -> MenuData:
+        moment = self._moment(query.at)
         with self._sessions.active(token) as active:
-            kitchen = load_kitchen(active.db, active.session_id)
-            rows = active.db.execute(select(MenuItem.id, MenuItem.serving_unit))
-            units = {food_id: unit for food_id, unit in rows}
+            kitchen = load_kitchen(active.db, active.session_id, moment=moment)
+            items = {item.id: item for item in active.db.scalars(select(MenuItem))}
+        period = moment.period.id if query.period == "now" and moment.period else query.period
+        window = moment.period_window(period) if period is not None else None
+        in_period = (
+            set(moment.schedule.served_in(period))
+            if period is not None and period in moment.schedule.by_id
+            else (set() if query.period is not None else None)
+        )
+        units = {food_id: item.serving_unit for food_id, item in items.items()}
         wanted = set(query.food_ids)
+        avoid = set(query.avoid_allergens)
         matches = []
+        excluded: list[str] = []
         for dish in sorted(kitchen.values(), key=lambda dish: dish.position):
             if wanted and dish.food_id not in wanted:
                 continue
@@ -551,6 +715,13 @@ class SessionTools:
             if query.food_type is not None and dish.food_type != query.food_type:
                 continue
             if query.max_price_paise is not None and dish.price_paise > query.max_price_paise:
+                continue
+            if in_period is not None and dish.food_id not in in_period:
+                continue
+            item = items[dish.food_id]
+            named = sorted(avoid & set(named_in(item.name, item.description, item.tags)[0]))
+            if named and dish.food_id not in wanted:
+                excluded.append(dish.name)  # a listed match, not a dish the guest asked about
                 continue
             status = classify(dish, dish.pieces_per_serving)[0]
             matches.append(
@@ -564,6 +735,8 @@ class SessionTools:
                     spice_level=dish.spice_level,
                     status=status.value,
                     available=status in SERVABLE,
+                    named_allergens=named,
+                    hours=dish_hours(moment, dish.food_id),
                 )
             )
         return MenuData(
@@ -574,5 +747,48 @@ class SessionTools:
                 "category": query.category,
                 "food_type": query.food_type,
                 "max_price_paise": query.max_price_paise,
+                "avoid_allergens": list(query.avoid_allergens),
+                "period": period,
             },
+            allergy_excluded=excluded,
+            service=clock_data(moment),
+            period_text=period_phrase(moment.schedule, [period]) if period else None,
+            period_now=bool(period and window is not None and window.current),
+            period_starts=(
+                moment.when(window.starts_at) if window is not None and not window.current else None
+            ),
+            no_service=query.period == "now" and period is None,
+            period_available_now=bool(in_period)
+            and bool(in_period)
+            and in_period <= set(moment.served_now()),
+            period_unknown=period is not None and period not in moment.schedule.by_id,
         )
+
+
+def _alternatives(
+    original: DishStock,
+    servings: int,
+    kitchen: Mapping[str, DishStock],
+    catalog: Mapping[str, MenuItem],
+    asked: frozenset[str],
+    query: AvailabilityQuery,
+) -> list[AlternativeDish]:
+    """Dishes served now that can take the place of one that is not: the kitchen engine's
+    replacements (vegetarian for a vegetarian dish), vegetarian for a guest who asked for
+    vegetarian dishes, none whose catalog text names a stated allergen, and a drink or
+    dessert only for a drink or dessert."""
+    avoid = set(query.avoid_allergens)
+    light = {"beverages", "desserts"}
+    unsuitable = {
+        food_id
+        for food_id, item in catalog.items()
+        if (query.food_type is not None and item.food_type != query.food_type)
+        or avoid & set(named_in(item.name, item.description, item.tags)[0])
+        or (item.category in light) != (original.category in light)
+    }
+    return [
+        AlternativeDish(food_id=replacement.food_id, name=replacement.name)
+        for replacement in suggest_replacements(
+            original, servings, kitchen, asked | frozenset(unsuitable)
+        )
+    ]

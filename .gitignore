@@ -19,6 +19,9 @@
 
 # next.js
 /.next/
+/.next-e2e-live/
+/.next-e2e-*/
+/.next-bundle-scan/
 /out/
 
 # production

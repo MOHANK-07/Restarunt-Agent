@@ -24,6 +24,13 @@ The draft also holds the guest's special instructions for the kitchen (at most
 ``MAX_INSTRUCTIONS_CHARS`` characters, see ``normalize_instructions``). The order
 review sets them; ``clear`` removes them with the dishes.
 
+Service hours (``app.service_hours``) are checked for the guest's own changes (the
+chat and ``PUT /api/assistant/draft``): a change that adds a dish, or more servings
+of one, that the current service does not serve is refused (``not_served_now``) and
+changes nothing. Removing dishes, fewer servings, clearing and repeating an applied
+request always work. The order review (``app.ordering``) does not check them here:
+it shows such a dish as unavailable and can never confirm it.
+
 Stock is not checked, reserved or deducted, and nothing is ordered here. The
 order review (``app.ordering``) starts from this draft and its revision: any
 change, from chat or the review itself, gives a new revision, so a review of an
@@ -43,6 +50,7 @@ from sqlalchemy.orm import Session
 from app.kitchen_service import check_idempotency_key
 from app.models import MAX_INSTRUCTIONS_CHARS, MenuItem, OrderDraft
 from app.pricing import MAX_CART_LINES, MAX_SERVINGS_PER_ITEM, CartRequestLine, Quote, quote_cart
+from app.service_hours import ServiceHours, ServiceMoment, not_served_text, resolve
 from app.sessions import ActiveSession, SessionService
 
 REMEMBERED_KEYS = 20
@@ -181,23 +189,98 @@ def apply_ops(
     return [CartRequestLine(food_id=food_id, servings=count) for food_id, count in servings.items()]
 
 
+def _check_hours(
+    before: Sequence[CartRequestLine],
+    after: Sequence[CartRequestLine],
+    menu: dict[str, MenuItem],
+    service: ServiceMoment,
+) -> None:
+    """Refuse a change that adds a dish or servings the service at ``service`` does not
+    serve. Fewer servings or removing a dish are always allowed."""
+    had = {line.food_id: line.servings for line in before}
+    for line in after:
+        if line.servings > had.get(line.food_id, 0) and not service.served(line.food_id):
+            item = menu.get(line.food_id)
+            name = item.name if item is not None else line.food_id
+            text = not_served_text(service, line.food_id, name)
+            raise DraftRejected("not_served_now", text, line.food_id)
+
+
 class DraftService:
     """Drafts of the caller's own session, found only through the session token."""
 
-    def __init__(self, sessions: SessionService) -> None:
+    def __init__(self, sessions: SessionService, *, hours: ServiceHours | None = None) -> None:
         self._sessions = sessions
+        self._hours = resolve(hours)
+
+    def _moment(self, at: datetime | None) -> ServiceMoment:
+        return self._hours.at(at) if at is not None else self._hours.now()
 
     def get(self, token: str | None) -> DraftView:
         with self._sessions.active(token) as active:
             return _view(active.db, active.db.get(OrderDraft, active.session_id))
 
-    def apply(self, token: str | None, ops: Sequence[DraftOp], *, request_key: str) -> DraftChange:
-        """Apply ``ops`` together in one transaction, or raise ``DraftRejected``."""
+    def applied(self, token: str | None, request_key: str) -> bool:
+        """Whether the caller's draft already took a change with this request key."""
+        with self._sessions.active(token) as active:
+            row = active.db.get(OrderDraft, active.session_id)
+            return row is not None and request_key in row.request_keys
+
+    def apply(
+        self,
+        token: str | None,
+        ops: Sequence[DraftOp],
+        *,
+        request_key: str,
+        at: datetime | None = None,
+    ) -> DraftChange:
+        """Apply ``ops`` together in one transaction, or raise ``DraftRejected``.
+
+        Additions are checked against the service hours at ``at``, a time the server
+        read (the assistant turn's clock reading), or the clock now."""
         check_idempotency_key(request_key)
         if not ops:
             raise ValueError("no draft operations")
         with self._sessions.active(token) as active:
-            return apply_in_session(active, ops, request_key=request_key)
+            return apply_in_session(active, ops, request_key=request_key, service=self._moment(at))
+
+    def replace(
+        self,
+        token: str | None,
+        lines: Sequence[CartRequestLine],
+        *,
+        special_instructions: str,
+        request_key: str,
+    ) -> DraftChange:
+        """Make the draft exactly ``lines`` and the note: the order the guest sees in the app.
+
+        The client sends it before a chat turn, so the assistant changes the order the
+        guest sees. The same dishes and servings in another order, with the same note,
+        change nothing (no new revision), so an open review that shows them stays valid.
+        Raises ``DraftRejected`` like any change.
+        """
+        check_idempotency_key(request_key)
+        wanted = {line.food_id: line.servings for line in lines}
+        if len(wanted) != len(lines):
+            raise ValueError("each dish may appear only once")
+        with self._sessions.active(token) as active:
+            row = active.db.get(OrderDraft, active.session_id)
+            current = {line.food_id: line.servings for line in _lines(row)}
+            ops = (
+                []
+                if current == wanted
+                else [
+                    DraftOp("clear"),
+                    *(DraftOp("set", food_id, servings=count) for food_id, count in wanted.items()),
+                ]
+            )
+            return apply_in_session(
+                active,
+                ops,
+                request_key=request_key,
+                special_instructions=special_instructions,
+                service=self._hours.now(),
+            )
 
 
 def apply_in_session(
@@ -207,13 +290,16 @@ def apply_in_session(
     request_key: str,
     expected_revision: int | None = None,
     special_instructions: str | None = None,
+    service: ServiceMoment | None = None,
 ) -> DraftChange:
     """Apply ``ops`` to the session's draft in the caller's transaction (only flushes).
 
     With ``expected_revision``, raises ``DraftRevisionChanged`` unless the draft is
     at that revision, so a change based on an older draft is never applied.
     ``special_instructions`` (normalized here) replaces the note; otherwise a
-    ``clear`` removes it and other operations keep it.
+    ``clear`` removes it and other operations keep it. With ``service``, a change
+    that adds a dish or servings the service does not serve raises ``DraftRejected``
+    (``not_served_now``); a repeat of an applied request is answered first.
     """
     check_idempotency_key(request_key)
     if not ops and special_instructions is None:
@@ -231,6 +317,8 @@ def apply_in_session(
     menu = {item.id: item for item in db.scalars(select(MenuItem).where(MenuItem.id.in_(wanted)))}
     before = _lines(row)
     after = apply_ops(before, ops, menu)
+    if service is not None:
+        _check_hours(before, after, menu, service)
     note_before = row.special_instructions if row is not None else ""
     if note is None:
         note = "" if any(op.kind == "clear" for op in ops) else note_before

@@ -12,7 +12,8 @@ import { defineConfig, devices } from "@playwright/test";
  * - Reduced motion is on: guests are seated instantly instead of walking.
  *
  * Env: E2E_PORT (default 3100). E2E_SKIP_BUILD=1 reuses the existing `.next`
- * build; only use it when the build is current.
+ * build; only use it when the build is current and was made in mock mode
+ * (`npm run build:mock`).
  */
 const port = Number(process.env.E2E_PORT ?? 3100);
 const host = "127.0.0.1";
@@ -61,6 +62,8 @@ export default defineConfig({
     stdout: "pipe",
     stderr: "pipe",
     gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },
-    env: { NEXT_TELEMETRY_DISABLED: "1" },
+    // The journeys run against the in-browser mock kitchen. NEXT_PUBLIC_ values are
+    // fixed at build time, so an E2E_SKIP_BUILD run needs a build made in mock mode.
+    env: { NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_BARATIE_MODE: "mock" },
   },
 });

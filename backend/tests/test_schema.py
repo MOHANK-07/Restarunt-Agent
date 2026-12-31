@@ -1,4 +1,4 @@
-"""Versioned schema: fresh start, upgrades from Phases 1 to 8, restart without data loss."""
+"""Versioned schema: fresh start, upgrades from Phases 1 to 9, restart without data loss."""
 
 import logging
 import sqlite3
@@ -13,6 +13,7 @@ from app.config import Settings
 from app.database import SCHEMA_VERSION, Database, DatabaseInitError
 from app.drafts import DraftOp
 from app.main import create_app
+from app.orchestration.preferences import PreferenceStore
 from app.pricing import CartRequestLine
 from app.seed import CATALOG_VERSION
 
@@ -29,7 +30,7 @@ PHASE_3_TABLES = PHASE_2_TABLES | {"kitchen_commits"}
 PHASE_4_TABLES = PHASE_3_TABLES | {"ai_requests", "ai_daily_usage"}
 PHASE_6B_TABLES = PHASE_4_TABLES | {"session_preferences"}  # schema 5
 PHASE_6_TABLES = PHASE_6B_TABLES | {"order_drafts", "service_requests"}  # schema 6
-PHASE_7_TABLES = PHASE_6_TABLES | {"orders", "order_items"}  # schemas 7 and 8
+PHASE_7_TABLES = PHASE_6_TABLES | {"orders", "order_items"}  # schemas 7 to 9
 PHASE_7_ADDED = ("order_items", "orders")  # children first
 PHASE_6_ADDED = (*PHASE_7_ADDED, "service_requests", "order_drafts", "session_preferences")
 
@@ -77,7 +78,7 @@ def test_fresh_start_creates_schema_and_seed(database_path: Path) -> None:
         database.dispose()
 
     assert result.previous_version is None
-    assert result.schema_version == SCHEMA_VERSION == "8"
+    assert result.schema_version == SCHEMA_VERSION == "9"
     assert result.catalog_version == CATALOG_VERSION
     assert result.menu_items == 36
     assert tables(database_path) == PHASE_7_TABLES
@@ -98,10 +99,10 @@ def test_upgrade_from_phase_1_keeps_existing_rows(
 
     assert tables(database_path) == PHASE_7_TABLES
     assert dict(query(database_path, "SELECT key, value FROM app_metadata")) == {
-        "schema_version": "8",
+        "schema_version": "9",
         "marker": "kept",
     }
-    assert "Database upgraded from schema version 1 to 8; existing rows kept" in caplog.text
+    assert "Database upgraded from schema version 1 to 9; existing rows kept" in caplog.text
 
 
 def make_phase_2_database(settings: Settings, path: Path) -> str:
@@ -146,10 +147,10 @@ def test_upgrade_from_phase_2_keeps_sessions_and_stock(
     assert committed.lines[0].from_ready_pieces == 3
     assert tables(database_path) == PHASE_7_TABLES
     assert query(database_path, "SELECT value FROM app_metadata WHERE key = 'schema_version'") == [
-        ("8",)
+        ("9",)
     ]
     assert query(database_path, "SELECT count(*) FROM kitchen_commits") == [(1,)]
-    assert "Database upgraded from schema version 2 to 8; existing rows kept" in caplog.text
+    assert "Database upgraded from schema version 2 to 9; existing rows kept" in caplog.text
 
 
 def test_upgrade_from_phase_3_keeps_sessions_stock_and_commits(
@@ -189,7 +190,7 @@ def test_upgrade_from_phase_3_keeps_sessions_stock_and_commits(
         stock_before
     )
     assert query(database_path, "SELECT count(*) FROM ai_requests") == [(0,)]
-    assert "Database upgraded from schema version 3 to 8; existing rows kept" in caplog.text
+    assert "Database upgraded from schema version 3 to 9; existing rows kept" in caplog.text
 
 
 def test_upgrade_from_phase_4_keeps_sessions_and_ai_usage(
@@ -214,7 +215,7 @@ def test_upgrade_from_phase_4_keeps_sessions_and_ai_usage(
     assert tables(database_path) == PHASE_7_TABLES
     assert query(database_path, "SELECT provider_calls FROM ai_daily_usage") == [(3,)]
     assert query(database_path, "SELECT count(*) FROM session_preferences") == [(0,)]
-    assert "Database upgraded from schema version 4 to 8; existing rows kept" in caplog.text
+    assert "Database upgraded from schema version 4 to 9; existing rows kept" in caplog.text
 
 
 def test_upgrade_from_schema_5_keeps_sessions_and_stated_constraints(
@@ -225,6 +226,8 @@ def test_upgrade_from_schema_5_keeps_sessions_and_stated_constraints(
     with TestClient(app) as client:
         client.post("/api/sessions", json={"tableId": "T6"})
         token = session_token(client)
+    # Schema 9 added one column to session_preferences: dropping it gives the schema 5 shape.
+    write(database_path, "ALTER TABLE session_preferences DROP COLUMN diets")
     write(
         database_path,
         "INSERT INTO session_preferences SELECT id, '[\"peanut\"]', 1, NULL, NULL, created_at "
@@ -243,8 +246,10 @@ def test_upgrade_from_schema_5_keeps_sessions_and_stated_constraints(
         assert client.get("/api/sessions/current").status_code == 200
 
     assert tables(database_path) == PHASE_7_TABLES
-    assert query(database_path, "SELECT allergies FROM session_preferences") == [('["peanut"]',)]
-    assert "Database upgraded from schema version 5 to 8; existing rows kept" in caplog.text
+    assert query(database_path, "SELECT allergies, diets FROM session_preferences") == [
+        ('["peanut"]', None)
+    ]
+    assert "Database upgraded from schema version 5 to 9; existing rows kept" in caplog.text
 
 
 def test_upgrade_from_schema_6_keeps_drafts_service_requests_and_commits(
@@ -281,7 +286,7 @@ def test_upgrade_from_schema_6_keeps_drafts_service_requests_and_commits(
     )
     assert query(database_path, "SELECT count(*) FROM kitchen_commits") == [(1,)]
     assert query(database_path, "SELECT count(*) FROM orders") == [(0,)]
-    assert "Database upgraded from schema version 6 to 8; existing rows kept" in caplog.text
+    assert "Database upgraded from schema version 6 to 9; existing rows kept" in caplog.text
 
 
 def columns(path: Path, table: str) -> list[str]:
@@ -324,7 +329,38 @@ def test_upgrade_from_schema_7_adds_special_instructions_and_keeps_orders(
         "",
         ["idli"],
     )
-    assert "Database upgraded from schema version 7 to 8; existing rows kept" in caplog.text
+    assert "Database upgraded from schema version 7 to 9; existing rows kept" in caplog.text
+
+
+def test_upgrade_from_schema_8_adds_diets_and_keeps_stated_constraints(
+    make_settings: SettingsFactory, database_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    settings = make_settings()
+    app = create_app(settings)
+    with TestClient(app) as client:
+        client.post("/api/sessions", json={"tableId": "T3"})
+        token = session_token(client)
+    write(database_path, "ALTER TABLE session_preferences DROP COLUMN diets")
+    write(
+        database_path,
+        "INSERT INTO session_preferences SELECT id, '[\"milk\"]', 1, 'veg', NULL, created_at "
+        "FROM demo_sessions",
+    )
+    write(database_path, "UPDATE app_metadata SET value = '8' WHERE key = 'schema_version'")
+    assert "diets" not in columns(database_path, "session_preferences")
+
+    app = create_app(settings)
+    with caplog.at_level(logging.INFO), TestClient(app) as client:
+        client.cookies.set("baratie_session", token, domain="testserver.local", path="/api")
+        assert client.get("/api/sessions/current").status_code == 200
+        _, stored = PreferenceStore(app.state.sessions).load(token)
+
+    assert "diets" in columns(database_path, "session_preferences")
+    assert query(database_path, "SELECT allergies, food_type, diets FROM session_preferences") == [
+        ('["milk"]', "veg", None)
+    ]
+    assert stored is not None and stored["allergies"] == ["milk"] and stored["diets"] == []
+    assert "Database upgraded from schema version 8 to 9; existing rows kept" in caplog.text
 
 
 def test_a_failed_phase_2_upgrade_leaves_the_file_unchanged(
@@ -367,7 +403,7 @@ def test_failed_upgrade_leaves_the_file_unchanged(
     }
 
 
-@pytest.mark.parametrize("version", ["9", "99", "two"])
+@pytest.mark.parametrize("version", ["10", "99", "two"])
 def test_unknown_or_newer_versions_are_refused_untouched(
     make_settings: SettingsFactory, database_path: Path, version: str
 ) -> None:

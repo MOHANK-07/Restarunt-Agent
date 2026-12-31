@@ -23,7 +23,7 @@ Nothing here reads or writes the database, and no language model is involved.
 """
 
 from collections.abc import Mapping
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter
 
@@ -84,6 +84,11 @@ class SummaryLine(TypedDict):
     # once made, None while that choice is open or the dish cannot be served.
     serving: Serving | None
     options: list[Option]
+    # The dish's service hours when the review was made (app.service_hours.DishHours).
+    # Absent in summaries from before service hours.
+    service_hours: NotRequired[dict[str, Any] | None]
+    # "outside_service_hours" when the line cannot be served because of the time.
+    unavailable_reason: NotRequired[str | None]
 
 
 class PendingDecision(TypedDict):
@@ -112,6 +117,8 @@ class ReviewSummary(TypedDict):
     actions: list[str]  # decision kinds the customer may send now
     fingerprint: str  # app.kitchen: identifies the plan shown
     simulated: bool
+    # The server's clock and service when the review was made (app.service_hours.ClockData).
+    service: NotRequired[dict[str, Any] | None]
 
 
 def _option(choice: LineChoice | OrderChoice) -> Option | None:
@@ -158,6 +165,13 @@ def _option(choice: LineChoice | OrderChoice) -> Option | None:
     return None  # EditOrder: edit is always offered
 
 
+def _hours_of(
+    dish_hours: Mapping[str, Mapping[str, Any]] | None, food_id: str
+) -> dict[str, Any] | None:
+    found = (dish_hours or {}).get(food_id)
+    return dict(found) if found is not None else None
+
+
 _LINE_ACTIONS = {"split": "serve", "together": "serve", "reduce": "reduce", "replace": "replace"}
 
 
@@ -172,6 +186,8 @@ def build_summary(
     kitchen: KitchenReview,
     serving: Mapping[str, Option],
     busy_accepted: Option | None,
+    service: Mapping[str, Any] | None = None,
+    dish_hours: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> tuple[ReviewSummary, dict[str, Option], Option | None]:
     """The summary, and the serving choices and busy acceptance that still apply."""
     kept: dict[str, Option] = {}
@@ -219,6 +235,8 @@ def build_summary(
                 minutes=line.minutes,
                 serving=chosen,
                 options=options,
+                service_hours=_hours_of(dish_hours, line.food_id),
+                unavailable_reason="outside_service_hours" if line.out_of_service else None,
             )
         )
 
@@ -255,6 +273,7 @@ def build_summary(
         actions=sorted(actions),
         fingerprint=kitchen.fingerprint,
         simulated=kitchen.simulated,
+        service=dict(service) if service is not None else None,
     )
     return summary, kept, accepted
 

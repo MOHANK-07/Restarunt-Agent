@@ -96,6 +96,21 @@ Allergen = Literal[
     "mustard",
     "coconut",
 ]
+# Diets Baratie does not verify (``app.orchestration.criteria.UNVERIFIED_DIET``), as kept in
+# memory when the guest says they follow one. Free text is never stored.
+UnverifiedDiet = Literal[
+    "vegan",
+    "jain",
+    "halal",
+    "kosher",
+    "gluten_free",
+    "dairy_free",
+    "lactose_free",
+    "nut_free",
+    "egg_free",
+    "allergen_free",
+    "no_onion_garlic",
+]
 Category = Literal[CATEGORIES]
 FoodType = Literal[FOOD_TYPES]
 ServiceKind = Literal["water", "tissues", "cleaning", "cutlery", "bill"]
@@ -108,6 +123,12 @@ SPICE_RANGES: dict[str, tuple[int | None, int | None]] = {
     "very_spicy": (3, None),
 }
 WeatherCondition = Literal["rainy", "sunny", "cloudy", "cool"]
+# Services of the day (app.service_hours), or "now" for the one running at the server's clock.
+ServicePeriodFilter = Literal["morning", "afternoon", "evening", "night", "overnight", "now"]
+# Questions about time and service hours, answered from the turn's clock reading:
+# "time" (what time is it), "open" (are you open, can I still order), "dish" (when is a
+# dish served). A service's or the current menu is a ``menu`` listing with a period.
+HoursQuestion = Literal["time", "open", "dish"]
 # Kinds of dish a guest can ask for (``app.orchestration.recommend.COURSES``).
 Course = Literal["breakfast", "snack", "main", "biryani", "side", "drink", "dessert"]
 # Branches the supervisor starts, in parallel. ``recommend`` is not one: it runs after
@@ -137,7 +158,7 @@ TurnStatus = Literal[
 Operation = Literal[
     "availability", "menu", "knowledge", "weather", "recommendation", "constraints",
     "conversation", "clarification", "draft", "service_request", "interpretation", "order",
-    "order_status", "order_change",
+    "order_status", "order_change", "service_hours",
 ]  # fmt: skip
 OperationOutcome = Literal["completed", "failed", "rejected", "not_supported"]
 # How the plan was made: an explicit action, deterministic rules, or the model's
@@ -180,13 +201,17 @@ class CheckAvailability(StrictModel):
 
 
 class BrowseMenu(StrictModel):
-    """A menu filter: dishes, section, vegetarian mark and price limit."""
+    """A menu filter: dishes, section, vegetarian mark, price limit and service.
+
+    ``period`` lists one service's dishes ("morning", "afternoon", "evening", "night"),
+    or "now" for the service running at the server's clock."""
 
     type: Literal["browse_menu"]
     food_ids: Annotated[list[str], Field(default_factory=list, max_length=MAX_LOOKUP_DISHES)]
     category: Category | None = None
     food_type: FoodType | None = None
     max_price_paise: Annotated[StrictInt, Field(ge=1, le=MAX_PRICE_FILTER_PAISE)] | None = None
+    period: ServicePeriodFilter | None = None
 
     @field_validator("food_ids")
     @classmethod
@@ -377,10 +402,18 @@ class Constraints(TypedDict):
     allergy_mentioned: bool  # the guest said they have an allergy, named or not
     food_type: str | None  # "veg" when the guest asked for vegetarian dishes only
     spice: str | None  # a SpicePreference the guest stated about themselves
+    # UnverifiedDiet names the guest said they follow, sorted. Absent in checkpoints and
+    # rows from before it existed: read it with ``diets_of``.
+    diets: NotRequired[list[str]]
 
 
 def no_constraints() -> Constraints:
-    return Constraints(allergies=[], allergy_mentioned=False, food_type=None, spice=None)
+    return Constraints(allergies=[], allergy_mentioned=False, food_type=None, spice=None, diets=[])
+
+
+def diets_of(constraints: Constraints | None) -> list[str]:
+    """The unverified diets in ``constraints``; none for an older record without the field."""
+    return list((constraints or {}).get("diets") or [])
 
 
 class Limit(TypedDict):
@@ -432,6 +465,10 @@ class RecommendationMemory(TypedDict):
     id: str  # the turn that made it; a choice is selected by this ID and its own
     criteria: Criteria
     choices: list[Choice]
+    # The constraints the choices were filtered with. A choice is stale once the session's
+    # allergies, diets or vegetarian preference became stricter (``constraints_tightened``).
+    # Absent in memories from before it existed: read as no constraints.
+    basis: NotRequired[Constraints]
 
 
 class DraftOpData(TypedDict):
@@ -458,6 +495,7 @@ class MenuFilter(TypedDict):
     category: str | None
     food_type: str | None
     max_price_paise: int | None
+    period: NotRequired[str | None]  # ServicePeriodFilter
 
 
 class Plan(TypedDict):
@@ -484,6 +522,16 @@ class Plan(TypedDict):
     suggested: list[SuggestedAction]
     conversation: str | None  # a fixed conversational reply: greeting, thanks, goodbye...
     needs_model: bool  # the rules could not place the message: interpret it
+    # draft: the selected choice is stale (constraints became stricter): refuse it unless
+    # this request already applied it (a retry), with this text.
+    stale_selection: NotRequired[str | None]
+    # A question about the time or service hours (HoursQuestion), answered from the clock.
+    hours: NotRequired[str | None]
+    # A suggestion for a named meal ("for dinner": "night"): its menu is listed beside the
+    # suggestions, which are kept only when that meal's service is the one running.
+    meal_period: NotRequired[str | None]
+    # Set by ``respond`` for a future meal: the sentence that introduces its menu.
+    future_meal: NotRequired[str | None]
 
 
 class BranchResult(TypedDict):
@@ -526,6 +574,8 @@ class GraphState(TypedDict):
     draft: BranchResult | None
     service: BranchResult | None
     orders: BranchResult | None
+    # The server clock reading of an order-related turn (app.service_hours.ClockData).
+    clock: NotRequired[BranchResult | None]
     reply: Reply | None
 
 
@@ -543,6 +593,7 @@ def turn_input(
         "stored_constraints": stored,
         "plan": None,
         **dict.fromkeys(RESULT_CHANNELS),
+        "clock": None,
         "reply": None,
     }
     if request.cart is not None:

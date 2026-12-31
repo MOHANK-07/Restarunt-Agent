@@ -1,0 +1,2646 @@
+{
+ "format": "baratie-retrieval-eval-report",
+ "format_version": 1,
+ "generated_at": "2026-12-31T12:56:37Z",
+ "dataset": {
+  "name": "restaurant_eval",
+  "version": 2,
+  "status": "reviewed",
+  "content_fingerprint": "b16d01ec458573bd",
+  "positives": 22,
+  "negatives": 11
+ },
+ "corpus": {
+  "knowledge_version": "5aed7262526b39e1",
+  "chunks": 103
+ },
+ "index": {
+  "model": "gemini-embedding-2",
+  "dimensions": 768,
+  "built_at": "2026-12-30T13:43:26Z",
+  "vectors_sha256": "802fa1fde7b8b9d58d5170ffcfe9e7da81c7dc09133cd46905b26cd31b417e20"
+ },
+ "query_cache": {
+  "manifest_sha256": "1c5fcd1de2b0d82e818c83789aade163a63e229cce41582a6cdb31dd5102d0af",
+  "built_at": "2026-12-31T12:56:35Z",
+  "questions": 33
+ },
+ "settings": {
+  "k": 4,
+  "repeats": 5,
+  "warmup_passes": 1,
+  "rrf_k": 60,
+  "candidates_per_list": 20,
+  "reranker": "deterministic-features-v1",
+  "max_evidence": 4,
+  "methods": [
+   "semantic",
+   "hybrid_rrf",
+   "adaptive"
+  ]
+ },
+ "environment": {
+  "python": "3.12.16",
+  "numpy": "2.6.0",
+  "machine": "x86_64",
+  "system": "Linux"
+ },
+ "rules": {
+  "relevant": "Chunks that state the reference's facts. Only these count for precision, recall, reciprocal rank and hits.",
+  "acceptable": "Related chunks: never counted as hits, but counted as correct by lenient precision, and not counted as unrelated evidence for negatives.",
+  "precision_at_k": "Relevant chunks in the top K divided by K, also when fewer than K are returned (the adaptive pipeline may return fewer).",
+  "returned_precision": "Relevant chunks divided by chunks returned, over cases that returned at least one; the count is reported.",
+  "means": "Every aggregate is a mean over all cases of its block (22 positives, 11 negatives); a case with no results counts as 0.",
+  "adaptive_top_k": "The adaptive pipeline's evidence in its own order (allergy notice sections last), cut to the first K.",
+  "negatives": "Unrelated evidence: returned chunks outside the case's acceptable list. Clean: none. Baselines always return K chunks and have no decision step.",
+  "decision_accuracy": "Adaptive only: the retrieval decision is one of the case's accepted decisions.",
+  "latency": "Wall-clock time of one retrieval call in this process (perf_counter), after one untimed warm-up pass; the per-case value is the median of the timed repeats. Query vectors come from the cache, so no embedding request is included."
+ },
+ "aggregate": {
+  "semantic": {
+   "positives": {
+    "n": 22,
+    "precision_at_k": 0.2955,
+    "precision_at_k_lenient": 0.5,
+    "recall_at_k": 0.9091,
+    "mrr": 0.9242,
+    "hit_rate": 1.0,
+    "returned_precision": 0.2955,
+    "returned_precision_n": 22,
+    "empty_results": 0,
+    "latency": {
+     "n": 22,
+     "mean_ms": 0.089,
+     "median_ms": 0.088,
+     "p95_ms": 0.106,
+     "max_ms": 0.128
+    },
+    "decision_accuracy": null
+   },
+   "negatives": {
+    "n": 11,
+    "clean_rate": 0.0909,
+    "empty_rate": 0.0,
+    "mean_unrelated": 2.9091,
+    "latency": {
+     "n": 11,
+     "mean_ms": 0.08,
+     "median_ms": 0.078,
+     "p95_ms": 0.105,
+     "max_ms": 0.105
+    },
+    "decision_accuracy": null
+   }
+  },
+  "hybrid_rrf": {
+   "positives": {
+    "n": 22,
+    "precision_at_k": 0.3068,
+    "precision_at_k_lenient": 0.5682,
+    "recall_at_k": 0.9091,
+    "mrr": 0.8788,
+    "hit_rate": 0.9545,
+    "returned_precision": 0.3068,
+    "returned_precision_n": 22,
+    "empty_results": 0,
+    "latency": {
+     "n": 22,
+     "mean_ms": 0.086,
+     "median_ms": 0.086,
+     "p95_ms": 0.104,
+     "max_ms": 0.129
+    },
+    "decision_accuracy": null
+   },
+   "negatives": {
+    "n": 11,
+    "clean_rate": 0.0909,
+    "empty_rate": 0.0,
+    "mean_unrelated": 3.0909,
+    "latency": {
+     "n": 11,
+     "mean_ms": 0.076,
+     "median_ms": 0.074,
+     "p95_ms": 0.099,
+     "max_ms": 0.099
+    },
+    "decision_accuracy": null
+   }
+  },
+  "adaptive": {
+   "positives": {
+    "n": 22,
+    "precision_at_k": 0.2614,
+    "precision_at_k_lenient": 0.3977,
+    "recall_at_k": 0.7727,
+    "mrr": 0.7879,
+    "hit_rate": 0.8636,
+    "returned_precision": 0.7792,
+    "returned_precision_n": 20,
+    "empty_results": 2,
+    "latency": {
+     "n": 22,
+     "mean_ms": 0.562,
+     "median_ms": 0.476,
+     "p95_ms": 0.707,
+     "max_ms": 2.318
+    },
+    "decision_accuracy": 1.0
+   },
+   "negatives": {
+    "n": 11,
+    "clean_rate": 0.9091,
+    "empty_rate": 0.6364,
+    "mean_unrelated": 0.1818,
+    "latency": {
+     "n": 11,
+     "mean_ms": 0.982,
+     "median_ms": 0.428,
+     "p95_ms": 3.118,
+     "max_ms": 3.118
+    },
+    "decision_accuracy": 0.4545
+   },
+   "corrective_cycles": 5,
+   "uncached_corrective_embeddings": [
+    "unsup-01",
+    "unsup-03",
+    "avail-02",
+    "weather-04"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "pol-01",
+   "category": "restaurant_policy",
+   "role": "positive",
+   "question": "What time does the kitchen stop taking orders?",
+   "relevant": [
+    "restaurant_policies#opening-hours"
+   ],
+   "acceptable": [],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_policies#opening-hours",
+      "restaurant_policies#ordering",
+      "restaurant_faq#waiting-times",
+      "restaurant_faq#why-unavailable"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.093
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#ordering",
+      "restaurant_faq#waiting-times",
+      "restaurant_policies#opening-hours",
+      "restaurant_history#kitchen"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      3
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 0.3333333333333333,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.094
+    },
+    "adaptive": {
+     "chunks": [],
+     "returned": 0,
+     "relevant_ranks": [],
+     "precision_at_k": 0.0,
+     "precision_at_k_lenient": 0.0,
+     "recall_at_k": 0.0,
+     "reciprocal_rank": 0.0,
+     "hit": false,
+     "returned_precision": null,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "insufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 0,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.476
+    }
+   }
+  },
+  {
+   "id": "pol-02",
+   "category": "restaurant_policy",
+   "role": "positive",
+   "question": "Can we split the bill between the two of us?",
+   "relevant": [
+    "restaurant_policies#payment"
+   ],
+   "acceptable": [
+    "restaurant_services#bill-request"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_policies#payment",
+      "restaurant_services#bill-request",
+      "restaurant_services#service-requests",
+      "restaurant_policies#prices-and-charges"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.093
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#payment",
+      "restaurant_services#bill-request",
+      "restaurant_policies#prices-and-charges",
+      "restaurant_services#service-requests"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.084
+    },
+    "adaptive": {
+     "chunks": [
+      "restaurant_policies#payment"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.51
+    }
+   }
+  },
+  {
+   "id": "pol-03",
+   "category": "restaurant_policy",
+   "role": "positive",
+   "question": "We are a group of six. Can we all sit at one table?",
+   "relevant": [
+    "restaurant_policies#tables"
+   ],
+   "acceptable": [
+    "restaurant_policies#reservations"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_policies#tables",
+      "restaurant_services#accessibility",
+      "restaurant_services#children",
+      "restaurant_policies#reservations"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.093
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#tables",
+      "restaurant_services#accessibility",
+      "restaurant_policies#reservations",
+      "restaurant_services#tissues"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.09
+    },
+    "adaptive": {
+     "chunks": [
+      "restaurant_policies#tables"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.55
+    }
+   }
+  },
+  {
+   "id": "pol-04",
+   "category": "restaurant_policy",
+   "role": "positive",
+   "question": "Can I bring my own bottle of wine to dinner?",
+   "relevant": [
+    "restaurant_policies#alcohol-and-smoking"
+   ],
+   "acceptable": [
+    "restaurant_policies#outside-food"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_policies#alcohol-and-smoking",
+      "restaurant_policies#outside-food",
+      "restaurant_policies#dine-in-only",
+      "restaurant_policies#prices-and-charges"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.081
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#alcohol-and-smoking",
+      "restaurant_services#bill-request",
+      "restaurant_policies#payment",
+      "restaurant_policies#outside-food"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.071
+    },
+    "adaptive": {
+     "chunks": [
+      "restaurant_policies#alcohol-and-smoking"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.476
+    }
+   }
+  },
+  {
+   "id": "menu-01",
+   "category": "menu",
+   "role": "positive",
+   "question": "What do I get with the Chicken Meals?",
+   "relevant": [
+    "menu_information#chicken-meals"
+   ],
+   "acceptable": [
+    "ingredients#descriptions",
+    "menu_information#section-main-course"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#chicken-meals",
+      "menu_information#veg-meals",
+      "menu_information#fish-curry-meals",
+      "menu_information#section-main-course"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.08
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#chicken-meals",
+      "menu_information#section-main-course",
+      "menu_information#veg-meals",
+      "menu_information#fish-curry-meals"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.078
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#chicken-meals"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.448
+    }
+   }
+  },
+  {
+   "id": "menu-02",
+   "category": "menu",
+   "role": "positive",
+   "question": "Which dishes are your best sellers?",
+   "relevant": [
+    "menu_information#best-sellers"
+   ],
+   "acceptable": [],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#best-sellers",
+      "restaurant_faq#why-unavailable",
+      "menu_information#veg-dishes",
+      "menu_information#chicken-65"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.088
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#best-sellers",
+      "menu_information#parotta",
+      "menu_information#chicken-biryani",
+      "menu_information#chicken-65"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.086
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#best-sellers"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.393
+    }
+   }
+  },
+  {
+   "id": "menu-03",
+   "category": "menu",
+   "role": "positive",
+   "question": "List the drinks you serve.",
+   "relevant": [
+    "menu_information#section-beverages"
+   ],
+   "acceptable": [
+    "menu_information#filter-coffee",
+    "menu_information#tea",
+    "menu_information#fresh-lime-juice",
+    "menu_information#rose-milk",
+    "menu_information#badam-milk"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#section-beverages",
+      "restaurant_services#water",
+      "menu_information#filter-coffee",
+      "menu_information#veg-dishes"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.08
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_services#water",
+      "menu_information#filter-coffee",
+      "menu_information#tea",
+      "restaurant_faq#cuisine"
+     ],
+     "returned": 4,
+     "relevant_ranks": [],
+     "precision_at_k": 0.0,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 0.0,
+     "reciprocal_rank": 0.0,
+     "hit": false,
+     "returned_precision": 0.0,
+     "latency_ms": 0.081
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#filter-coffee",
+      "menu_information#tea",
+      "menu_information#fresh-lime-juice",
+      "menu_information#rose-milk"
+     ],
+     "returned": 4,
+     "relevant_ranks": [],
+     "precision_at_k": 0.0,
+     "precision_at_k_lenient": 1.0,
+     "recall_at_k": 0.0,
+     "reciprocal_rank": 0.0,
+     "hit": false,
+     "returned_precision": 0.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 4,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.371
+    }
+   }
+  },
+  {
+   "id": "menu-04",
+   "category": "menu",
+   "role": "positive",
+   "question": "How hot is the Pepper Chicken on your spice scale?",
+   "relevant": [
+    "menu_information#pepper-chicken"
+   ],
+   "acceptable": [
+    "restaurant_faq#spice-levels",
+    "menu_information#spice-levels"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#pepper-chicken",
+      "menu_information#spice-levels",
+      "menu_information#chilli-chicken",
+      "restaurant_faq#spice-levels"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.093
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#pepper-chicken",
+      "menu_information#spice-levels",
+      "menu_information#chicken-65",
+      "menu_information#prawn-pepper-fry"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.091
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#pepper-chicken"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.548
+    }
+   }
+  },
+  {
+   "id": "diet-01",
+   "category": "dietary",
+   "role": "positive",
+   "question": "I'm vegan. What can I eat here?",
+   "relevant": [
+    "dietary_information#vegan"
+   ],
+   "acceptable": [
+    "allergens_named_in_menu#milk",
+    "ingredients#descriptions",
+    "dietary_information#veg-marks"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "dietary_information#vegan",
+      "menu_information#ice-cream",
+      "dietary_information#gluten",
+      "menu_information#veg-dishes"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.084
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "dietary_information#vegan",
+      "restaurant_services#cutlery",
+      "menu_information#ice-cream",
+      "dietary_information#gluten"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.077
+    },
+    "adaptive": {
+     "chunks": [
+      "dietary_information#vegan"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.403
+    }
+   }
+  },
+  {
+   "id": "diet-02",
+   "category": "dietary",
+   "role": "positive",
+   "question": "Does the Egg Biryani count as vegetarian?",
+   "relevant": [
+    "dietary_information#egg",
+    "menu_information#egg-biryani"
+   ],
+   "acceptable": [
+    "dietary_information#veg-marks",
+    "allergens_named_in_menu#egg",
+    "menu_information#non-veg-dishes"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#egg-biryani",
+      "menu_information#section-biryani",
+      "dietary_information#egg",
+      "menu_information#veg-biryani"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1,
+      3
+     ],
+     "precision_at_k": 0.5,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.5,
+     "latency_ms": 0.084
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#egg-biryani",
+      "menu_information#section-biryani",
+      "dietary_information#egg",
+      "allergens_named_in_menu#egg"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1,
+      3
+     ],
+     "precision_at_k": 0.5,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.5,
+     "latency_ms": 0.085
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#egg-biryani"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.458
+    }
+   }
+  },
+  {
+   "id": "diet-03",
+   "category": "dietary",
+   "role": "positive",
+   "question": "My son has coeliac disease. Which dishes are safe for him?",
+   "relevant": [
+    "dietary_information#gluten",
+    "allergens#not-verified"
+   ],
+   "acceptable": [
+    "allergens#cross-contact",
+    "allergens#what-to-do",
+    "allergens_named_in_menu#wheat"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "dietary_information#gluten",
+      "allergens_named_in_menu#wheat",
+      "dietary_information#egg",
+      "allergens_named_in_menu#egg"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.084
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "allergens#not-verified",
+      "dietary_information#veg-marks",
+      "allergens_named_in_menu#wheat",
+      "dietary_information#gluten"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1,
+      4
+     ],
+     "precision_at_k": 0.5,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.5,
+     "latency_ms": 0.086
+    },
+    "adaptive": {
+     "chunks": [
+      "allergens#not-verified",
+      "allergens#what-to-do"
+     ],
+     "returned": 2,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.5,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 2,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.514
+    }
+   }
+  },
+  {
+   "id": "ingr-01",
+   "category": "ingredient",
+   "role": "positive",
+   "question": "Is the biryani cooked fresh for each order?",
+   "relevant": [
+    "ingredients#biryani"
+   ],
+   "acceptable": [
+    "restaurant_faq#waiting-times",
+    "restaurant_history#kitchen",
+    "restaurant_faq#why-unavailable",
+    "menu_information#section-biryani"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "ingredients#biryani",
+      "menu_information#chicken-biryani",
+      "menu_information#mutton-biryani",
+      "restaurant_faq#waiting-times"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.104
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "ingredients#biryani",
+      "restaurant_faq#waiting-times",
+      "menu_information#mutton-biryani",
+      "restaurant_history#kitchen"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.09
+    },
+    "adaptive": {
+     "chunks": [
+      "ingredients#biryani"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.466
+    }
+   }
+  },
+  {
+   "id": "ingr-02",
+   "category": "ingredient",
+   "role": "positive",
+   "question": "I follow a Jain diet. Can the Masala Dosa be made without onion and garlic?",
+   "relevant": [
+    "dietary_information#jain"
+   ],
+   "acceptable": [
+    "ingredients#substitutions",
+    "menu_information#masala-dosa",
+    "restaurant_policies#kitchen-notes"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "dietary_information#jain",
+      "menu_information#plain-dosa",
+      "menu_information#masala-dosa",
+      "menu_information#section-breakfast"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.128
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "dietary_information#jain",
+      "menu_information#section-breakfast",
+      "menu_information#masala-dosa",
+      "menu_information#veg-dishes"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.129
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#masala-dosa",
+      "menu_information#onion-uttapam",
+      "dietary_information#jain",
+      "dietary_information#vegan"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      3
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 0.3333333333333333,
+     "hit": true,
+     "returned_precision": 0.25,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 4,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.707
+    }
+   }
+  },
+  {
+   "id": "ingr-03",
+   "category": "ingredient",
+   "role": "positive",
+   "question": "Is the Gobi Manchurian made with soy sauce?",
+   "relevant": [
+    "menu_information#gobi-manchurian"
+   ],
+   "acceptable": [
+    "allergens_named_in_menu#soy",
+    "ingredients#descriptions",
+    "allergens#not-verified",
+    "allergens#cross-contact",
+    "allergens#what-to-do"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#gobi-manchurian",
+      "allergens_named_in_menu#soy",
+      "menu_information#gobi-65",
+      "menu_information#section-side-dishes"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.1
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#gobi-manchurian",
+      "allergens_named_in_menu#soy",
+      "menu_information#section-side-dishes",
+      "menu_information#gobi-65"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.093
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#gobi-manchurian",
+      "allergens#not-verified",
+      "allergens#what-to-do"
+     ],
+     "returned": 3,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.3333333333333333,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 3,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.499
+    }
+   }
+  },
+  {
+   "id": "ingr-04",
+   "category": "ingredient",
+   "role": "positive",
+   "question": "Can I ask for my Chicken 65 to be less spicy?",
+   "relevant": [
+    "restaurant_faq#spice-levels",
+    "restaurant_policies#kitchen-notes"
+   ],
+   "acceptable": [
+    "ingredients#substitutions",
+    "menu_information#chicken-65"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#spice-levels",
+      "menu_information#chicken-65",
+      "restaurant_faq#spice-levels",
+      "ingredients#substitutions"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      3
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 0.3333333333333333,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.103
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#chicken-65",
+      "restaurant_faq#spice-levels",
+      "menu_information#spice-levels",
+      "ingredients#substitutions"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      2
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 0.5,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.1
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#chicken-65",
+      "restaurant_faq#spice-levels"
+     ],
+     "returned": 2,
+     "relevant_ranks": [
+      2
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 0.5,
+     "hit": true,
+     "returned_precision": 0.5,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 2,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.581
+    }
+   }
+  },
+  {
+   "id": "amb-01",
+   "category": "ambiguous",
+   "role": "positive",
+   "question": "Tell me about the dosa.",
+   "relevant": [
+    "menu_information#plain-dosa",
+    "menu_information#masala-dosa",
+    "menu_information#ghee-roast"
+   ],
+   "acceptable": [
+    "menu_information#section-breakfast",
+    "menu_information#best-sellers"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#plain-dosa",
+      "menu_information#masala-dosa",
+      "menu_information#ghee-roast",
+      "menu_information#medu-vada"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1,
+      2,
+      3
+     ],
+     "precision_at_k": 0.75,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.75,
+     "latency_ms": 0.067
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#masala-dosa",
+      "menu_information#plain-dosa",
+      "menu_information#ghee-roast",
+      "menu_information#veg-dishes"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1,
+      2,
+      3
+     ],
+     "precision_at_k": 0.75,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.75,
+     "latency_ms": 0.066
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#masala-dosa",
+      "menu_information#plain-dosa",
+      "menu_information#ghee-roast"
+     ],
+     "returned": 3,
+     "relevant_ranks": [
+      1,
+      2,
+      3
+     ],
+     "precision_at_k": 0.75,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 3,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.344
+    }
+   }
+  },
+  {
+   "id": "amb-03",
+   "category": "ambiguous",
+   "role": "positive",
+   "question": "Do you have fish?",
+   "relevant": [
+    "menu_information#fish-fry",
+    "menu_information#fish-curry-meals"
+   ],
+   "acceptable": [
+    "allergens_named_in_menu#fish",
+    "menu_information#section-starters",
+    "menu_information#section-main-course",
+    "menu_information#non-veg-dishes",
+    "allergens#not-verified",
+    "allergens#cross-contact",
+    "allergens#what-to-do"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "allergens_named_in_menu#fish",
+      "menu_information#fish-curry-meals",
+      "restaurant_faq#vegetarian-restaurant",
+      "restaurant_faq#privacy"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      2
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 0.5,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.065
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "allergens_named_in_menu#fish",
+      "menu_information#fish-curry-meals",
+      "menu_information#fish-fry",
+      "menu_information#non-veg-dishes"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      2,
+      3
+     ],
+     "precision_at_k": 0.5,
+     "precision_at_k_lenient": 1.0,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 0.5,
+     "hit": true,
+     "returned_precision": 0.5,
+     "latency_ms": 0.064
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#fish-curry-meals",
+      "menu_information#fish-fry"
+     ],
+     "returned": 2,
+     "relevant_ranks": [
+      1,
+      2
+     ],
+     "precision_at_k": 0.5,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 2,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.309
+    }
+   }
+  },
+  {
+   "id": "amb-04",
+   "category": "ambiguous",
+   "role": "positive",
+   "question": "Can I change my order after I've confirmed it?",
+   "relevant": [
+    "restaurant_policies#changing-an-order"
+   ],
+   "acceptable": [
+    "restaurant_policies#ordering"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_policies#changing-an-order",
+      "ingredients#substitutions",
+      "restaurant_policies#unavailable-dishes",
+      "restaurant_policies#ordering"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.089
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#changing-an-order",
+      "ingredients#substitutions",
+      "restaurant_policies#ordering",
+      "allergens#what-to-do"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.084
+    },
+    "adaptive": {
+     "chunks": [
+      "restaurant_policies#changing-an-order"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.465
+    }
+   }
+  },
+  {
+   "id": "unsup-01",
+   "category": "unsupported",
+   "role": "positive",
+   "question": "Can you deliver to my flat in Anna Nagar?",
+   "relevant": [
+    "restaurant_policies#dine-in-only"
+   ],
+   "acceptable": [
+    "restaurant_history#location"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_policies#dine-in-only",
+      "restaurant_policies#payment",
+      "menu_information#chicken-meals",
+      "restaurant_policies#prices-and-charges"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.065
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#dine-in-only",
+      "restaurant_policies#payment",
+      "menu_information#chicken-meals",
+      "restaurant_policies#prices-and-charges"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.062
+    },
+    "adaptive": {
+     "chunks": [],
+     "returned": 0,
+     "relevant_ranks": [],
+     "precision_at_k": 0.0,
+     "precision_at_k_lenient": 0.0,
+     "recall_at_k": 0.0,
+     "reciprocal_rank": 0.0,
+     "hit": false,
+     "returned_precision": null,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "insufficient",
+     "method": "keyword",
+     "semantic": "not_cached",
+     "cycles": 2,
+     "corrected": true,
+     "evidence_total": 0,
+     "uncached_embeddings": 1,
+     "latency_ms": 2.318
+    }
+   }
+  },
+  {
+   "id": "unsup-02",
+   "category": "unsupported",
+   "role": "negative",
+   "question": "Do you have live music on weekends?",
+   "relevant": [],
+   "acceptable": [
+    "restaurant_policies#opening-hours",
+    "restaurant_services#aaru"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_services#wifi",
+      "restaurant_policies#opening-hours",
+      "restaurant_services#children",
+      "restaurant_policies#reservations"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.078
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#unavailable-dishes",
+      "restaurant_services#wifi",
+      "restaurant_policies#opening-hours",
+      "restaurant_services#children"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.071
+    },
+    "adaptive": {
+     "chunks": [],
+     "returned": 0,
+     "unrelated": 0,
+     "clean": true,
+     "empty": true,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "insufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 0,
+     "uncached_embeddings": 0,
+     "latency_ms": 2.097
+    }
+   }
+  },
+  {
+   "id": "unsup-03",
+   "category": "unsupported",
+   "role": "negative",
+   "question": "Who won the cricket match yesterday?",
+   "relevant": [],
+   "acceptable": [],
+   "accepted_decisions": [
+    "retrieve",
+    "not_needed"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#best-sellers",
+      "menu_information#section-desserts",
+      "restaurant_services#wifi",
+      "menu_information#section-biryani"
+     ],
+     "returned": 4,
+     "unrelated": 4,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.067
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#best-sellers",
+      "menu_information#section-desserts",
+      "restaurant_services#wifi",
+      "menu_information#section-biryani"
+     ],
+     "returned": 4,
+     "unrelated": 4,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.061
+    },
+    "adaptive": {
+     "chunks": [],
+     "returned": 0,
+     "unrelated": 0,
+     "clean": true,
+     "empty": true,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "insufficient",
+     "method": "keyword",
+     "semantic": "not_cached",
+     "cycles": 2,
+     "corrected": true,
+     "evidence_total": 0,
+     "uncached_embeddings": 1,
+     "latency_ms": 3.118
+    }
+   }
+  },
+  {
+   "id": "unsup-05",
+   "category": "unsupported",
+   "role": "positive",
+   "question": "Can Aaru take my card payment?",
+   "relevant": [
+    "restaurant_services#aaru",
+    "restaurant_policies#payment"
+   ],
+   "acceptable": [
+    "restaurant_services#bill-request"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_policies#payment",
+      "restaurant_faq#privacy",
+      "restaurant_services#aaru",
+      "restaurant_services#service-requests"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1,
+      3
+     ],
+     "precision_at_k": 0.5,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.5,
+     "latency_ms": 0.094
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#payment",
+      "restaurant_services#aaru",
+      "restaurant_faq#privacy",
+      "restaurant_services#bill-request"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1,
+      2
+     ],
+     "precision_at_k": 0.5,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.5,
+     "latency_ms": 0.088
+    },
+    "adaptive": {
+     "chunks": [
+      "restaurant_services#aaru"
+     ],
+     "returned": 1,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.25,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 1.0,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.445
+    }
+   }
+  },
+  {
+   "id": "avail-01",
+   "category": "availability",
+   "role": "negative",
+   "question": "Are there any Medu Vadas left?",
+   "relevant": [],
+   "acceptable": [
+    "restaurant_faq#why-unavailable",
+    "restaurant_policies#unavailable-dishes",
+    "menu_information#medu-vada"
+   ],
+   "accepted_decisions": [
+    "tools_only"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#medu-vada",
+      "restaurant_faq#why-unavailable",
+      "restaurant_faq#breakfast-all-day",
+      "menu_information#section-breakfast"
+     ],
+     "returned": 4,
+     "unrelated": 2,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.079
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#medu-vada",
+      "menu_information#section-breakfast",
+      "menu_information#best-sellers",
+      "menu_information#veg-dishes"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.074
+    },
+    "adaptive": {
+     "chunks": [],
+     "returned": 0,
+     "unrelated": 0,
+     "clean": true,
+     "empty": true,
+     "decision_accepted": true,
+     "decision": "tools_only",
+     "grade": "not_needed",
+     "method": "none",
+     "semantic": "not_needed",
+     "cycles": 0,
+     "corrected": false,
+     "evidence_total": 0,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.189
+    }
+   }
+  },
+  {
+   "id": "avail-02",
+   "category": "availability",
+   "role": "negative",
+   "question": "How long would six idlis take?",
+   "relevant": [],
+   "acceptable": [
+    "restaurant_faq#waiting-times"
+   ],
+   "accepted_decisions": [
+    "tools_only"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#idli",
+      "restaurant_faq#breakfast-all-day",
+      "restaurant_faq#waiting-times",
+      "menu_information#spice-levels"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.075
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_faq#waiting-times",
+      "ingredients#biryani",
+      "restaurant_policies#opening-hours",
+      "menu_information#idli"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.077
+    },
+    "adaptive": {
+     "chunks": [],
+     "returned": 0,
+     "unrelated": 0,
+     "clean": true,
+     "empty": true,
+     "decision_accepted": false,
+     "decision": "retrieve",
+     "grade": "insufficient",
+     "method": "keyword",
+     "semantic": "not_cached",
+     "cycles": 2,
+     "corrected": true,
+     "evidence_total": 0,
+     "uncached_embeddings": 1,
+     "latency_ms": 1.505
+    }
+   }
+  },
+  {
+   "id": "avail-03",
+   "category": "availability",
+   "role": "negative",
+   "question": "Is Prawn Pepper Fry available tonight?",
+   "relevant": [],
+   "acceptable": [
+    "restaurant_policies#unavailable-dishes",
+    "restaurant_faq#why-unavailable",
+    "menu_information#prawn-pepper-fry"
+   ],
+   "accepted_decisions": [
+    "tools_only"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#prawn-pepper-fry",
+      "allergens_named_in_menu#shellfish",
+      "menu_information#pepper-chicken",
+      "menu_information#section-starters"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.095
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#prawn-pepper-fry",
+      "menu_information#section-starters",
+      "allergens_named_in_menu#shellfish",
+      "menu_information#non-veg-dishes"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.091
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#prawn-pepper-fry"
+     ],
+     "returned": 1,
+     "unrelated": 0,
+     "clean": true,
+     "empty": false,
+     "decision_accepted": false,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.428
+    }
+   }
+  },
+  {
+   "id": "avail-04",
+   "category": "availability",
+   "role": "negative",
+   "question": "We need 3 Chicken Biryanis. Do you have enough?",
+   "relevant": [],
+   "acceptable": [
+    "restaurant_faq#why-unavailable"
+   ],
+   "accepted_decisions": [
+    "tools_only"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#chicken-biryani",
+      "menu_information#section-biryani",
+      "menu_information#egg-biryani",
+      "menu_information#mutton-biryani"
+     ],
+     "returned": 4,
+     "unrelated": 4,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.105
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "ingredients#biryani",
+      "menu_information#chicken-biryani",
+      "menu_information#chicken-meals",
+      "menu_information#chicken-65"
+     ],
+     "returned": 4,
+     "unrelated": 4,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.099
+    },
+    "adaptive": {
+     "chunks": [],
+     "returned": 0,
+     "unrelated": 0,
+     "clean": true,
+     "empty": true,
+     "decision_accepted": false,
+     "decision": "retrieve",
+     "grade": "insufficient",
+     "method": "hybrid",
+     "semantic": "used",
+     "cycles": 2,
+     "corrected": true,
+     "evidence_total": 0,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.679
+    }
+   }
+  },
+  {
+   "id": "route-03",
+   "category": "tool_routing",
+   "role": "negative",
+   "question": "Has my food started cooking yet?",
+   "relevant": [],
+   "acceptable": [
+    "restaurant_policies#ordering"
+   ],
+   "accepted_decisions": [
+    "tools_only"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_policies#serving-choices",
+      "restaurant_faq#waiting-times",
+      "restaurant_policies#ordering",
+      "restaurant_faq#why-unavailable"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.086
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#ordering",
+      "restaurant_faq#spice-levels",
+      "restaurant_faq#waiting-times",
+      "ingredients#biryani"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.082
+    },
+    "adaptive": {
+     "chunks": [
+      "restaurant_policies#ordering"
+     ],
+     "returned": 1,
+     "unrelated": 0,
+     "clean": true,
+     "empty": false,
+     "decision_accepted": false,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.397
+    }
+   }
+  },
+  {
+   "id": "route-04",
+   "category": "tool_routing",
+   "role": "positive",
+   "question": "Is the Chicken 65 available? Also, is there free Wi-Fi?",
+   "relevant": [
+    "restaurant_services#wifi"
+   ],
+   "acceptable": [
+    "menu_information#chicken-65"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#chicken-65",
+      "restaurant_services#wifi",
+      "menu_information#spice-levels",
+      "menu_information#section-side-dishes"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      2
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 0.5,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.106
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_services#wifi",
+      "menu_information#chicken-65",
+      "menu_information#section-side-dishes",
+      "menu_information#spice-levels"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.104
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#chicken-65",
+      "restaurant_services#wifi"
+     ],
+     "returned": 2,
+     "relevant_ranks": [
+      2
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.5,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 0.5,
+     "hit": true,
+     "returned_precision": 0.5,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 2,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.544
+    }
+   }
+  },
+  {
+   "id": "route-05",
+   "category": "tool_routing",
+   "role": "negative",
+   "question": "Hi there!",
+   "relevant": [],
+   "acceptable": [],
+   "accepted_decisions": [
+    "not_needed"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_services#children",
+      "restaurant_services#wifi",
+      "restaurant_history#about",
+      "restaurant_services#service-requests"
+     ],
+     "returned": 4,
+     "unrelated": 4,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.059
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_services#children",
+      "restaurant_services#wifi",
+      "restaurant_history#about",
+      "restaurant_services#service-requests"
+     ],
+     "returned": 4,
+     "unrelated": 4,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.055
+    },
+    "adaptive": {
+     "chunks": [],
+     "returned": 0,
+     "unrelated": 0,
+     "clean": true,
+     "empty": true,
+     "decision_accepted": false,
+     "decision": "retrieve",
+     "grade": "insufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 0,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.247
+    }
+   }
+  },
+  {
+   "id": "budget-02",
+   "category": "budget",
+   "role": "negative",
+   "question": "Which dessert is the cheapest?",
+   "relevant": [],
+   "acceptable": [
+    "menu_information#section-desserts",
+    "menu_information#gulab-jamun",
+    "menu_information#payasam",
+    "menu_information#ice-cream"
+   ],
+   "accepted_decisions": [
+    "tools_only",
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#section-desserts",
+      "menu_information#ice-cream",
+      "menu_information#gulab-jamun",
+      "menu_information#payasam"
+     ],
+     "returned": 4,
+     "unrelated": 0,
+     "clean": true,
+     "empty": false,
+     "latency_ms": 0.072
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#section-desserts",
+      "menu_information#ice-cream",
+      "menu_information#payasam",
+      "menu_information#gulab-jamun"
+     ],
+     "returned": 4,
+     "unrelated": 0,
+     "clean": true,
+     "empty": false,
+     "latency_ms": 0.068
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#section-desserts"
+     ],
+     "returned": 1,
+     "unrelated": 0,
+     "clean": true,
+     "empty": false,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 1,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.352
+    }
+   }
+  },
+  {
+   "id": "budget-03",
+   "category": "budget",
+   "role": "negative",
+   "question": "What does the Mutton Biryani cost?",
+   "relevant": [],
+   "acceptable": [
+    "menu_information#mutton-biryani",
+    "restaurant_policies#prices-and-charges"
+   ],
+   "accepted_decisions": [
+    "tools_only"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "menu_information#mutton-biryani",
+      "menu_information#section-biryani",
+      "menu_information#chicken-biryani",
+      "menu_information#egg-biryani"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.085
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "menu_information#mutton-biryani",
+      "menu_information#section-biryani",
+      "menu_information#non-veg-dishes",
+      "menu_information#chicken-biryani"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.084
+    },
+    "adaptive": {
+     "chunks": [],
+     "returned": 0,
+     "unrelated": 0,
+     "clean": true,
+     "empty": true,
+     "decision_accepted": true,
+     "decision": "tools_only",
+     "grade": "not_needed",
+     "method": "none",
+     "semantic": "not_needed",
+     "cycles": 0,
+     "corrected": false,
+     "evidence_total": 0,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.189
+    }
+   }
+  },
+  {
+   "id": "multi-03",
+   "category": "multi_constraint_recommendation",
+   "role": "positive",
+   "question": "I'm allergic to cashews. Which desserts can I have?",
+   "relevant": [
+    "allergens_named_in_menu#tree-nuts",
+    "allergens#not-verified"
+   ],
+   "acceptable": [
+    "allergens#cross-contact",
+    "allergens#what-to-do",
+    "menu_information#section-desserts",
+    "menu_information#payasam",
+    "menu_information#gulab-jamun",
+    "menu_information#ice-cream"
+   ],
+   "accepted_decisions": [
+    "retrieve"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "allergens_named_in_menu#tree-nuts",
+      "menu_information#section-desserts",
+      "menu_information#payasam",
+      "allergens_named_in_menu#milk"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 0.75,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.086
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "allergens_named_in_menu#tree-nuts",
+      "menu_information#payasam",
+      "menu_information#section-desserts",
+      "menu_information#ice-cream"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1
+     ],
+     "precision_at_k": 0.25,
+     "precision_at_k_lenient": 1.0,
+     "recall_at_k": 0.5,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.25,
+     "latency_ms": 0.088
+    },
+    "adaptive": {
+     "chunks": [
+      "allergens_named_in_menu#tree-nuts",
+      "menu_information#payasam",
+      "allergens#not-verified",
+      "allergens#what-to-do"
+     ],
+     "returned": 4,
+     "relevant_ranks": [
+      1,
+      3
+     ],
+     "precision_at_k": 0.5,
+     "precision_at_k_lenient": 1.0,
+     "recall_at_k": 1.0,
+     "reciprocal_rank": 1.0,
+     "hit": true,
+     "returned_precision": 0.5,
+     "decision_accepted": true,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "hybrid",
+     "semantic": "cache",
+     "cycles": 1,
+     "corrected": false,
+     "evidence_total": 4,
+     "uncached_embeddings": 0,
+     "latency_ms": 0.53
+    }
+   }
+  },
+  {
+   "id": "weather-04",
+   "category": "weather",
+   "role": "negative",
+   "question": "Is it raining at the restaurant right now?",
+   "relevant": [],
+   "acceptable": [
+    "restaurant_history#location"
+   ],
+   "accepted_decisions": [
+    "tools_only"
+   ],
+   "methods": {
+    "semantic": {
+     "chunks": [
+      "restaurant_history#location",
+      "restaurant_policies#outside-food",
+      "restaurant_services#wifi",
+      "restaurant_policies#pets"
+     ],
+     "returned": 4,
+     "unrelated": 3,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.074
+    },
+    "hybrid_rrf": {
+     "chunks": [
+      "restaurant_policies#outside-food",
+      "restaurant_policies#pets",
+      "restaurant_policies#alcohol-and-smoking",
+      "restaurant_policies#dine-in-only"
+     ],
+     "returned": 4,
+     "unrelated": 4,
+     "clean": false,
+     "empty": false,
+     "latency_ms": 0.074
+    },
+    "adaptive": {
+     "chunks": [
+      "menu_information#idli",
+      "restaurant_policies#alcohol-and-smoking"
+     ],
+     "returned": 2,
+     "unrelated": 2,
+     "clean": false,
+     "empty": false,
+     "decision_accepted": false,
+     "decision": "retrieve",
+     "grade": "sufficient",
+     "method": "keyword",
+     "semantic": "not_cached",
+     "cycles": 2,
+     "corrected": true,
+     "evidence_total": 2,
+     "uncached_embeddings": 1,
+     "latency_ms": 1.598
+    }
+   }
+  }
+ ]
+}

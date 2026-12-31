@@ -10,8 +10,13 @@
                          +------------------------------------------------------+
 
 - ``supervisor`` classifies the turn (``app.orchestration.supervisor``) and records
-  stated constraints. A conditional edge sends the turn to every branch its plan
-  names, or straight to ``respond``.
+  stated constraints. For an order-related turn (availability, menu, suggestions,
+  draft changes, orders, placing an order, a time or hours question, or a message
+  only the model can place) it then calls the ``clock`` tool: the server's clock in
+  restaurant time, read afresh for every such turn and never taken from the client.
+  The branches use that one reading, so the reply, the kitchen checks and a draft
+  change agree on the service. A conditional edge sends the turn to every branch its
+  plan names, or straight to ``respond``.
 - Branches the plan names run in the same superstep, so LangGraph runs them
   concurrently: kitchen lookups run their SQLite work in worker threads while the
   knowledge and weather branches wait on the network on the event loop.
@@ -51,6 +56,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Literal, TypedDict, cast
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -61,6 +67,7 @@ from pydantic import ValidationError
 
 from app.llm.budget import WorkflowBudget
 from app.llm.errors import BudgetExceeded
+from app.observability.history import NULL_RECORDER, Recorder, notify
 from app.orchestration.interpret import Interpreter, Route
 from app.orchestration.recommend import RecommendationData, WeatherUse, recommend
 from app.orchestration.replies import compose
@@ -72,13 +79,21 @@ from app.orchestration.state import (
     RESULT_CHANNELS,
     BranchResult,
     ChatMessage,
+    Constraints,
     Criteria,
     GraphState,
+    Intent,
     Plan,
     RecommendationMemory,
     no_constraints,
 )
-from app.orchestration.supervisor import Memory, plan_from_route, session_constraints, supervise
+from app.orchestration.supervisor import (
+    Memory,
+    guard_unverified_diets,
+    plan_from_route,
+    session_constraints,
+    supervise,
+)
 from app.orchestration.tools import (
     AvailabilityQuery,
     DishLine,
@@ -87,6 +102,7 @@ from app.orchestration.tools import (
     DraftQuery,
     KitchenSnapshot,
     KnowledgeQuery,
+    MenuData,
     MenuQuery,
     OrdersData,
     OrdersQuery,
@@ -98,6 +114,7 @@ from app.orchestration.weather import WeatherInfo
 from app.rag.analysis import QueryAnalyzer
 from app.rag.text import clean_text, scrub_private
 from app.redaction import describe_exception
+from app.service_hours import ClockData, clock_summary
 from app.sessions import SessionError
 
 logger = logging.getLogger(__name__)
@@ -120,13 +137,30 @@ class Step(TypedDict):
 
 @dataclass
 class Trace:
-    """What actually ran in one turn, recorded by the nodes as it happens."""
+    """What actually ran in one turn, recorded by the nodes as it happens.
+
+    ``steps`` is the turn's own record (``TurnResult.steps``, the response's
+    ``execution``). Each step is also told to ``recorder``, the turn's run in the
+    workflow history, when it starts (``begin``) and when it ends (``add``), with the
+    same measured duration. The recorder gets only code-written details and codes.
+    Whatever it does, it never changes the turn: its failures are swallowed.
+    """
 
     timer: Callable[[], float] = time.perf_counter
     steps: list[Step] = field(default_factory=list)
+    recorder: Recorder = NULL_RECORDER
+    # Steps begun and not ended yet, by (name, kind): their start times.
+    _open: dict[tuple[str, str], float] = field(default_factory=dict, repr=False)
 
     def start(self) -> float:
         return self.timer()
+
+    def begin(self, name: str, kind: StepKind) -> float:
+        """Start a step: the history shows it running from now. Returns its start time."""
+        started = self.timer()
+        self._open[(name, kind)] = started
+        self._tell(self.recorder.step_started, name, kind)
+        return started
 
     def add(
         self,
@@ -135,11 +169,43 @@ class Trace:
         status: StepStatus,
         started: float,
         detail: str = "",
+        *,
+        error: str | None = None,
     ) -> None:
+        """End a step. ``error`` is the failure's code when ``detail`` is not one."""
         duration = max(0, round((self.timer() - started) * 1000))
         self.steps.append(
             Step(name=name, kind=kind, status=status, duration_ms=duration, detail=detail)
         )
+        self._open.pop((name, kind), None)
+        self._tell(self.recorder.step_completed, name, kind, status, duration, detail, error=error)
+
+    def skip(self, name: str, kind: StepKind, started: float, detail: str) -> None:
+        """End a begun step that did no work. Only the history sees it: it is not a step
+        of the turn (no provider call was sent, say)."""
+        duration = max(0, round((self.timer() - started) * 1000))
+        self._open.pop((name, kind), None)
+        self._tell(self.recorder.step_completed, name, kind, "skipped", duration, detail)
+
+    def abandon(self, error: str) -> None:
+        """The run stopped (timeout, cancellation, an error): every step still running
+        ends as failed with ``error``, at the time it was stopped. History only."""
+        now = self.timer()
+        # The latest first: a model or tool step ends before the node that runs it.
+        for (name, kind), started in reversed(list(self._open.items())):
+            duration = max(0, round((now - started) * 1000))
+            self._tell(
+                self.recorder.step_completed,
+                name,
+                kind,
+                "failed",
+                duration,
+                "stopped",
+                error=error,
+            )
+        self._open.clear()
+
+    _tell = staticmethod(notify)
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,7 +237,7 @@ def _customer_message(state: GraphState, intent: str) -> ChatMessage:
 
 
 def _take_step(context: TurnContext, name: str) -> float:
-    started = context.trace.start()
+    started = context.trace.begin(name, "node")
     try:
         context.budget.take_step()
     except BudgetExceeded as exc:
@@ -187,7 +253,7 @@ async def _branch[Q](
     call: Callable[[Q], Awaitable[Mapping[str, object]]],
     describe: Callable[[Mapping[str, object]], str] | None = None,
 ) -> BranchResult:
-    started = context.trace.start()
+    started = context.trace.begin(name, "node")
     try:
         context.budget.take_step()
         query = make_query()
@@ -201,7 +267,7 @@ async def _branch[Q](
         context.trace.add(name, "node", "failed", started, "invalid tool input")
         return BranchResult(status="failed", error="invalid_input", data=None)
 
-    tool_started = context.trace.start()
+    tool_started = context.trace.begin(name, "tool")
     error: str
     try:
         async with asyncio.timeout(context.budget.remaining_seconds() - RESPOND_RESERVE_SECONDS):
@@ -223,6 +289,52 @@ async def _branch[Q](
     context.trace.add(name, "tool", "failed", tool_started, error)
     context.trace.add(name, "node", "failed", started, error)
     return BranchResult(status="failed", error=error, data=None)
+
+
+# Branches whose answers depend on the service running now: they get the turn's clock.
+CLOCK_BRANCHES = frozenset({"availability", "menu", "kitchen", "draft", "orders"})
+
+
+def needs_clock(plan: Plan) -> bool:
+    """Whether the turn is order-related, so the clock is read for it."""
+    return bool(
+        CLOCK_BRANCHES & set(plan["branches"])
+        or plan["recommendation"] is not None
+        or plan.get("hours")
+        or set(plan["deferred"]) & {"order", "order_change"}
+        or plan["needs_model"]
+    )
+
+
+def _clock_at(state: GraphState) -> datetime | None:
+    """The instant of this turn's clock reading (server data in the state), or None."""
+    clock = state.get("clock")
+    if clock and clock["status"] == "completed" and clock["data"]:
+        return datetime.fromisoformat(str(clock["data"]["instant"]))
+    return None
+
+
+def _clock_data(state: GraphState) -> ClockData | None:
+    clock = state.get("clock")
+    if clock and clock["status"] == "completed" and clock["data"]:
+        return cast(ClockData, clock["data"])
+    return None
+
+
+async def _read_clock(tools: "Tools", context: "TurnContext") -> BranchResult:
+    """The ``clock`` tool: a local read of the server's clock, recorded as a tool step.
+    It spends no tool call of the budget (no I/O), so it never crowds out a branch."""
+    started = context.trace.begin("clock", "tool")
+    try:
+        data = await tools.clock(context.budget)
+    except SessionError:
+        raise
+    except Exception as exc:
+        logger.warning("Clock tool failed: %s", describe_exception(exc))
+        context.trace.add("clock", "tool", "failed", started, "tool_error", error="tool_error")
+        return BranchResult(status="failed", error="tool_error", data=None)
+    context.trace.add("clock", "tool", "completed", started, clock_summary(data))
+    return BranchResult(status="completed", error=None, data=dict(data))
 
 
 def _plan(state: GraphState) -> Plan:
@@ -269,12 +381,18 @@ def build_graph(
             recommendation=state.get("recommendation_memory"),
         )
         plan, constraints = supervise(state["turn"], memory, analyzer)
+        # Diets the guest stated (this turn or earlier) rule out suggestions on every path.
+        plan = guard_unverified_diets(plan, constraints)
         targets = ", ".join(plan["branches"]) or "respond"
         if plan["recommendation"] is not None:
             targets += " -> recommend"
         detail = f"{plan['source']}: {plan['intent']} -> {targets}"
         runtime.context.trace.add("supervisor", "node", "completed", started, detail)
-        return {"plan": plan, "constraints": constraints}
+        update: dict[str, object] = {"plan": plan, "constraints": constraints}
+        if needs_clock(plan):
+            # Read once the plan is known, before any branch starts: they all use it.
+            update["clock"] = await _read_clock(tools, runtime.context)
+        return update
 
     def route(state: GraphState) -> list[str]:
         plan = _plan(state)
@@ -295,21 +413,27 @@ def build_graph(
             route_choice = Route(tool=None, arguments=None, failure="ai_unavailable:not_ready")
         else:
             calls_before = context.budget.provider_calls
-            model_started = context.trace.start()
+            model_started = context.trace.begin("interpret", "model")
             route_choice = await interpreter.interpret(text, state["messages"], context.budget)
             if context.budget.provider_calls > calls_before:
                 status: StepStatus = "completed" if route_choice.tool else "failed"
                 detail = f"{route_choice.provider} {route_choice.model}".strip()
                 if route_choice.failure:
                     detail = f"{detail}: {route_choice.failure}".strip(": ")
-                context.trace.add("interpret", "model", status, model_started, detail)
+                context.trace.add(
+                    "interpret", "model", status, model_started, detail, error=route_choice.failure
+                )
+            else:
+                context.trace.skip("interpret", "model", model_started, "no call sent")
         memory = Memory(
             constraints=state.get("constraints") or no_constraints(),
             cart=tuple(state.get("cart") or ()),
             focus=tuple(state.get("focus") or ()),
             recommendation=state.get("recommendation_memory"),
         )
-        new_plan = plan_from_route(route_choice, text, memory, analyzer, plan)
+        new_plan = guard_unverified_diets(
+            plan_from_route(route_choice, text, memory, analyzer, plan), memory.constraints
+        )
         # A model's choice never changes state: no draft change or service request runs.
         new_plan["draft_ops"], new_plan["services"] = [], []
         new_plan["branches"] = [b for b in new_plan["branches"] if b not in ("draft", "service")]
@@ -318,7 +442,9 @@ def build_graph(
             context.trace.add("interpret", "node", "completed", started, detail)
         else:
             detail = f"no tool choice ({route_choice.failure}): clarification"
-            context.trace.add("interpret", "node", "failed", started, detail)
+            context.trace.add(
+                "interpret", "node", "failed", started, detail, error=route_choice.failure
+            )
         return {"plan": new_plan}
 
     def after_interpret(state: GraphState) -> list[str]:
@@ -330,9 +456,15 @@ def build_graph(
     async def availability(state: GraphState, runtime: Runtime[TurnContext]) -> dict[str, object]:
         context = runtime.context
         lines = _plan(state)["dish_lines"]
+        constraints = state.get("constraints") or no_constraints()
 
         def query() -> AvailabilityQuery:
-            return AvailabilityQuery(items=[DishLine(**line) for line in lines])
+            return AvailabilityQuery(
+                items=[DishLine(**line) for line in lines],
+                at=_clock_at(state),
+                food_type=constraints["food_type"],
+                avoid_allergens=list(constraints["allergies"]),
+            )
 
         async def call(query: AvailabilityQuery) -> Mapping[str, object]:
             return await tools.availability(context.token, query, context.budget)
@@ -342,9 +474,14 @@ def build_graph(
     async def menu(state: GraphState, runtime: Runtime[TurnContext]) -> dict[str, object]:
         context = runtime.context
         menu_filter = _plan(state)["menu"]
+        # The session's allergies (this turn's and remembered ones) filter every listing,
+        # whichever path planned it: rules, a button or the model's choice.
+        allergies = (state.get("constraints") or no_constraints())["allergies"]
 
         def query() -> MenuQuery:
-            return MenuQuery(**(menu_filter or {}))
+            return MenuQuery(
+                **(menu_filter or {}), avoid_allergens=list(allergies), at=_clock_at(state)
+            )
 
         async def call(query: MenuQuery) -> Mapping[str, object]:
             return await tools.menu(context.token, query, context.budget)
@@ -359,7 +496,12 @@ def build_graph(
             return KnowledgeQuery(question=question or "")
 
         async def call(query: KnowledgeQuery) -> Mapping[str, object]:
-            return await tools.knowledge(query, context.budget)
+            data = dict(await tools.knowledge(query, context.budget))
+            # The measured retrieval goes to the history only, never into the state.
+            retrieval = data.pop("retrieval", None)
+            if isinstance(retrieval, Mapping):
+                notify(context.trace.recorder.retrieval, retrieval)
+            return data
 
         return {"knowledge": await _branch("knowledge", context, query, call)}
 
@@ -374,8 +516,10 @@ def build_graph(
     async def kitchen(state: GraphState, runtime: Runtime[TurnContext]) -> dict[str, object]:
         context = runtime.context
 
+        at = _clock_at(state)
+
         async def call(_query: None) -> Mapping[str, object]:
-            return await tools.kitchen(context.token, context.budget)
+            return await tools.kitchen(context.token, context.budget, at)
 
         def detail(data: Mapping[str, object]) -> str:
             return f"{len(cast(KitchenSnapshot, data)['dishes'])} dishes of this session"
@@ -385,9 +529,14 @@ def build_graph(
     async def draft(state: GraphState, runtime: Runtime[TurnContext]) -> dict[str, object]:
         context = runtime.context
         ops = _plan(state)["draft_ops"]
+        refusal = _plan(state).get("stale_selection")
 
         def query() -> DraftQuery:
-            return DraftQuery(ops=[DraftOpInput(**op) for op in ops])
+            return DraftQuery(
+                ops=[DraftOpInput(**op) for op in ops],
+                refuse_unless_replayed=refusal,
+                at=_clock_at(state),
+            )
 
         async def call(query: DraftQuery) -> Mapping[str, object]:
             return await tools.draft(context.token, query, context.request_key, context.budget)
@@ -440,7 +589,7 @@ def build_graph(
 
     async def recommend_node(state: GraphState, runtime: Runtime[TurnContext]) -> dict[str, object]:
         context = runtime.context
-        started = context.trace.start()
+        started = context.trace.begin("recommend", "node")
         plan = _plan(state)
         criteria = plan["recommendation"]
         assert criteria is not None
@@ -452,7 +601,10 @@ def build_graph(
             return {"recommendation": _failed(f"budget_{exc.limit}")}
         snapshot = state.get("kitchen")
         if snapshot is None or snapshot["status"] != "completed" or snapshot["data"] is None:
-            context.trace.add("recommend", "node", "failed", started, "kitchen unavailable")
+            context.trace.add(
+                "recommend", "node", "failed", started, "kitchen unavailable",
+                error="kitchen_unavailable",
+            )  # fmt: skip
             return {"recommendation": _failed("kitchen_unavailable")}
         weather_use = _weather_use(criteria, state.get("weather"))
         constraints = state.get("constraints") or no_constraints()
@@ -474,12 +626,14 @@ def build_graph(
         plan = _plan(state)
         constraints = state.get("constraints") or no_constraints()
         results = {channel: state.get(channel) for channel in RESULT_CHANNELS}
+        plan, future = _for_meal(plan, results, _clock_data(state))
         reply = compose(
             plan,
             results,  # type: ignore[arg-type]
             constraints,
             corpus,
             guest_count=runtime.context.guest_count,
+            clock=_clock_data(state),
         )
         messages = [
             _customer_message(state, plan["intent"]),
@@ -500,12 +654,18 @@ def build_graph(
         if (focus := _focus(state, plan)) is not None:
             update["focus"] = focus
         recommendation = state.get("recommendation")
+        if future:
+            # Dishes of the menu served now were never offered for a later meal: nothing
+            # can be selected from this turn, and nothing is remembered as a suggestion.
+            update["recommendation"] = _failed("future_meal")
+            recommendation = None
         if recommendation and recommendation["status"] == "completed" and recommendation["data"]:
             data = cast(RecommendationData, recommendation["data"])
             update["recommendation_memory"] = RecommendationMemory(
                 id=state["turn_id"],
                 criteria=data["criteria"],
                 choices=data["choices"][:MAX_REMEMBERED_CHOICES],
+                basis=Constraints(**constraints),  # what the choices were filtered with
             )
         snapshot = state.get("kitchen")
         if snapshot is not None:
@@ -539,6 +699,54 @@ def build_graph(
     builder.add_edge("recommend", "respond")
     builder.add_edge("respond", END)
     return builder.compile(checkpointer=checkpointer, name="baratie_turn")
+
+
+def _for_meal(
+    plan: Plan, results: dict[str, BranchResult | None], clock: ClockData | None
+) -> tuple[Plan, bool]:
+    """A suggestion for a named meal. Served now: the suggestions answer it and the meal's
+    listing is dropped. Later (or while closed): the suggestions are dropped, because they
+    come from the menu served now, and the meal's own menu is listed instead, introduced
+    by when it starts. Returns the plan to reply with and whether the meal is later."""
+    meal = plan.get("meal_period")
+    if not meal or plan["recommendation"] is None:
+        return plan, False
+    shown = Plan(**plan)  # type: ignore[typeddict-item]
+    listing = results.get("menu")
+    data = (
+        cast(MenuData, listing["data"])
+        if listing and listing["status"] == "completed" and listing["data"]
+        else None
+    )
+    # Served now: the meal's service is running, every dish of its menu is served now (a
+    # "dinner" asked overnight: the overnight service serves the night menu), or the
+    # schedule has no such service (all day).
+    served_now = clock is not None and clock["period"] == meal
+    if data is not None and (data.get("period_available_now") or data.get("period_unknown")):
+        served_now = True
+    if served_now:
+        shown["branches"] = [branch for branch in plan["branches"] if branch != "menu"]
+        shown["menu"] = None
+        results["menu"] = None
+        return shown, False
+    shown["recommendation"] = None
+    shown["branches"] = [b for b in plan["branches"] if b not in ("kitchen", "weather")]
+    shown["intents"] = [Intent.MENU_QUERY.value]
+    shown["intent"] = Intent.MENU_QUERY.value
+    shown["suggested"] = []
+    results["recommendation"] = None
+    starts = data.get("period_starts") if data is not None else None
+    now = (
+        f"the {str(clock['period_label']).lower()} menu"
+        if clock is not None and clock["ordering_open"]
+        else "a menu being served"
+    )
+    when = f" starts at {starts}" if starts else " is served later"
+    shown["future_meal"] = (
+        f"I suggest dishes only from {now}, and the {meal} menu{when}, so I haven't "
+        "picked any for it. Here is what it has; you can order these once it starts."
+    )
+    return shown, True
 
 
 def _weather_detail(data: Mapping[str, object]) -> str:

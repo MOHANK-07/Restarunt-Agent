@@ -15,9 +15,21 @@ For each turn ``handle``:
 3. Takes the session's lock (``TurnInProgress`` if a turn is already running)
    and runs the compiled graph on the session's thread with the session token,
    budget and trace in the run context, a recursion limit, the budget's time
-   limit, ``durability="exit"`` and LangSmith tracing switched off for the run.
+   limit, ``durability="exit"`` and LangSmith's automatic tracing switched off for the
+   run (it would send the graph state: messages, model output). Only the history's
+   sanitized record of the run can be exported, when ``app.observability.tracing`` is on.
 4. Stores the session's constraints in SQLite if the turn changed them, prunes
    the thread to its latest checkpoint and returns a ``TurnResult``.
+
+With a workflow history (``app.observability``), every turn that gets past steps 1
+to 3 is recorded as one ``assistant_turn`` run of the caller's session while it
+runs: each node, tool and model step as it starts and ends (``Trace``), each
+provider call as it ends (``WorkflowBudget.observer``), the knowledge tool's
+retrieval, then the outcome. A turn that times out, is cancelled or fails ends its
+run as ``failed`` with a code, and steps still running end with it. A repeated
+message answered from its stored result is a run of its own (``record_replay``):
+no step, no provider call, linked to the run it repeats. Recording never changes
+what a turn does or returns.
 
 A turn that runs out of steps or time returns ``status="failed"`` and a fixed
 apology. Its conversation history is left as it was; constraints the guest
@@ -26,6 +38,7 @@ not the turn finished.
 """
 
 import asyncio
+import logging
 import time
 import uuid
 from collections.abc import Mapping
@@ -41,6 +54,13 @@ from app.drafts import DraftService
 from app.llm.budget import WorkflowBudget, WorkflowLimits
 from app.llm.errors import BudgetExceeded
 from app.llm.router import LLMRouter
+from app.observability.history import (
+    NULL_RECORDER,
+    Recorder,
+    WorkflowHistory,
+    notify,
+    run_status_of_turn,
+)
 from app.orchestration.graph import Step, Trace, TurnContext, build_graph
 from app.orchestration.interpret import Interpreter
 from app.orchestration.memory import BoundedInMemorySaver, SessionMemory
@@ -66,11 +86,14 @@ from app.orchestration.tools import SessionTools, Tools
 from app.orchestration.weather import WeatherService
 from app.rag.analysis import QueryAnalyzer
 from app.rag.service import KnowledgeServices
+from app.service_hours import ServiceHours
 from app.sessions import SessionError, SessionService
 from app.table_service import TableService
 
 if TYPE_CHECKING:  # app.ordering imports app.orchestration.memory
     from app.ordering import OrderWorkflow
+
+logger = logging.getLogger(__name__)
 
 # Supersteps per turn: supervisor, interpret, branches, recommend, respond. The graph has no
 # cycle today; the limit stops any future loop long before the step budget would.
@@ -111,6 +134,8 @@ class TurnResult:
     error: str | None = None  # stable code when status is "failed"
     recommendation_id: str | None = None  # select a choice with it and the choice ID
     ai_unavailable: str | None = None  # why the model could not be used this turn
+    # The server clock reading this turn used (app.service_hours.ClockData), when it read one.
+    service: dict[str, object] | None = None
 
     def summary(self) -> dict[str, object]:
         """JSON-safe, without customer text, for traces and the workflow view."""
@@ -141,8 +166,10 @@ class Orchestrator:
         max_message_chars: int,
         max_threads: int,
         interpreter: Interpreter | None = None,
+        history: WorkflowHistory | None = None,
     ) -> None:
         self._sessions = sessions
+        self._history = history
         self._preferences = PreferenceStore(sessions)
         self._limits = limits
         self._max_message_chars = max_message_chars
@@ -191,6 +218,28 @@ class Orchestrator:
                 ai_unavailable,
             )
 
+    async def record_replay(self, token: str | None, stored: Mapping[str, Any] | None) -> None:
+        """Record a repeated message answered with its stored response (``UsageGuard``):
+        a run of its own, marked as a replay and linked to the run it repeats. Nothing
+        runs for it, so it has no step and no provider call. Never raises."""
+        if self._history is None or not stored:
+            return
+        try:
+            view = await run_in_threadpool(self._sessions.peek, token)  # extends nothing
+            run = self._history.begin(
+                view.public_id, "assistant_turn", trigger="message", turn_id=stored.get("turnId")
+            )
+            run.describe(
+                intent=stored.get("intent"),
+                intents=stored.get("intents") or (),
+                route=stored.get("route"),
+            )
+            run.mark_replay()
+            status = stored.get("status")
+            run.finish(run_status_of_turn(str(status)), outcome=status, error=stored.get("error"))
+        except Exception:
+            logger.debug("Replayed turn not recorded")
+
     async def session_memory(self, token: str | None) -> MemoryView:
         """The caller's memory. Counts as session activity, like every session read."""
         public_id, stored = await run_in_threadpool(self._preferences.load, token)
@@ -225,9 +274,68 @@ class Orchestrator:
         request_key: str,
         ai_unavailable: str | None,
     ) -> TurnResult:
-        stored = facts.stored
         turn_id = uuid.uuid4().hex
-        trace = Trace()
+        recorder = self._begin_run(facts.public_id, turn, turn_id)
+        trace = Trace(recorder=recorder)
+        budget.observer = recorder.provider_call  # every provider call, when it ends
+        try:
+            result = await self._execute(
+                thread_id, token, turn, budget, facts, request_key, ai_unavailable, turn_id, trace
+            )
+        except asyncio.CancelledError:
+            self._end_run(recorder, trace, "cancelled")
+            raise
+        except SessionError:
+            self._end_run(recorder, trace, "session_ended")
+            raise
+        except Exception:
+            self._end_run(recorder, trace, "internal_error")
+            raise
+        finally:
+            budget.observer = None
+        if result.error is not None:
+            trace.abandon(result.error)  # steps the timeout or the budget cut short
+        notify(
+            recorder.describe,
+            intent=result.intent,
+            intents=result.intents,
+            route=result.route,
+            ai_unavailable=ai_unavailable,
+        )
+        status = run_status_of_turn(result.status)
+        notify(recorder.finish, status, outcome=result.status, error=result.error)
+        return result
+
+    def _begin_run(self, public_id: str, turn: TurnRequest, turn_id: str) -> Recorder:
+        if self._history is None:
+            return NULL_RECORDER
+        action = turn.action.type if turn.action is not None else None
+        trigger = "message" if action is None else f"action:{action}"
+        try:
+            return self._history.begin(
+                public_id, "assistant_turn", trigger=trigger, turn_id=turn_id
+            )
+        except Exception:  # never stops the turn
+            return NULL_RECORDER
+
+    @staticmethod
+    def _end_run(recorder: Recorder, trace: Trace, error: str) -> None:
+        trace.abandon(error)
+        notify(recorder.finish, "failed", error=error)
+
+    async def _execute(
+        self,
+        thread_id: str,
+        token: str,
+        turn: TurnRequest,
+        budget: WorkflowBudget,
+        facts: SessionFacts,
+        request_key: str,
+        ai_unavailable: str | None,
+        turn_id: str,
+        trace: Trace,
+    ) -> TurnResult:
+        stored = facts.stored
         context = TurnContext(
             token=token,
             budget=budget,
@@ -241,7 +349,7 @@ class Orchestrator:
         values: dict[str, Any] | None = None
         error: str | None = None
         try:
-            # The run never reports to LangSmith, whatever the environment says.
+            # Never traced automatically, whatever LANGSMITH_TRACING says (see above).
             with tracing_context(enabled=False):
                 async with asyncio.timeout(budget.remaining_seconds() + DEADLINE_GRACE_SECONDS):
                     values = await self.graph.ainvoke(
@@ -294,6 +402,7 @@ class Orchestrator:
             if plan and plan["recommendation"] is not None and error is None
             else None,
             ai_unavailable=ai_unavailable,
+            service=_clock_of(values, turn_id),
         )
 
     async def _remember(
@@ -307,6 +416,13 @@ class Orchestrator:
             await run_in_threadpool(self._preferences.save, token, merged)
 
 
+def _clock_of(values: dict[str, Any], turn_id: str) -> dict[str, object] | None:
+    clock = values.get("clock") if values.get("turn_id") == turn_id else None
+    if clock and clock.get("status") == "completed" and clock.get("data"):
+        return dict(clock["data"])
+    return None
+
+
 def build_orchestrator(
     settings: Settings,
     sessions: SessionService,
@@ -317,6 +433,8 @@ def build_orchestrator(
     drafts: DraftService | None = None,
     table_service: TableService | None = None,
     orders: "OrderWorkflow | None" = None,
+    history: WorkflowHistory | None = None,
+    hours: ServiceHours | None = None,
 ) -> Orchestrator:
     return Orchestrator(
         sessions,
@@ -327,10 +445,12 @@ def build_orchestrator(
             drafts=drafts,
             table_service=table_service,
             orders=orders,
+            hours=hours,
         ),
         knowledge.retriever.analyzer,
         limits=WorkflowLimits.from_settings(settings),
         max_message_chars=settings.max_customer_message_length,
         max_threads=settings.max_active_demo_sessions,
         interpreter=Interpreter(router) if router is not None else None,
+        history=history,
     )

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BrowserOnly } from "@/components/layout/BrowserOnly";
+import { LoadBoundary, SlowLoadHint } from "@/components/layout/LoadBoundary";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { MenuExperience } from "@/components/menu/MenuExperience";
 
@@ -25,6 +26,7 @@ function MenuSkeleton() {
           ))}
         </div>
       </div>
+      <SlowLoadHint />
     </div>
   );
 }
@@ -32,11 +34,13 @@ function MenuSkeleton() {
 export default function MenuPage() {
   return (
     <PageTransition>
-      <Suspense fallback={<MenuSkeleton />}>
-        <BrowserOnly>
-          <MenuExperience />
-        </BrowserOnly>
-      </Suspense>
+      <LoadBoundary what="menu">
+        <Suspense fallback={<MenuSkeleton />}>
+          <BrowserOnly>
+            <MenuExperience />
+          </BrowserOnly>
+        </Suspense>
+      </LoadBoundary>
     </PageTransition>
   );
 }

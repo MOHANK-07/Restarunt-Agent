@@ -1,13 +1,16 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ChefHat, Check, Clock, FlaskConical, PencilLine, Plus, ReceiptText, RotateCcw, UtensilsCrossed } from "lucide-react";
+import { ChefHat, Check, Clapperboard, Clock, FlaskConical, PencilLine, Plus, ReceiptText, RotateCcw, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CancelMark, SuccessBurst } from "@/components/animations/StatusMarks";
 import { Button } from "@/components/ui/Button";
-import type { AssistantFlow } from "@/features/assistant/useAssistantFlow";
+import { IS_MOCK } from "@/config/appMode";
+import type { AssistantFlow } from "@/features/assistant/flow";
+import { requestFreshKitchenRun } from "@/features/kitchen-scene/watchRequests";
+import { getLiveApp } from "@/features/live/liveApp";
 import { orderService } from "@/services/orderService";
 import { resetMockKitchen } from "@/services/mockRestaurantService";
 import { useRestaurantStore } from "@/store/restaurantStore";
@@ -34,12 +37,18 @@ export function ConfirmationCard({ message, flow, menu, onRequestCancel }: Confi
   const guestCount = useRestaurantStore((s) => s.guestCount);
   const cart = useRestaurantStore((s) => s.cart);
   const notes = useRestaurantStore((s) => s.specialInstructions);
-  const live = flow.isCurrent(message.reviewId) && (status === "ready_to_confirm" || status === "confirming");
+  const pending = useRestaurantStore((s) => s.pendingConfirm);
+  const liveReviewId = useRestaurantStore((s) => s.liveReview?.reviewId ?? null);
+  const live = flow.confirmationIsLive(message) && (status === "ready_to_confirm" || status === "confirming");
   const cancelled = status === "cancelled" && !live;
   const confirming = status === "confirming";
 
-  const snapshot = tableId ? buildSnapshot(tableId, guestCount, cart, notes, menu) : null;
-  const servingNote = message.servingNote && message.servingFoodId ? { foodId: message.servingFoodId, text: message.servingNote } : undefined;
+  // Live: the server's review (prices, total, serving notes). Mock: built from the cart.
+  const snapshot = message.snapshot ?? (tableId ? buildSnapshot(tableId, guestCount, cart, notes, menu) : null);
+  const servingNotes =
+    message.servingNotes ?? (message.servingNote && message.servingFoodId ? [{ foodId: message.servingFoodId, text: message.servingNote }] : []);
+  // A confirmation of this version was sent and its answer never arrived.
+  const unanswered = flow.mode === "live" && !confirming && pending !== null && pending.reviewId === liveReviewId && pending.version === message.version;
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -57,7 +66,7 @@ export function ConfirmationCard({ message, flow, menu, onRequestCancel }: Confi
               <h3 className="font-display text-xl font-semibold">Ready to place your order?</h3>
               <TableLine snapshot={snapshot} />
             </div>
-            <OrderLines lines={snapshot.lines} stagger={false} note={servingNote} />
+            <OrderLines lines={snapshot.lines} stagger={false} notes={servingNotes} />
             <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-leaf-50 px-3 py-2.5 text-sm sm:text-[15px]">
               <span className="inline-flex items-center gap-2 font-semibold text-leaf-dark">
                 <Clock className="size-4 shrink-0" aria-hidden="true" /> Estimated preparation
@@ -66,11 +75,23 @@ export function ConfirmationCard({ message, flow, menu, onRequestCancel }: Confi
             </div>
             <Instructions text={snapshot.specialInstructions} />
             <TotalRow total={snapshot.total} />
+            {unanswered && (
+              <p className="mt-3 rounded-2xl bg-gold-50 px-3 py-2 text-[13px] text-ink-soft" role="status">
+                We didn&apos;t hear back after you confirmed. Tapping Confirm Order again is safe: the order is placed at most once.
+              </p>
+            )}
             <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <Button variant="secondary" size="lg" className="px-3 whitespace-nowrap" onClick={onRequestCancel} disabled={confirming}>
-                Cancel Order
+              <Button variant="secondary" size="lg" className="px-3 whitespace-nowrap" onClick={onRequestCancel} disabled={confirming || flow.cancelling}>
+                {flow.cancelling ? "Cancelling…" : "Cancel Order"}
               </Button>
-              <Button variant="leaf" size="lg" className="px-3 whitespace-nowrap" loading={confirming} onClick={() => void flow.confirm()}>
+              <Button
+                variant="leaf"
+                size="lg"
+                className="px-3 whitespace-nowrap"
+                loading={confirming}
+                disabled={flow.cancelling || flow.typing}
+                onClick={() => void flow.confirm()}
+              >
                 {confirming ? "Placing order…" : "Confirm Order"}
               </Button>
             </div>
@@ -78,7 +99,12 @@ export function ConfirmationCard({ message, flow, menu, onRequestCancel }: Confi
               {confirming ? (
                 <span className="h-10" />
               ) : (
-                <Link href="/menu" transitionTypes={["nav-back"]} className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted transition hover:bg-sand hover:text-ink">
+                <Link
+                  href="/menu"
+                  transitionTypes={["nav-back"]}
+                  onNavigate={() => flow.chat?.editOrder()}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted transition hover:bg-sand hover:text-ink"
+                >
                   <PencilLine className="size-4" aria-hidden="true" /> Edit order
                 </Link>
               )}
@@ -106,15 +132,26 @@ const STAGES: { id: KitchenOrderStage; label: string }[] = [
   { id: "ready", label: "Ready to serve" },
 ];
 
+/** Mock: the simulated kitchen. Live: the server's stage for this session's order. */
+function fetchOrderStatus(orderId: string): Promise<OrderStatusUpdate> {
+  return IS_MOCK ? orderService.getOrderStatus(orderId) : getLiveApp().flow.getOrderStatus(orderId);
+}
+
 function OrderStatusTracker({ order }: { order: PlacedOrder }) {
   const [status, setStatus] = useState<OrderStatusUpdate | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
     const load = () =>
-      orderService
-        .getOrderStatus(order.orderId)
-        .then((update) => alive && setStatus(update))
-        .catch(() => undefined);
+      fetchOrderStatus(order.orderId)
+        .then((update) => {
+          if (!alive) return;
+          setStatus(update);
+          setFailed(false);
+        })
+        .catch(() => {
+          if (alive) setFailed(true);
+        });
     void load();
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void load();
@@ -133,6 +170,7 @@ function OrderStatusTracker({ order }: { order: PlacedOrder }) {
           <p className="font-semibold">Order status</p>
           {status && status.stage !== "ready" && <p className="text-sm text-muted tabular">~{status.minutesRemaining} min left</p>}
         </div>
+        {failed && !status && <p className="mt-1 text-xs text-muted" role="status">The kitchen status isn&apos;t available right now. We&apos;ll keep trying.</p>}
         <ol className="mt-3 grid gap-2.5">
           {STAGES.map((stage, index) => {
             const done = index < currentIndex || status?.stage === "ready";
@@ -148,8 +186,8 @@ function OrderStatusTracker({ order }: { order: PlacedOrder }) {
             );
           })}
         </ol>
-        <OrderLines lines={order.snapshot.lines} stagger={false} />
-        {order.servingNote && <p className="text-xs font-semibold text-leaf-dark">{order.servingNote}</p>}
+        <OrderLines lines={order.snapshot.lines} stagger={false} notes={order.servingNotes} />
+        {order.servingNote && !order.servingNotes && <p className="text-xs font-semibold text-leaf-dark">{order.servingNote}</p>}
         <Instructions text={order.snapshot.specialInstructions} />
         {order.simulated && (
           <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted">
@@ -164,6 +202,7 @@ function OrderStatusTracker({ order }: { order: PlacedOrder }) {
 export function OutcomeCard({ message }: { message: OutcomeMessage }) {
   const router = useRouter();
   const startNewSession = useRestaurantStore((s) => s.startNewSession);
+  const latestOrderId = useRestaurantStore((s) => s.placedOrder?.orderId ?? null);
   const [showDetails, setShowDetails] = useState(false);
 
   if (message.outcome === "cancelled") {
@@ -189,10 +228,15 @@ export function OutcomeCard({ message }: { message: OutcomeMessage }) {
       <SuccessBurst />
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.05, duration: 0.4 }}>
         <h3 className="mt-2 font-display text-[28px] leading-tight font-semibold">Order Confirmed!</h3>
-        <p className="mt-1 text-[15px] text-muted">Your order has been sent to the kitchen.</p>
+        <p className="mt-1 text-[15px] text-muted">Your order has been confirmed.</p>
+        <p className="mt-1 text-[15px] font-semibold text-balance text-leaf-dark">
+          <Clock className="mr-1.5 inline size-4 align-[-0.15em]" aria-hidden="true" />
+          Estimated preparation time: {order.estimatedMinutes} minutes.
+        </p>
         {order.simulated && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-ink-soft">
-            <FlaskConical className="size-3.5" aria-hidden="true" /> Simulated order · no kitchen is connected yet
+            <FlaskConical className="size-3.5" aria-hidden="true" />{" "}
+            {IS_MOCK ? "Simulated order · no kitchen is connected yet" : "Demo kitchen · stock and timings are simulated"}
           </p>
         )}
       </motion.div>
@@ -204,11 +248,10 @@ export function OutcomeCard({ message }: { message: OutcomeMessage }) {
       >
         {[
           { label: "Order", value: `#${order.orderId}`, icon: ReceiptText },
-          { label: "Table", value: `${tableLabel(snapshot.tableId)} · ${guestLabel(snapshot.guestCount)}`, icon: UtensilsCrossed },
-          { label: "Estimated preparation", value: `${order.estimatedMinutes} minutes`, icon: Clock },
           { label: "Total", value: formatRupees(snapshot.total), icon: Check },
+          { label: "Table", value: `${tableLabel(snapshot.tableId)} · ${guestLabel(snapshot.guestCount)}`, icon: UtensilsCrossed, wide: true },
         ].map((item) => (
-          <motion.div key={item.label} variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl bg-cream px-3 py-2.5">
+          <motion.div key={item.label} variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }} className={cn("rounded-2xl bg-cream px-3 py-2.5", item.wide && "col-span-2")}>
             <dt className="flex items-center gap-1.5 text-xs font-semibold text-muted">
               <item.icon className="size-3.5" aria-hidden="true" /> {item.label}
             </dt>
@@ -217,7 +260,24 @@ export function OutcomeCard({ message }: { message: OutcomeMessage }) {
         ))}
       </motion.dl>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }}>
-        <Button className="mt-4 w-full" size="lg" variant="leaf" aria-expanded={showDetails} onClick={() => setShowDetails((v) => !v)} icon={<ReceiptText className="size-5" aria-hidden="true" />}>
+        {order.orderId === latestOrderId && (
+          <Link
+            href="/experience"
+            transitionTypes={["nav-forward"]}
+            onNavigate={() => requestFreshKitchenRun()}
+            className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-leaf px-6 text-base font-semibold text-white shadow-[0_10px_22px_-10px_rgb(31_109_60/0.7)] transition-colors hover:bg-leaf-dark"
+          >
+            <Clapperboard className="size-5" aria-hidden="true" /> Watch Your Order
+          </Link>
+        )}
+        <Button
+          className={order.orderId === latestOrderId ? "mt-2.5 w-full" : "mt-4 w-full"}
+          size="lg"
+          variant="secondary"
+          aria-expanded={showDetails}
+          onClick={() => setShowDetails((v) => !v)}
+          icon={<ReceiptText className="size-5" aria-hidden="true" />}
+        >
           {showDetails ? "Hide Order" : "View Order"}
         </Button>
         <AnimatePresence initial={false}>{showDetails && <OrderStatusTracker order={order} />}</AnimatePresence>
@@ -228,8 +288,12 @@ export function OutcomeCard({ message }: { message: OutcomeMessage }) {
           <button
             type="button"
             onClick={() => {
-              resetMockKitchen();
-              startNewSession();
+              if (IS_MOCK) {
+                resetMockKitchen();
+                startNewSession();
+              } else {
+                void getLiveApp().startNewVisit();
+              }
               router.push("/", { transitionTypes: ["nav-back"] });
             }}
             className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-muted transition hover:bg-sand hover:text-ink"

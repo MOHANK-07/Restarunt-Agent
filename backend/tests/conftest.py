@@ -9,8 +9,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+import app.service_hours as service_hours
 from app.config import ENV_PREFIX, UNPREFIXED_ENV_VARS, Settings
 from app.main import create_app
+from app.service_hours import ALL_DAY_SCHEDULE, ServiceHours, utc_now
 
 from .support import (
     FakeClock,
@@ -30,6 +32,30 @@ def isolated_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         if name.upper().startswith(ENV_PREFIX) or name.upper() in UNPREFIXED_ENV_VARS:
             monkeypatch.delenv(name)
     monkeypatch.setitem(Settings.model_config, "env_file", None)
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers",
+        "service_hours: keep Baratie's real service schedule as the default (no all-day "
+        "fixture); the test injects its own clock",
+    )
+
+
+@pytest.fixture(autouse=True)
+def legacy_all_day_service(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression tests that are not about service hours run as before they existed: the
+    default ``ServiceHours`` serves every dish at any time, so their results never depend
+    on the time of day the suite runs. Tests about hours are marked ``service_hours`` and
+    pass their own ``ServiceHours`` with a fake clock (``tests/test_service_hours*.py``);
+    a component handed one explicitly never uses this default."""
+    if request.node.get_closest_marker("service_hours") is not None:
+        return
+
+    def all_day(clock: service_hours.Clock = utc_now) -> ServiceHours:
+        return ServiceHours(ALL_DAY_SCHEDULE, clock=clock)
+
+    monkeypatch.setattr(service_hours, "default_service_hours", all_day)
 
 
 def _is_local(host: object) -> bool:

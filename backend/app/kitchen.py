@@ -10,7 +10,9 @@ and times are whole minutes. ``app.seed.kitchen`` describes the stock fields.
 
 Availability of one line, checked in this order:
 
-1. ``temporarily_unavailable``: the kitchen paused the dish, or the menu hides it.
+1. ``temporarily_unavailable``: the kitchen paused the dish, the menu hides it, or it
+   is outside its service hours (``DishStock.in_service``, set from
+   ``app.service_hours`` by the caller for the instant it read the server's clock).
 2. ``sold_out``: ready plus makeable pieces are less than one serving.
 3. ``insufficient``: the line wants more pieces than ready plus makeable.
 4. ``available``: every piece is ready, or none is and the kitchen cooks them all.
@@ -63,7 +65,7 @@ from app.pricing import Quote, QuoteLine, servings_to_pieces
 
 # Part of every fingerprint: bump it when a rule changes, so a plan reviewed under
 # the old rules is not confirmed under the new ones.
-RULES_VERSION = 1
+RULES_VERSION = 2  # 2: dishes outside their service hours cannot be served
 KITCHEN_STATIONS = 3
 BUSY_EXTRA_QUEUE_MINUTES = 10
 MAX_REPLACEMENTS = 3
@@ -116,6 +118,8 @@ class DishStock:
     batch_minutes: int
     min_prep_minutes: int
     queue_delay_minutes: int
+    # Served at the service running when the caller read the clock (app.service_hours).
+    in_service: bool = True
 
     def __post_init__(self) -> None:
         counts = {
@@ -135,7 +139,7 @@ class DishStock:
 
     @property
     def orderable(self) -> bool:
-        return self.on_menu and self.availability == "available"
+        return self.on_menu and self.availability == "available" and self.in_service
 
 
 # Customer choices. Each names the dish it applies to; ``kind`` tells them apart.
@@ -249,6 +253,8 @@ class LineReview:
     # When the whole line can be served together.
     minutes: int | None
     choices: tuple[LineChoice, ...]
+    # Not served at the current service (it may also be sold out or paused).
+    out_of_service: bool = False
 
     @property
     def servable(self) -> bool:
@@ -511,6 +517,7 @@ def _line_review(
         fresh_minutes=cooked_minutes,
         minutes=minutes,
         choices=tuple(choices),
+        out_of_service=not dish.in_service,
     )
 
 

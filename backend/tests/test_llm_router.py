@@ -107,6 +107,34 @@ def test_one_fallback_after_a_failure_and_no_hidden_retries(
     assert spent.calls[0].outcome != "ok"
 
 
+@pytest.mark.parametrize(
+    "failure",
+    [
+        json_reply({}, 500),
+        gemini_error(429, "RESOURCE_EXHAUSTED", retry_delay="20s"),
+        httpx2.ReadTimeout("slow"),
+        gemini_text("not json at all"),  # invalid structured output
+    ],
+)
+def test_a_failing_gemini_falls_back_once_to_cerebras(
+    failure: httpx2.Response | Exception,
+) -> None:
+    """Gemini is first for complex tasks; its failure gets one controlled fallback."""
+    fake = FakeProviders()
+    fake.queue("gemini", failure)
+    fake.queue("cerebras", cerebras_text('{"intent":"order","confidence":1,"note":null}'))
+    router = make_router(fake)
+    spent = budget()
+
+    result = run(router.generate(structured_request(Task.COMPLEX), spent))
+
+    assert (result.provider, result.fallback) == ("cerebras", True)
+    assert len(fake.calls("gemini")) == 1
+    assert len(fake.calls("cerebras")) == 1
+    assert spent.provider_calls == 2
+    assert spent.calls[0].provider == "gemini" and spent.calls[0].outcome != "ok"
+
+
 def test_a_safety_refusal_is_not_sent_to_the_other_provider() -> None:
     fake = FakeProviders()
     fake.queue("cerebras", cerebras_finish("content_filter", content=None))

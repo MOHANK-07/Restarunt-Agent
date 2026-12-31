@@ -64,7 +64,7 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION = "8"
+SCHEMA_VERSION = "9"
 SCHEMA_VERSION_KEY = "schema_version"
 BUSY_TIMEOUT_SECONDS = 5
 _BEGIN_MODE = "baratie_begin_mode"
@@ -131,6 +131,17 @@ def _upgrade_7_to_8(connection: Connection) -> None:
         )
 
 
+def _upgrade_8_to_9(connection: Connection) -> None:
+    """Phase 11: the unverified diets a guest stated, with their other constraints.
+
+    Existing rows get NULL (no diet stated). Added only where missing, as in 7 to 8.
+    """
+    table = SessionPreference.__tablename__
+    present = {column["name"] for column in inspect(connection).get_columns(table)}
+    if "diets" not in present:
+        connection.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN diets JSON")
+
+
 # Stored version -> (next version, step). Each step runs inside the startup transaction.
 MIGRATIONS: dict[str, tuple[str, Callable[[Connection], None]]] = {
     "1": ("2", _upgrade_1_to_2),
@@ -140,6 +151,7 @@ MIGRATIONS: dict[str, tuple[str, Callable[[Connection], None]]] = {
     "5": ("6", _upgrade_5_to_6),
     "6": ("7", _upgrade_6_to_7),
     "7": ("8", _upgrade_7_to_8),
+    "8": ("9", _upgrade_8_to_9),
 }
 
 

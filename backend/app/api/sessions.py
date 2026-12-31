@@ -9,24 +9,34 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Response, status
+from fastapi import APIRouter, Body, Depends, Request, Response, status
 
-from app.api.deps import SessionServiceDep, SessionTokenDep, SettingsDep, no_store
+from app.api.deps import (
+    ServiceHoursDep,
+    SessionServiceDep,
+    SessionTokenDep,
+    SettingsDep,
+    no_store,
+)
 from app.config import Settings
 from app.errors import ApiError
 from app.schemas import (
+    DishHoursResponse,
     ErrorResponse,
     InventoryItemResponse,
     InventoryResponse,
     PieceName,
+    ServiceClockResponse,
     SessionResponse,
     StartSessionRequest,
     UpdateSessionRequest,
 )
+from app.service_hours import clock_data, dish_hours
 from app.sessions import (
     SESSION_COOKIE_NAME,
     SESSION_COOKIE_PATH,
     UNSET,
+    IssuedSession,
     SessionExpired,
     SessionLimitReached,
     SessionRequired,
@@ -87,6 +97,13 @@ def session_errors(settings: Settings) -> Iterator[None]:
         ) from None
 
 
+def _forget_replaced(request: Request, issued: IssuedSession) -> None:
+    """The replaced session's workflow history goes with it, and its live streams end."""
+    history = getattr(request.app.state, "workflow_history", None)
+    if history is not None and issued.replaced_public_id is not None:
+        history.forget(issued.replaced_public_id)
+
+
 def _session_response(view: SessionView, service: SessionService) -> SessionResponse:
     return SessionResponse(
         session_id=view.public_id,
@@ -117,15 +134,16 @@ def _session_response(view: SessionView, service: SessionService) -> SessionResp
     },
 )
 def start_session(
+    request: Request,
     response: Response,
     service: SessionServiceDep,
     settings: SettingsDep,
     token: SessionTokenDep,
     body: Annotated[StartSessionRequest | None, Body()] = None,
 ) -> SessionResponse:
-    request = body or StartSessionRequest()
+    seating = body or StartSessionRequest()
     try:
-        issued = service.create(token, table_id=request.table_id, guest_count=request.guest_count)
+        issued = service.create(token, table_id=seating.table_id, guest_count=seating.guest_count)
     except SessionLimitReached as exc:
         raise ApiError(
             503,
@@ -133,6 +151,7 @@ def start_session(
             SESSION_LIMIT_MESSAGE,
             headers={"Retry-After": str(exc.retry_after_seconds)},
         ) from None
+    _forget_replaced(request, issued)
     _set_session_cookie(response, issued.token, settings)
     return _session_response(issued.session, service)
 
@@ -180,10 +199,15 @@ def update_current_session(
     responses=_SESSION_ERRORS,
 )
 def reset_session(
-    response: Response, service: SessionServiceDep, settings: SettingsDep, token: SessionTokenDep
+    request: Request,
+    response: Response,
+    service: SessionServiceDep,
+    settings: SettingsDep,
+    token: SessionTokenDep,
 ) -> SessionResponse:
     with session_errors(settings):
         issued = service.reset(token)
+    _forget_replaced(request, issued)
     _set_session_cookie(response, issued.token, settings)
     return _session_response(issued.session, service)
 
@@ -194,12 +218,17 @@ def reset_session(
     responses=_SESSION_ERRORS,
 )
 def get_current_inventory(
-    service: SessionServiceDep, settings: SettingsDep, token: SessionTokenDep
+    service: SessionServiceDep,
+    settings: SettingsDep,
+    token: SessionTokenDep,
+    hours: ServiceHoursDep,
 ) -> InventoryResponse:
     with session_errors(settings):
         lines = service.inventory(token)
+    moment = hours.now()
     return InventoryResponse(
         simulated=True,
+        service=ServiceClockResponse.model_validate(clock_data(moment)),
         items=[
             InventoryItemResponse(
                 food_id=line.food_id,
@@ -212,6 +241,11 @@ def get_current_inventory(
                 min_prep_minutes=line.min_prep_minutes,
                 queue_delay_minutes=line.queue_delay_minutes,
                 availability=line.availability,
+                served_now=moment.served(line.food_id),
+                orderable_now=moment.served(line.food_id)
+                and line.availability == "available"
+                and line.ready_pieces + line.makeable_pieces >= line.pieces_per_serving,
+                service_hours=DishHoursResponse.model_validate(dish_hours(moment, line.food_id)),
             )
             for line in lines
         ],

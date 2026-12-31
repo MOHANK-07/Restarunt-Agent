@@ -140,6 +140,7 @@ class QueryEmbedder:
                 "ok",
                 Usage(input_tokens=batch.prompt_tokens),
                 self._ms(started),
+                purpose="embedding",
             )
         )
         vector = batch.vectors[0].copy()
@@ -153,7 +154,14 @@ class QueryEmbedder:
     def _failed(self, budget: WorkflowBudget, error: ProviderError, started: float) -> None:
         self.failures += 1
         budget.record_call(
-            CallRecord("gemini", self.embedder.model, error.kind, Usage(), self._ms(started))
+            CallRecord(
+                "gemini",
+                self.embedder.model,
+                error.kind,
+                Usage(),
+                self._ms(started),
+                purpose="embedding",
+            )
         )
         cooldown = cooldown_seconds(error)
         if cooldown > 0:

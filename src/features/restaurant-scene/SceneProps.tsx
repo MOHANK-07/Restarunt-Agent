@@ -65,7 +65,7 @@ function Plant({ big = false }: { big?: boolean }) {
   );
 }
 
-function KitchenCounter() {
+function KitchenCounter({ platedDishes = true }: { platedDishes?: boolean }) {
   return (
     <>
       <rect x={-96} y={-40} width={192} height={40} rx={4} fill="#8C552E" />
@@ -90,17 +90,21 @@ function KitchenCounter() {
       </g>
       <Steam x={-22} y={-76} delay={0.5} />
       {/* plated dishes waiting to be served */}
-      <g transform="translate(22 -62)">
-        <ellipse cx={0} cy={2} rx={15} ry={6} fill="rgba(60,40,20,0.16)" />
-        <ellipse cx={0} cy={0} rx={14} ry={5.5} fill="#FFFDF8" stroke="#E2D6C6" strokeWidth={0.8} />
-        <path d="M-10,0 C-6,-6 6,-6 10,0 C6,2 -6,2 -10,0 Z" fill="#E9B15A" />
-      </g>
-      <g transform="translate(56 -64)">
-        <ellipse cx={0} cy={2} rx={15} ry={6} fill="rgba(60,40,20,0.16)" />
-        <ellipse cx={0} cy={0} rx={14} ry={5.5} fill="#FFFDF8" stroke="#E2D6C6" strokeWidth={0.8} />
-        <circle cx={-4} cy={-1} r={4} fill="#FFF8EA" stroke="#E6DCCB" strokeWidth={0.6} />
-        <circle cx={4} cy={-1} r={4} fill="#FFF8EA" stroke="#E6DCCB" strokeWidth={0.6} />
-      </g>
+      {platedDishes ? (
+        <>
+          <g transform="translate(22 -62)">
+            <ellipse cx={0} cy={2} rx={15} ry={6} fill="rgba(60,40,20,0.16)" />
+            <ellipse cx={0} cy={0} rx={14} ry={5.5} fill="#FFFDF8" stroke="#E2D6C6" strokeWidth={0.8} />
+            <path d="M-10,0 C-6,-6 6,-6 10,0 C6,2 -6,2 -10,0 Z" fill="#E9B15A" />
+          </g>
+          <g transform="translate(56 -64)">
+            <ellipse cx={0} cy={2} rx={15} ry={6} fill="rgba(60,40,20,0.16)" />
+            <ellipse cx={0} cy={0} rx={14} ry={5.5} fill="#FFFDF8" stroke="#E2D6C6" strokeWidth={0.8} />
+            <circle cx={-4} cy={-1} r={4} fill="#FFF8EA" stroke="#E6DCCB" strokeWidth={0.6} />
+            <circle cx={4} cy={-1} r={4} fill="#FFF8EA" stroke="#E6DCCB" strokeWidth={0.6} />
+          </g>
+        </>
+      ) : null}
       <g transform="translate(82 -70)">
         <path d="M-5,-8 Q0,-16 5,-8 Z" fill="#E3B65C" />
         <rect x={-6} y={-8} width={12} height={2.4} rx={1} fill="#C9963F" />
@@ -139,8 +143,12 @@ function Waiter() {
   );
 }
 
-/** Counters, staff and plants placed as depth-sorted sprites. */
-export const SceneProps = memo(function SceneProps() {
+/**
+ * Counters, staff and plants placed as depth-sorted sprites. The experience
+ * page's waiter scene animates its own waiter and dishes, so it can leave out
+ * the standing waiter and the plates drawn on the kitchen counter.
+ */
+export const SceneProps = memo(function SceneProps({ standingWaiter = true, platedDishes = true }: { standingWaiter?: boolean; platedDishes?: boolean }) {
   return (
     <>
       <Sprite x={236} y={212} left={-30} top={-94} width={60} height={100} className="staff">
@@ -153,11 +161,13 @@ export const SceneProps = memo(function SceneProps() {
         <Plant />
       </Sprite>
       <Sprite x={882} y={248} left={-100} top={-102} width={200} height={104}>
-        <KitchenCounter />
+        <KitchenCounter platedDishes={platedDishes} />
       </Sprite>
-      <Sprite x={736} y={252} left={-30} top={-94} width={60} height={100} className="staff">
-        <Waiter />
-      </Sprite>
+      {standingWaiter ? (
+        <Sprite x={736} y={252} left={-30} top={-94} width={60} height={100} className="staff">
+          <Waiter />
+        </Sprite>
+      ) : null}
       <Sprite x={50} y={872} depth={880} left={-72} top={-160} width={144} height={168}>
         <Plant big />
       </Sprite>

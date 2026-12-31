@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { SelectField, type SelectOption } from "@/components/ui/SelectField";
 import { RestaurantScene } from "@/features/restaurant-scene/RestaurantScene";
+import { IS_MOCK } from "@/config/appMode";
+import { getLiveApp } from "@/features/live/liveApp";
 import { playSound, useAudioUnlock } from "@/hooks/useSound";
 import { resetMockKitchen } from "@/services/mockRestaurantService";
 import { selectCartCount, useRestaurantStore } from "@/store/restaurantStore";
@@ -139,7 +141,8 @@ export function WelcomeControls() {
     startNavigation(() => router.push("/menu", { transitionTypes: ["nav-forward"] }));
   };
 
-  const hasSession = cartCount > 0 || placedOrder !== null || tableId !== null;
+  // A new visit mid-confirmation would hide its answer.
+  const hasSession = (cartCount > 0 || placedOrder !== null || tableId !== null) && orderStatus !== "confirming";
 
   return (
     <>
@@ -264,8 +267,13 @@ export function WelcomeControls() {
         cancelLabel="Keep visit"
         onCancel={() => setConfirmReset(false)}
         onConfirm={() => {
-          resetMockKitchen();
-          startNewSession();
+          if (IS_MOCK) {
+            resetMockKitchen();
+            startNewSession();
+          } else {
+            // Fresh kitchen stock in a new backend session; nothing from this visit is kept.
+            void getLiveApp().startNewVisit();
+          }
           setConfirmReset(false);
         }}
       />

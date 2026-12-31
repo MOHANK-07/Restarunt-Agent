@@ -14,7 +14,9 @@
   same request key (``replayed``), up to 16 KiB.
 
 The response reports what actually ran (``execution``): every node, tool and model
-step with its status, and the provider calls that were sent.
+step with its status, and the provider calls that were sent. The same turn is
+recorded, while it runs, as a run of the session's workflow history
+(``/api/workflow``); a replayed message is recorded as a replay with no new work.
 """
 
 import json
@@ -28,12 +30,14 @@ from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import SessionTokenDep, SettingsDep, no_store
 from app.api.sessions import session_errors
+from app.drafts import DraftRejected, DraftService, DraftView
 from app.errors import MAX_ERROR_DETAILS, VALIDATION_ERROR_MESSAGE, ApiError
 from app.llm.errors import AIError
 from app.llm.usage import MAX_STORED_RESULT_BYTES
 from app.orchestration import Orchestrator, TurnInProgress, TurnRequest, TurnResult
 from app.orchestration.recommend import RecommendationData
 from app.orchestration.tools import DraftData, OrdersData, ServiceData
+from app.pricing import CartRequestLine
 from app.schemas import (
     AIStatusResponse,
     AssistantAction,
@@ -46,6 +50,7 @@ from app.schemas import (
     CitationResponse,
     DraftLineResponse,
     DraftResponse,
+    DraftSyncRequest,
     ErrorDetail,
     ErrorResponse,
     ExecutionResponse,
@@ -53,9 +58,11 @@ from app.schemas import (
     OrderStatusSummary,
     PendingReviewResponse,
     RecommendationResponse,
+    ServiceClockResponse,
     ServiceRequestResponse,
     SuggestedActionResponse,
 )
+from app.seed import MENU_SEED
 
 logger = logging.getLogger(__name__)
 
@@ -274,6 +281,7 @@ def build_response(
             ai=ai,
         ),
         error=result.error,
+        service=ServiceClockResponse.model_validate(result.service) if result.service else None,
     )
 
 
@@ -355,6 +363,7 @@ async def message(
             ) as admission:
                 if admission.replayed:
                     replay = AssistantMessageResponse.model_validate(admission.result or {})
+                    await orchestrator.record_replay(token, admission.result)
                     return replay.model_copy(update={"replayed": True})
                 result = await orchestrator.handle(
                     token,
@@ -382,20 +391,17 @@ async def message(
             raise _ai_error(exc) from None
 
 
-@router.get(
-    "/draft",
-    summary="The caller's draft order, priced from the menu (never ordered by itself)",
-    responses={401: _ERRORS[401]},
-)
-async def get_draft(
-    request: Request, settings: SettingsDep, token: SessionTokenDep
-) -> DraftResponse:
-    drafts = getattr(request.app.state, "drafts", None)
+_FOOD_IDS = frozenset(item.id for item in MENU_SEED)
+
+
+def _drafts(request: Request) -> DraftService:
+    drafts: DraftService | None = getattr(request.app.state, "drafts", None)
     if drafts is None:
         raise ApiError(503, "service_unavailable", _UNAVAILABLE)
-    with session_errors(settings):
-        view = await run_in_threadpool(drafts.get, token)
-        reviewed = await _reviewed_revision(request, token)
+    return drafts
+
+
+def _draft_response(view: DraftView, reviewed_revision: int | None) -> DraftResponse:
     lines = view.quote.lines if view.quote is not None else ()
     return DraftResponse(
         revision=view.revision,
@@ -414,5 +420,78 @@ async def get_draft(
         total_servings=view.quote.total_servings if view.quote is not None else 0,
         total_paise=view.quote.total_paise if view.quote is not None else 0,
         special_instructions=view.special_instructions,
-        reviewed=reviewed is not None and reviewed == view.revision,
+        reviewed=reviewed_revision is not None and reviewed_revision == view.revision,
     )
+
+
+def _invalid_dishes(problems: list[tuple[int, str, str]]) -> ApiError:
+    return ApiError(
+        422,
+        "validation_error",
+        VALIDATION_ERROR_MESSAGE,
+        details=[
+            ErrorDetail(location=["body", "items", index, "foodId"], message=message, type=kind)
+            for index, kind, message in problems[:MAX_ERROR_DETAILS]
+        ],
+    )
+
+
+@router.get(
+    "/draft",
+    summary="The caller's draft order, priced from the menu (never ordered by itself)",
+    responses={401: _ERRORS[401]},
+)
+async def get_draft(
+    request: Request, settings: SettingsDep, token: SessionTokenDep
+) -> DraftResponse:
+    drafts = _drafts(request)
+    with session_errors(settings):
+        view = await run_in_threadpool(drafts.get, token)
+        reviewed = await _reviewed_revision(request, token)
+    return _draft_response(view, reviewed)
+
+
+@router.put(
+    "/draft",
+    summary="Make the draft the order the guest sees (dishes, servings and note)",
+    description=(
+        "The app sends this before a chat turn, so the assistant works on the order the "
+        "guest sees. Only dish IDs, serving counts and the note are accepted; prices come "
+        "from the menu. The same dishes and servings (in any order) with the same note "
+        "change nothing, so an open order review stays valid; any other change gives a "
+        "new revision and an open review must be repeated before confirming. Nothing is "
+        "ordered, reserved or deducted."
+    ),
+    responses={**_ERRORS, 422: {"model": ErrorResponse, "description": "Invalid body or dishes."}},
+)
+async def put_draft(
+    body: DraftSyncRequest, request: Request, settings: SettingsDep, token: SessionTokenDep
+) -> DraftResponse:
+    unknown = [
+        (index, "unknown_menu_item", "Not on the menu.")
+        for index, item in enumerate(body.items)
+        if item.food_id not in _FOOD_IDS
+    ]
+    if unknown:
+        raise _invalid_dishes(unknown)
+    drafts = _drafts(request)
+    lines = [CartRequestLine(food_id=item.food_id, servings=item.quantity) for item in body.items]
+    with session_errors(settings):
+        try:
+            change = await run_in_threadpool(
+                lambda: drafts.replace(
+                    token,
+                    lines,
+                    special_instructions=body.special_instructions,
+                    request_key=body.request_key,
+                )
+            )
+        except DraftRejected as exc:
+            index = next(
+                (i for i, item in enumerate(body.items) if item.food_id == exc.food_id), None
+            )
+            if index is None:
+                raise ApiError(422, "validation_error", exc.message) from None
+            raise _invalid_dishes([(index, exc.reason, exc.message)]) from None
+        reviewed = await _reviewed_revision(request, token)
+    return _draft_response(change.draft, reviewed)

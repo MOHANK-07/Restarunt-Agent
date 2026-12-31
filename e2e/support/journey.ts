@@ -223,3 +223,129 @@ export async function expectNoHorizontalOverflow(page: Page) {
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
     .toBeLessThanOrEqual(0);
 }
+
+// ---------------------------------------------------------------------------
+// Watch Your Order (/experience)
+
+/** The kitchen illustration (its sprites are hidden from assistive technology; this is its description). */
+export function kitchenScene(page: Page): Locator {
+  return page.getByRole("img", { name: /^Illustration of Baratie's kitchen preparing your order/ });
+}
+
+/** The dishes on the scene's serving counter (or in a cook's hands) and their pieces: [foodId, pieces, state]. */
+export async function scenePlates(page: Page): Promise<[string, number, string][]> {
+  return page
+    .locator(".kitchen .k-plate")
+    .evaluateAll((plates) => plates.filter((el) => el.closest("[hidden], [style*='display: none']") === null).map((el) => [(el as HTMLElement).dataset.foodId ?? "", Number((el as HTMLElement).dataset.pieces), (el as HTMLElement).dataset.state ?? ""] as [string, number, string]));
+}
+
+/** The visit's dining state as stored in this tab (mock build). */
+export function storedSession(page: Page): Promise<string | null> {
+  return page.evaluate(() => window.sessionStorage.getItem("baratie:session"));
+}
+
+/** Records every value the kitchen scene's `data-step` takes, from page load on. */
+export async function recordKitchenSteps(page: Page) {
+  await page.addInitScript(() => {
+    const steps: string[] = [];
+    (window as unknown as { __kitchenSteps: string[] }).__kitchenSteps = steps;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const el = record.target as HTMLElement;
+        if (!el.classList?.contains("kitchen")) continue;
+        const step = el.dataset.step;
+        if (step && steps[steps.length - 1] !== step) steps.push(step);
+      }
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-step"] });
+  });
+  return {
+    steps: () => page.evaluate(() => [...(window as unknown as { __kitchenSteps: string[] }).__kitchenSteps]),
+    clear: () => page.evaluate(() => (window as unknown as { __kitchenSteps: string[] }).__kitchenSteps.splice(0)),
+  };
+}
+
+export const KITCHEN_STEPS = ["ticket", "acknowledge", "walk", "cook", "plate", "serve", "done"];
+
+// ---------------------------------------------------------------------------
+// Watch Your Order: the Waiter tab
+
+export function waiterScene(page: Page): Locator {
+  return page.getByRole("img", { name: /^Illustration of the restaurant floor/ });
+}
+
+export async function openWaiterTab(page: Page) {
+  await page.getByRole("tab", { name: "Waiter" }).click();
+  await expect(waiterScene(page)).toBeVisible();
+}
+
+/** A service button ("Bring water", ...), whatever state its name adds. */
+export function serviceButton(page: Page, action: string): Locator {
+  return page.getByRole("group", { name: "Table service requests" }).getByRole("button", { name: new RegExp(`^${action}`) });
+}
+
+export function serviceNotice(page: Page): Locator {
+  return page.getByTestId("service-notice").filter({ visible: true });
+}
+
+/** What the waiter scene shows: its table, what it is doing and what is on the guests' table. */
+export async function waiterSceneState(page: Page) {
+  return page.locator(".waiter-scene").filter({ visible: true }).evaluate((root) => {
+    const el = root as HTMLElement;
+    const onTable = [...el.querySelectorAll<HTMLElement>(".w-table-item[data-state='on']")].map((item) => ({
+      item: item.dataset.item ?? "",
+      foodId: item.dataset.foodId ?? null,
+      fill: item.dataset.fill ?? null,
+    }));
+    return { table: el.dataset.table, guests: Number(el.dataset.guests), activity: el.dataset.activity, step: el.dataset.step, playback: el.dataset.playback, onTable };
+  });
+}
+
+/** Records every value the waiter scene's `data-activity` takes, from page load on. */
+export async function recordWaiterActivity(page: Page) {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __waiterActivity: string[] }).__waiterActivity = seen;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const el = record.target as HTMLElement;
+        if (!el.classList?.contains("waiter-scene")) continue;
+        const value = `${el.dataset.activity}:${el.dataset.step}`;
+        if (seen[seen.length - 1] !== value) seen.push(value);
+      }
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-activity", "data-step"] });
+  });
+  return {
+    /** Distinct activities in order, e.g. ["delivery", "none", "bill", "none"]. */
+    activities: () =>
+      page.evaluate(() => {
+        const out: string[] = [];
+        for (const value of (window as unknown as { __waiterActivity: string[] }).__waiterActivity) {
+          const activity = value.split(":")[0];
+          if (out[out.length - 1] !== activity) out.push(activity);
+        }
+        return out;
+      }),
+    steps: (activity: string) =>
+      page.evaluate((wanted) => {
+        const out: string[] = [];
+        for (const value of (window as unknown as { __waiterActivity: string[] }).__waiterActivity) {
+          const [a, step] = value.split(":");
+          if (a === wanted && out[out.length - 1] !== step) out.push(step);
+        }
+        return out;
+      }, activity),
+    clear: () => page.evaluate(() => (window as unknown as { __waiterActivity: string[] }).__waiterActivity.splice(0)),
+  };
+}
+
+/** The order as stored in this tab (mock build): watching or table service must never change it. */
+export async function storedOrder(page: Page) {
+  const raw = await page.evaluate(() => window.sessionStorage.getItem("baratie:session"));
+  const state = (JSON.parse(raw ?? "{}") as { state?: Record<string, unknown> }).state ?? {};
+  return { cart: state.cart, placedOrder: state.placedOrder, orderStatus: state.orderStatus, specialInstructions: state.specialInstructions, tableId: state.tableId, guestCount: state.guestCount };
+}
+
+/** Service requests the in-tab mock recorded. */
+export function mockServiceRequests(page: Page): Promise<{ kind: string; tableId: string }[]> {
+  return page.evaluate(() => (JSON.parse(window.sessionStorage.getItem("baratie:mock-kitchen") ?? "{}") as { serviceRequests?: { kind: string; tableId: string }[] }).serviceRequests ?? []);
+}

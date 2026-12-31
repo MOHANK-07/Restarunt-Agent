@@ -11,9 +11,17 @@ dishes are shown, and recommendations say which dishes were left out because
 their descriptions name the allergen, never that the others are safe. Weather is
 always named with its source: live, scripted, an assumed fallback, or the
 condition the guest asked about.
+
+Times come from the turn's server clock reading (``app.service_hours.ClockData``)
+and each dish's service hours from the kitchen tools that used that reading. A dish
+outside its hours is said to be not served now, with the menus it is on, when it is
+next served and dishes served now instead (already filtered for the guest's
+vegetarian preference and allergies; none are offered for an unverified diet).
+While the kitchen is not taking orders, every order-related reply says so first.
 """
 
 from collections.abc import Mapping, Sequence
+from datetime import datetime
 from typing import cast
 
 from app.kitchen import LineStatus
@@ -28,8 +36,14 @@ from app.orchestration.state import (
     Plan,
     Reply,
     TurnStatus,
+    diets_of,
 )
-from app.orchestration.supervisor import CLARIFY_UNCLEAR, GROUP_NOTE_START, SERVICE_LABELS
+from app.orchestration.supervisor import (
+    CLARIFY_UNCLEAR,
+    GROUP_NOTE_START,
+    SERVICE_LABELS,
+    diet_names,
+)
 from app.orchestration.tools import (
     AvailabilityData,
     DishAvailability,
@@ -38,11 +52,15 @@ from app.orchestration.tools import (
     MenuData,
     OrdersData,
     ServiceData,
+    named_in,
 )
 from app.orchestration.weather import WeatherInfo
 from app.rag.answer import SAFETY_NOTICE
 from app.rag.corpus import Corpus
-from app.rag.menu_knowledge import SPICE_LABELS
+from app.rag.menu_knowledge import ALLERGEN_TERMS, SPICE_LABELS
+from app.service_hours import ClockData, clock_text
+
+HOURS_SOURCE = "service_hours#service-times"
 
 GREETING = (
     "Hello, I'm Aaru, Baratie's assistant. I can suggest dishes, check whether a dish is "
@@ -185,8 +203,29 @@ def _join(items: Sequence[str], word: str = "and") -> str:
 # --- Kitchen and menu ---------------------------------------------------------------------
 
 
-def _dish_availability(dish: DishAvailability) -> str:
+def _time_of(iso: str | None) -> str | None:
+    if not iso:
+        return None
+    local = datetime.fromisoformat(iso)
+    return clock_text(local.hour * 60 + local.minute)
+
+
+def _not_served(name: str, hours: Mapping[str, object]) -> str:
+    text = f"{name}: not served now. It's on {hours['hours_text']}."
+    if hours.get("next_text"):
+        text += f" Next served from {hours['next_text']}."
+    return text
+
+
+def _dish_availability(dish: DishAvailability, *, diet_checked: bool = True) -> str:
     name, status, asked, minutes = dish["name"], dish["status"], dish["servings"], dish["minutes"]
+    hours = dish.get("hours")
+    if hours is not None and not hours["served_now"]:
+        text = _not_served(name, hours)
+        alternatives = [alt["name"] for alt in dish.get("alternatives") or []]
+        if alternatives and diet_checked:
+            text += f" Served now instead: {_join(alternatives)}."
+        return text
     if status == LineStatus.AVAILABLE and minutes is not None:
         return f"{name}: available, {_servings(asked)} in about {_minutes(minutes)}."
     if status == LineStatus.PARTIALLY_READY and minutes is not None:
@@ -201,17 +240,93 @@ def _dish_availability(dish: DishAvailability) -> str:
     return f"{name}: not available right now."
 
 
-def _availability_text(data: AvailabilityData) -> str:
-    return "\n".join(_dish_availability(dish) for dish in data["dishes"])
+def _availability_text(data: AvailabilityData, *, diet_checked: bool = True) -> str:
+    return "\n".join(_dish_availability(dish, diet_checked=diet_checked) for dish in data["dishes"])
+
+
+def _dish_hours_text(data: AvailabilityData) -> str:
+    """For "when is it served?": each dish's menus, and whether it is served now."""
+    lines = []
+    for dish in data["dishes"]:
+        hours = dish.get("hours")
+        if hours is None or not hours["served_now"]:
+            continue  # the availability line says when it is served
+        until = _time_of(hours.get("served_until"))
+        now = f", and it's being served now (until {until})" if until else ""
+        lines.append(f"{dish['name']} is on {hours['hours_text']}{now}.")
+    return "\n".join(lines)
+
+
+def service_text(clock: ClockData) -> str:
+    """The service running at the clock reading, or when orders start again."""
+    if clock["ordering_open"]:
+        label = (clock["period_label"] or "").lower()
+        demo = (
+            " (demo hours: the night menu, kept open overnight so the demo can be tried at "
+            "any time)"
+            if clock.get("period_demo")
+            else ""
+        )
+        if clock.get("always_open"):
+            return (
+                f"The {label} menu{demo} is being served until {clock['period_until']}, and "
+                "the kitchen takes orders around the clock."
+            )
+        return (
+            f"The {label} menu is being served until {clock['period_until']}, and the kitchen "
+            f"takes orders until {clock['last_orders']}."
+        )
+    again = (
+        f" Orders start again at {clock['next_opening_text']}."
+        if clock["next_opening_text"]
+        else ""
+    )
+    if clock["phase"] == "last_orders_passed":
+        return (
+            f"The kitchen stopped taking orders at {clock['last_orders']}; the dining room is "
+            f"open until {clock['dining_closes']}.{again}"
+        )
+    return (
+        f"Baratie is closed now: the dining room opens at {clock['first_order']} and closes "
+        f"at {clock['dining_closes']}.{again}"
+    )
+
+
+def hours_answer(question: str, clock: ClockData) -> str:
+    """The answer to a time or "are you open" question, from the clock reading alone."""
+    now = f"It's {clock['time_text']} on {clock['day_text']} at Baratie (India Standard Time)."
+    if question == "open":
+        verdict = (
+            "Yes, we're open and taking orders."
+            if clock["ordering_open"]
+            else "We're not taking orders right now."
+        )
+        return f"{verdict} {now} {service_text(clock)}"
+    return f"{now} {service_text(clock)}"
+
+
+def closed_text(clock: ClockData) -> str:
+    """Said first in every order-related reply while the kitchen is not taking orders."""
+    return f"It's {clock['time_text']} at Baratie. {service_text(clock)}"
 
 
 def _menu_text(data: MenuData) -> str:
     dishes = data["dishes"]
+    period = (data.get("filters") or {}).get("period")
     if not dishes:
+        if data.get("no_service"):
+            return "No menu is being served right now, so there is nothing to order yet."
         return "No dishes on the menu match that."
     lines = []
+    if period and (label := data.get("period_text")):
+        lines.append(f"From {label}:")
     for dish in dishes:
-        state = "available now" if dish["available"] else "not available right now"
+        hours = dish.get("hours")
+        if hours is not None and not hours["served_now"]:
+            later = f", next from {hours['next_text']}" if hours.get("next_text") else ""
+            state = f"not served now{later}"
+        else:
+            state = "available now" if dish["available"] else "not available right now"
         lines.append(
             f"{dish['name']} ({dish['food_type']}, {dish['serving_unit'].lower()}): "
             f"{rupees(dish['price_paise'])}, {state}."
@@ -219,6 +334,60 @@ def _menu_text(data: MenuData) -> str:
     if data["total"] > len(dishes):
         lines.append(f"…and {data['total'] - len(dishes)} more.")
     return "\n".join(lines)
+
+
+_GROUP_LABELS = {group.id: group.label for group in ALLERGEN_TERMS}
+
+
+def menu_allergy_text(data: MenuData, constraints: Constraints) -> str:
+    """Which listed dishes were left out for a stated allergy, and which shown dishes (named
+    by the guest) name one. Never says that any dish is safe."""
+    parts = []
+    excluded = data.get("allergy_excluded") or []
+    if excluded:
+        allergies = constraints["allergies"]
+        names = _join([_ALLERGEN_NAMES[name] for name in allergies])
+        parts.append(
+            f"Because you told me about an allergy to {names}, I left out "
+            f"{_join(excluded)}: {'its' if len(excluded) == 1 else 'their'} menu "
+            f"{'description names' if len(excluded) == 1 else 'descriptions name'} "
+            f"{'it' if len(allergies) == 1 else 'one of them'}. Menu descriptions are not "
+            "complete ingredient lists, so the dishes shown are not confirmed free of it."
+        )
+    for dish in data["dishes"]:
+        if named := dish.get("named_allergens"):
+            labels = _join([_GROUP_LABELS.get(group, group) for group in named])
+            parts.append(f"{dish['name']}'s menu description names {labels}.")
+    return " ".join(parts)
+
+
+def draft_conflict_text(
+    data: DraftData, plan: Plan, constraints: Constraints, corpus: Corpus
+) -> str:
+    """For dishes the guest added by name: which stated allergens their menu descriptions
+    name, and that a stated diet is not verified. The change is kept; nothing is called safe."""
+    added = [op["food_id"] for op in plan["draft_ops"] if op["kind"] in ("add", "set")]
+    in_draft = {line["food_id"] for line in data["lines"]}
+    dishes = [corpus.dishes[food_id] for food_id in dict.fromkeys(added) if food_id in in_draft]
+    if not dishes:
+        return ""
+    parts = []
+    allergies = set(constraints["allergies"])
+    for dish in dishes:
+        named = sorted(allergies & set(named_in(dish.name, dish.description, dish.tags)[0]))
+        if named:
+            labels = _join([_GROUP_LABELS.get(group, group) for group in named])
+            parts.append(
+                f"{dish.name}'s menu description names {labels}, which you told me you're "
+                "allergic to."
+            )
+    if diets := diets_of(constraints):
+        names = _join([dish.name for dish in dishes])
+        parts.append(
+            f"Baratie doesn't verify dishes for your {diet_names(diets)} diet, so please check "
+            f"{names} with a staff member before you order."
+        )
+    return " ".join(parts)
 
 
 def _aspect_text(data: MenuData, aspect: str) -> str:
@@ -363,6 +532,14 @@ def _misses_text(data: RecommendationData) -> list[str]:
             f"{miss['name']} fits otherwise, but {_over(criteria, miss['misses'], value)}."
         )
     for dish in data["unavailable"]:
+        hours = dish.get("hours")
+        if hours:
+            later = f" (next from {hours['next_text']})" if hours.get("next_text") else ""
+            lines.append(
+                f"{dish['name']} would fit, but it isn't served now: it's on "
+                f"{hours['hours_text']}{later}."
+            )
+            continue
         state = "sold out" if dish["status"] == "sold_out" else "not available"
         lines.append(f"{dish['name']} would fit, but it is {state} right now.")
     return lines
@@ -380,10 +557,15 @@ def _allergy_text(data: RecommendationData, constraints: Constraints) -> str:
     return "You mentioned an allergy but not which one, so I couldn't leave any dish out."
 
 
-def _recommendation_text(data: RecommendationData, constraints: Constraints) -> str:
+def _recommendation_text(
+    data: RecommendationData, constraints: Constraints, clock: ClockData | None = None
+) -> str:
     criteria = data["criteria"]
     summary = criteria_summary(criteria)
     parts = [_weather_intro(data["weather"], criteria, data["weather_relaxed"])]
+    if clock is not None and clock["ordering_open"] and data["choices"]:
+        label = (clock["period_label"] or "").lower()
+        parts.append(f"It's {clock['time_text']}, so these are from the {label} menu.")
     if data["choices"]:
         parts.append(
             f"Here are suggestions ({summary}):" if summary else "Here are some suggestions:"
@@ -432,6 +614,12 @@ def _constraints_text(constraints: Constraints) -> str:
         parts.append("I'll suggest vegetarian dishes unless you ask otherwise.")
     if (spice := constraints["spice"]) is not None:
         parts.append(f"I'll keep to {spice.replace('_', ' ')} dishes unless you ask otherwise.")
+    if diets := diets_of(constraints):
+        parts.append(
+            f"I've noted that you follow a {diet_names(diets)} diet for this visit. Baratie "
+            "doesn't verify dishes for it, so I won't suggest dishes; a staff member can "
+            "check them for you."
+        )
     return " ".join(parts)
 
 
@@ -509,6 +697,17 @@ def _service_text(data: ServiceData) -> str:
     return " ".join(parts)
 
 
+def _ordering_turn(plan: Plan) -> bool:
+    """A turn about ordering food now: lookups, suggestions, additions, placing an order."""
+    adds = any(op["kind"] in ("add", "set") for op in plan["draft_ops"])
+    return bool(
+        {"availability", "menu", "kitchen"} & set(plan["branches"])
+        or plan["recommendation"] is not None
+        or adds
+        or "order" in plan["deferred"]
+    )
+
+
 def _ok(result: BranchResult | None) -> bool:
     return result is not None and result["status"] == "completed" and result["data"] is not None
 
@@ -520,6 +719,7 @@ def compose(
     corpus: Corpus,
     *,
     guest_count: int = 1,
+    clock: ClockData | None = None,
 ) -> Reply:
     """The reply to the guest and the outcome of every operation the plan named."""
     parts: list[str] = []
@@ -528,6 +728,21 @@ def compose(
     knowledge_citations: list[dict[str, object]] = []  # already listed in the answer's text
     shows_dishes = False
     notice_given = False
+    hours_question = plan.get("hours")
+
+    if clock is not None and hours_question in ("time", "open"):
+        operations["service_hours"] = "completed"
+        parts.append(hours_answer(hours_question, clock))
+        citations += _citations(corpus, [HOURS_SOURCE])
+    elif hours_question in ("time", "open"):
+        operations["service_hours"] = "failed"
+        parts.append("I couldn't check the time just now. Please try again.")
+    elif clock is not None and not clock["ordering_open"] and _ordering_turn(plan):
+        parts.append(closed_text(clock))
+        citations += _citations(corpus, [HOURS_SOURCE])
+    if future := plan.get("future_meal"):
+        parts.append(future)
+        citations += _citations(corpus, [HOURS_SOURCE])
 
     if plan["constraints_changed"]:
         parts.append(_constraints_text(constraints))
@@ -549,7 +764,7 @@ def compose(
         if _ok(result):
             operations["recommendation"] = "completed"
             data = cast(RecommendationData, result["data"])  # type: ignore[index]
-            parts.append(_recommendation_text(data, constraints))
+            parts.append(_recommendation_text(data, constraints, clock))
             grouped = any(note.startswith(GROUP_NOTE_START) for note in plan["notes"])
             if data["choices"] and guest_count > 1 and not grouped:
                 parts.append(
@@ -578,8 +793,14 @@ def compose(
         operations[branch] = "completed"
         assert result is not None and result["data"] is not None
         if branch == "availability":
-            parts.append(_availability_text(cast(AvailabilityData, result["data"])))
+            found = cast(AvailabilityData, result["data"])
+            if hours_question == "dish" and (when := _dish_hours_text(found)):
+                parts.append(when)
+            parts.append(_availability_text(found, diet_checked=not diets_of(constraints)))
             shows_dishes = True
+            if any(dish.get("hours") and not dish["hours"]["served_now"]  # type: ignore[index]
+                   for dish in found["dishes"]) or hours_question == "dish":  # fmt: skip
+                citations += _citations(corpus, [HOURS_SOURCE])
         elif branch == "menu":
             menu = cast(MenuData, result["data"])
             if plan["aspect"]:
@@ -588,7 +809,13 @@ def compose(
                 citations += _citations(corpus, [source])
             else:
                 parts.append(_menu_text(menu))
-            shows_dishes = bool(menu["dishes"])
+                if menu["filters"].get("period"):
+                    citations += _citations(corpus, [HOURS_SOURCE])
+            if allergy_note := menu_allergy_text(menu, constraints):
+                parts.append(allergy_note)
+                citations += _citations(corpus, ALLERGY_SOURCES)
+            # Leaving dishes out for an allergy is a statement about dishes: the notice follows.
+            shows_dishes = bool(menu["dishes"] or menu.get("allergy_excluded"))
         else:
             knowledge = cast(KnowledgeData, result["data"])
             if text := _knowledge_text(knowledge):
@@ -605,6 +832,12 @@ def compose(
             data_draft = cast(DraftData, result["data"])  # type: ignore[index]
             operations["draft"] = "rejected" if data_draft["rejected"] else "completed"
             parts.append(_draft_text(data_draft, plan, guest_count))
+            named = not data_draft["rejected"] and plan["selection"] is None
+            if named and (conflict := draft_conflict_text(data_draft, plan, constraints, corpus)):
+                parts.append(conflict)
+                shows_dishes = True  # the allergen notice follows
+                if constraints["allergies"]:
+                    citations += _citations(corpus, ALLERGY_SOURCES)
         else:
             operations["draft"] = "failed"
             parts.append(FAILED_TEXT["draft"])

@@ -1,7 +1,7 @@
 ---
 id: restaurant_faq
 title: Frequently asked questions
-version: 1
+version: 3
 topic: faq
 ---
 
@@ -27,7 +27,11 @@ Each dish shows a spice level from 0 to 3 on the menu: 0 is not spicy, 1 is mild
 
 ## Are breakfast dishes served all day? {#breakfast-all-day}
 
-Yes. Breakfast dishes such as idli, dosa, pongal and poori are served whenever the dining room is open.
+Not all of them. Idli, masala dosa and medu vada are served at every menu while the kitchen takes orders. Plain dosa, ghee roast dosa and onion uttapam are on the morning, evening, night and overnight menus, but not at lunch. Pongal and poori are breakfast only: they are served on the morning menu, from 7:00 AM to 11:00 AM. Aaru checks the restaurant's clock when you order and tells you when a dish is served next.
+
+## What is served at different times of the day? {#menus-by-time}
+
+Baratie serves five menus a day: breakfast in the morning, lunch with meals and biryani in the afternoon, tiffin and snacks in the evening, dinner with biryani, parotta and curries at night, and the overnight menu from 10:30 PM to 7:00 AM. The overnight menu is demo hours: it serves exactly the night menu, so there is always something to order. Drinks and desserts are served all day. Ask Aaru what is being served now, or what is on the morning, afternoon, evening, night or overnight menu.
 
 ## Do I need an account to order? {#no-account}
 

@@ -6,10 +6,11 @@ import { playSound } from "@/hooks/useSound";
 import { assistantService } from "@/services/assistantService";
 import { orderService } from "@/services/orderService";
 import { useRestaurantStore } from "@/store/restaurantStore";
-import type { AssistantMessage, DecisionMessage, ProgressMessage, QuickAction, TextMessage } from "@/types/assistant";
+import type { AssistantMessage, ConfirmationMessage, DecisionMessage, ProgressMessage, QuickAction, TextMessage } from "@/types/assistant";
 import type { FoodItem } from "@/types/menu";
 import type { KitchenReviewResult, OrderDraft, OrderSnapshot, PlacedOrder } from "@/types/order";
 import { buildSnapshot, orderFingerprint } from "@/utils/cartCalculations";
+import type { AssistantFlow } from "./flow";
 
 let messageCounter = 0;
 const newId = () => `m${Date.now().toString(36)}${(messageCounter++).toString(36)}`;
@@ -41,11 +42,12 @@ function roundUpTo5(value: number) {
 const RESUMABLE = ["awaiting_customer", "ready_to_confirm", "error"] as const;
 
 /**
- * Orchestrates the conversation with Aaru: kitchen review, customer
- * decisions, confirmation and cancellation. All backend work goes through the
- * service layer; this hook only turns results into messages and state.
+ * MOCK mode: orchestrates the conversation with Aaru against the simulated
+ * kitchen: review, customer decisions, confirmation and cancellation. All
+ * backend work goes through the service layer; this hook only turns results
+ * into messages and state. Live mode uses useLiveAssistantFlow instead.
  */
-export function useAssistantFlow(menu: ReadonlyMap<string, FoodItem>) {
+export function useAssistantFlow(menu: ReadonlyMap<string, FoodItem>): AssistantFlow {
   const abortRef = useRef<AbortController | null>(null);
   const confirmingRef = useRef(false);
   const [typing, setTyping] = useState(false);
@@ -299,11 +301,18 @@ export function useAssistantFlow(menu: ReadonlyMap<string, FoodItem>) {
   };
 
   return {
+    mode: "mock",
+    chat: null,
     typing,
+    savingMessageId: null,
+    confirming: false,
+    cancelling: false,
+    canCancel: null,
     runReview,
     chooseServing,
     replaceSoldOut,
     removeSoldOut,
+    reduceItem: () => undefined,
     continueBusy,
     retry,
     confirm,
@@ -311,8 +320,9 @@ export function useAssistantFlow(menu: ReadonlyMap<string, FoodItem>) {
     sendMessage,
     runQuickAction,
     decisionIsLive,
+    confirmationIsLive: (message: ConfirmationMessage) => isCurrent(message.reviewId),
     isCurrent,
   };
 }
 
-export type AssistantFlow = ReturnType<typeof useAssistantFlow>;
+export type { AssistantFlow };

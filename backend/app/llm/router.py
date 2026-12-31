@@ -129,12 +129,21 @@ class LLMRouter:
             except asyncio.CancelledError:
                 # The request was sent, so it counts even though nobody waits for it.
                 budget.record_call(
-                    CallRecord(name, adapter.model, ErrorKind.TIMEOUT, Usage(), self._ms(started))
+                    CallRecord(
+                        name,
+                        adapter.model,
+                        ErrorKind.TIMEOUT,
+                        Usage(),
+                        self._ms(started),
+                        fallback=failed_once,
+                    )
                 )
                 raise
             else:
                 duration = self._ms(started)
-                budget.record_call(CallRecord(name, reply.model, "ok", reply.usage, duration))
+                budget.record_call(
+                    CallRecord(name, reply.model, "ok", reply.usage, duration, fallback=failed_once)
+                )
                 logger.info(
                     "AI call provider=%s model=%s outcome=ok input_tokens=%s output_tokens=%s "
                     "duration_ms=%d",
@@ -156,7 +165,7 @@ class LLMRouter:
                     duration_ms=duration,
                     fallback=failed_once,
                 )
-            self._record_failure(budget, adapter, error, started)
+            self._record_failure(budget, adapter, error, started, fallback=failed_once)
             attempts.append((name, error.kind))
             if not error.fallback_allowed:
                 break
@@ -182,10 +191,19 @@ class LLMRouter:
         adapter: ProviderAdapter,
         error: ProviderError,
         started: float,
+        *,
+        fallback: bool = False,
     ) -> None:
         duration = self._ms(started)
         budget.record_call(
-            CallRecord(adapter.name, adapter.model, error.kind, error.usage or Usage(), duration)
+            CallRecord(
+                adapter.name,
+                adapter.model,
+                error.kind,
+                error.usage or Usage(),
+                duration,
+                fallback=fallback,
+            )
         )
         cooldown = cooldown_seconds(error)
         if cooldown > 0:

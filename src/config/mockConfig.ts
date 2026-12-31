@@ -38,6 +38,8 @@ export const MOCK_CONFIG = {
   /** Shorter re-check after the customer swaps or removes a dish. */
   recheckStepDelays: [350, 450, 450, 350] as const,
   confirmDelayMs: 1000,
+  /** A table service request (water, bill, ...). */
+  serviceDelayMs: 450,
   cancelDelayMs: 450,
   menuLatencyMs: 280,
   assistantReplyDelayMs: 850,

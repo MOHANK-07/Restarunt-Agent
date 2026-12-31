@@ -286,8 +286,9 @@ SPICE_PREFERENCES = ("not_spicy", "mild", "spicy", "very_spicy")
 class SessionPreference(Base):
     """Constraints the guest stated in one session, written by ``app.orchestration.preferences``.
 
-    ``allergies`` holds canonical allergen names only, never free text. Only the
-    caller's own session row is ever read or written.
+    ``allergies`` holds canonical allergen names only, never free text; ``diets`` the
+    unverified diets the guest said they follow (``UnverifiedDiet`` names), NULL in rows
+    from before schema 9. Only the caller's own session row is ever read or written.
     """
 
     __tablename__ = "session_preferences"
@@ -305,6 +306,7 @@ class SessionPreference(Base):
     allergy_mentioned: Mapped[bool]
     food_type: Mapped[str | None] = mapped_column(String(8))
     spice: Mapped[str | None] = mapped_column(String(16))
+    diets: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
 

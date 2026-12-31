@@ -101,6 +101,23 @@ class NothingToReview(OrderError):
         self.message = self._MESSAGES.get(reason, "Your order cannot be reviewed right now.")
 
 
+class OrderingClosed(OrderError):
+    """The kitchen is not taking orders at this time (``app.service_hours``). Nothing
+    was reviewed or changed. ``service`` is the clock reading it was refused at."""
+
+    code = "ordering_closed"
+
+    def __init__(self, service: dict[str, object]) -> None:
+        super().__init__()
+        self.service = service
+        opening = service.get("next_opening_text")
+        again = f" Orders start again at {opening}." if opening else ""
+        self.message = (
+            f"The kitchen has stopped taking orders for now (last orders "
+            f"{service.get('last_orders')}).{again}"
+        )
+
+
 class OrderNotFound(OrderError):
     code = "order_not_found"
     message = "No such order in this visit."

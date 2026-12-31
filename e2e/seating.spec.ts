@@ -68,3 +68,27 @@ test("changing table and guests after seating keeps the order", async ({ page })
   await expect(page.getByRole("link", { name: /^Change table or guests/ })).toContainText("Table 6 · 4 Guests");
   await expectTotal(orderPanel(page), "₹25");
 });
+
+test.describe("with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("changing the table while the party is still walking sends all four guests to the new table, once each", async ({ page }) => {
+    const guests = page.locator(".scene .guest");
+    await openWelcome(page);
+    await sceneTable(page, 3).click();
+    await chooseGuests(page, 4);
+    await expect(guests).toHaveCount(4);
+    // Mid-walk: guests are on their way and nobody is seated at Table 3 yet.
+    await expect(page.locator('.scene .guest[data-pose="walk"]').first()).toBeAttached();
+    await expect(seatingStatus(page)).toHaveText("");
+
+    await sceneTable(page, 6).click();
+    await expect(sceneTable(page, 6)).toHaveAttribute("aria-pressed", "true");
+    await expect(sceneTable(page, 3)).toHaveAttribute("aria-pressed", "false");
+    await expect(seatingStatus(page)).toHaveText(seatedText(6, 4), { timeout: 20_000 });
+    await expect(guests).toHaveCount(4);
+    await expect(page.locator('.scene .guest[data-pose="sit"]')).toHaveCount(4);
+    await expect(page.locator('.scene .guest[data-pose="walk"]')).toHaveCount(0);
+    await expect(page.getByText("Table 6 · 4 Guests", { exact: true })).toBeVisible();
+  });
+});

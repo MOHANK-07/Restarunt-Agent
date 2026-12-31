@@ -1,0 +1,71 @@
+/*
+ * The workflow graph's motion. State is shown by colour, icon and text; motion
+ * only adds emphasis (a running node pulses, the connector into it flows, a
+ * node appears as it is reached) and is off with reduced motion.
+ */
+.wf-node {
+  transition:
+    background-color 260ms var(--ease-out-soft),
+    border-color 260ms var(--ease-out-soft),
+    box-shadow 260ms var(--ease-out-soft),
+    opacity 260ms var(--ease-out-soft);
+}
+.wf-node[data-state="running"] {
+  animation: wf-pulse 1.4s ease-out infinite;
+}
+.wf-node[data-fresh="true"] {
+  animation: wf-appear 420ms var(--ease-out-soft) both;
+}
+.wf-node[data-fresh="true"][data-state="running"] {
+  animation:
+    wf-appear 420ms var(--ease-out-soft) both,
+    wf-pulse 1.4s ease-out 420ms infinite;
+}
+@keyframes wf-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(2 132 199 / 0.4); }
+  100% { box-shadow: 0 0 0 9px rgb(2 132 199 / 0); }
+}
+@keyframes wf-appear {
+  from { opacity: 0.2; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.wf-link {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.wf-link[data-state="done"] { stroke: rgb(74 65 59 / 0.35); }
+.wf-link[data-state="active"] {
+  stroke: rgb(2 132 199 / 0.85);
+  stroke-dasharray: 5 5;
+  animation: wf-flow 0.8s linear infinite;
+}
+.wf-link[data-state="pending"] {
+  stroke: rgb(117 109 102 / 0.3);
+  stroke-dasharray: 3 5;
+}
+@keyframes wf-flow {
+  to { stroke-dashoffset: -20; }
+}
+
+.wf-live-dot {
+  animation: wf-blink 1.6s ease-in-out infinite;
+}
+@keyframes wf-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-node,
+  .wf-node[data-state="running"],
+  .wf-node[data-fresh="true"],
+  .wf-node[data-fresh="true"][data-state="running"],
+  .wf-link[data-state="active"],
+  .wf-live-dot {
+    animation: none;
+    transition: none;
+  }
+}

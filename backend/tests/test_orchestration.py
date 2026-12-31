@@ -140,7 +140,10 @@ def test_messages_route_to_their_intent_without_a_model_call(
     assert (result.intent, result.route, result.status) == (intent, "rules", status)
     assert list(result.results) == branches
     assert names(result) == ["supervisor", *branches, "respond"]
-    assert names(result, "tool") == branches  # one call per branch that ran, none otherwise
+    # One call per branch that ran, none otherwise; an order-related turn reads the server
+    # clock first (app.service_hours), a local read recorded as a tool step.
+    clock = ["clock"] if {"availability", "menu", "draft", "orders"} & set(branches) else []
+    assert names(result, "tool") == [*clock, *branches]
     assert result.provider_calls == 0 and world.providers.requests == []
     assert result.reply
 
@@ -199,7 +202,8 @@ def test_availability_comes_from_the_kitchen_engine_for_this_session(world: Worl
 
     result = asyncio.run(world.orchestrator.handle(token, {"action": action}))
 
-    dish = result.results["availability"]["data"]["dishes"][0]  # type: ignore[index]
+    dish = dict(result.results["availability"]["data"]["dishes"][0])  # type: ignore[index]
+    assert dish.pop("hours")["served_now"] is True  # this suite's all-day service
     # The spec example: 6 idlis, 5 ready, one 12-minute batch after a 5-minute queue.
     assert dish == {
         "food_id": "idli",
@@ -253,7 +257,7 @@ def test_a_mixed_question_runs_kitchen_and_knowledge_branches_and_joins(world: W
 
     assert result.intents == (Intent.AVAILABILITY_QUERY, Intent.RESTAURANT_POLICY)
     assert result.operations == {"availability": "completed", "knowledge": "completed"}
-    assert sorted(names(result, "tool")) == ["availability", "knowledge"]
+    assert sorted(names(result, "tool")) == ["availability", "clock", "knowledge"]
     assert names(result)[0] == "supervisor" and names(result)[-1] == "respond"
     assert "Masala Dosa: available" in result.reply
     assert "UPI" in result.reply and "Sources:" in result.reply
@@ -337,7 +341,9 @@ def test_the_tool_call_budget_limits_branches(world: World) -> None:
     assert result.status == "partial"
     errors = sorted(str(result.results[b]["error"]) for b in ("availability", "knowledge"))  # type: ignore[index]
     assert errors == ["None", "budget_tool_calls"]
-    assert len(names(result, "tool")) == 1  # the refused branch never called its tool
+    # The refused branch never called its tool; the clock read spends no tool call.
+    tools = names(result, "tool")
+    assert tools[0] == "clock" and len(tools) == 2
 
 
 def test_running_out_of_steps_stops_the_turn_and_keeps_history(world: World) -> None:
@@ -456,6 +462,7 @@ def test_history_is_bounded_and_allergies_survive_trimming(world: World) -> None
         "allergy_mentioned": True,
         "food_type": None,
         "spice": None,
+        "diets": [],
     }
     assert sizes[0] == sizes[1]  # storage stays the same size as turns go on
     assert sizes[1]["checkpoints"] == 1 and sizes[1]["writes"] == 0
@@ -496,12 +503,14 @@ def test_sessions_never_share_memory_and_tokens_stay_out_of_checkpoints(world: W
         "allergy_mentioned": True,
         "food_type": None,
         "spice": None,
+        "diets": [],
     }
     assert theirs.constraints == {
         "allergies": [],
         "allergy_mentioned": False,
         "food_type": "veg",
         "spice": None,
+        "diets": [],
     }
     assert all("cashew" not in message["text"] for message in theirs.messages)
     saver = world.orchestrator.saver

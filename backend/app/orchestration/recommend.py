@@ -30,7 +30,7 @@ One serving of each dish. Nothing is reserved or ordered.
 """
 
 from collections.abc import Callable, Sequence
-from typing import TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from app.kitchen import DishStock, KitchenReview, review
 from app.orchestration.criteria import QUICK_MINUTES
@@ -72,12 +72,18 @@ class DishSnapshot(TypedDict):
     queue_delay_minutes: int
     allergens: list[str]  # allergen groups its name, description or tags name
     ingredients: list[str]  # criteria ingredient names its name, description or tags name
+    # Served at the service the kitchen tool read the clock at (app.service_hours), and
+    # its hours then (DishHours). Absent: served (snapshots from before service hours).
+    in_service: NotRequired[bool]
+    hours: NotRequired[dict[str, Any]]
 
 
 class NotServable(TypedDict):
     food_id: str
     name: str
     status: str  # sold_out, temporarily_unavailable or insufficient
+    # Not served at the current service: its hours (DishHours) say when it is.
+    hours: NotRequired[dict[str, Any]]
 
 
 class NearMiss(TypedDict):
@@ -198,6 +204,7 @@ def _stock(dish: DishSnapshot) -> DishStock:
         batch_minutes=dish["batch_minutes"],
         min_prep_minutes=dish["min_prep_minutes"],
         queue_delay_minutes=dish["queue_delay_minutes"],
+        in_service=dish.get("in_service", True),
     )
 
 
@@ -397,9 +404,7 @@ def recommend(
             choices.append(combo)
 
     unavailable = [
-        NotServable(food_id=dish["food_id"], name=dish["name"], status=_status(kitchen, dish))
-        for dish, failed, _ in rejected
-        if failed == ["unavailable"]
+        _not_servable(kitchen, dish) for dish, failed, _ in rejected if failed == ["unavailable"]
     ]
 
     def overshoot(item: tuple[DishSnapshot, str, int]) -> tuple[int, int]:
@@ -455,6 +460,13 @@ def _specific(criteria: Criteria) -> bool:
 
 def _status(kitchen: _Kitchen, dish: DishSnapshot) -> str:
     return kitchen.review([dish]).lines[0].status.value
+
+
+def _not_servable(kitchen: _Kitchen, dish: DishSnapshot) -> NotServable:
+    found = NotServable(food_id=dish["food_id"], name=dish["name"], status=_status(kitchen, dish))
+    if not dish.get("in_service", True) and "hours" in dish:
+        found["hours"] = dict(dish["hours"])
+    return found
 
 
 def _complement_sections(criteria: Criteria, main: DishSnapshot) -> list[str]:

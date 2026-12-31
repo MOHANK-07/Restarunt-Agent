@@ -6,9 +6,9 @@
  "dimensions": 768,
  "document_format": "title: {title} | text: {text}",
  "query_format": "task: question answering | query: {query}",
- "knowledge_version": "5aed7262526b39e1",
- "built_at": "2026-12-30T13:43:26Z",
- "prompt_tokens": 6816,
+ "knowledge_version": "51a5a3199e06c2a5",
+ "built_at": "2026-12-31T18:58:24Z",
+ "prompt_tokens": null,
  "chunks": [
   {
    "id": "allergens#not-verified",
@@ -64,103 +64,123 @@
   },
   {
    "id": "restaurant_faq#vegetarian-restaurant",
-   "sha256": "397b2a81cbb7d03e23319c1d22846caa758899c48e041c6944a2bc78f92e16d5"
+   "sha256": "16c313133bb5e428ed558a485c235a6b9ca813ce86f308808bcb167e07852b4b"
   },
   {
    "id": "restaurant_faq#cuisine",
-   "sha256": "1121e563d6a0d60a82eb20981865a46c21f5d760c03bacff9ab59e93863121d1"
+   "sha256": "4bebbf917b90e69a9dc5d5369c995addcbdb14663de505d32f55a337e3fee9ef"
   },
   {
    "id": "restaurant_faq#why-unavailable",
-   "sha256": "83f7bed6877c7531a26a27144f6b9f6604cc0a210eed09e5eeebfdaa70ac5800"
+   "sha256": "01b1404499d6c2bfdae1ee010cc8862691ae203deb13dfe59e072126b828392d"
   },
   {
    "id": "restaurant_faq#waiting-times",
-   "sha256": "67a075fc4d955959f82e6297c216bdaf2c0fae14ad523c55c21bbeb61b1635fa"
+   "sha256": "c4b0d411bf81deae8aa094efc89a80c5829787b6ee52340d2d08751bdf653304"
   },
   {
    "id": "restaurant_faq#spice-levels",
-   "sha256": "0bed3e535dbc59e091e0df45b8bb83673c9490542edc9c2d5840799aea68c5d8"
+   "sha256": "0f2a6b1efa1ac5d0aff474556221cb7a60a6aa20190a41d055707c1bafe83dde"
   },
   {
    "id": "restaurant_faq#breakfast-all-day",
-   "sha256": "82e24676c5643541e9f18ea5331a16feff265682533ccb85664e000b7e26338e"
+   "sha256": "6d36eda6edcc0c24cee5335555cec17f5c797607a63b5870c8c4c7cf275ecbb9"
+  },
+  {
+   "id": "restaurant_faq#menus-by-time",
+   "sha256": "887852330890e42c888ab8799cbed4822dac8050a9cdc1d9b6a90ad0da4cbc58"
   },
   {
    "id": "restaurant_faq#no-account",
-   "sha256": "8ba5d5fb1b1a620c633036ef7f73698ba10357c9abb139666326ed29f1357034"
+   "sha256": "4f5edea10a1b877ba673e096ddf7c59a899263e24d1fb50c4b0130a1b8a2e4c7"
   },
   {
    "id": "restaurant_faq#privacy",
-   "sha256": "74ebd4ea83c4cbf9c467f92e2ad23ccdb9145e087b0ef6efa0d269db32d2ed38"
+   "sha256": "18ff3b88c2c7e5b58ff2a87e8926213c96cbd04932f8267971188ae34e48bd7d"
   },
   {
    "id": "restaurant_history#about",
-   "sha256": "7f984e00f1a34ff9ba946af67cffa5a1c57a2e3e74f338fad0c3b5eea40ea7ea"
+   "sha256": "02bba9f3280317635ed8bf62eb5f95a77ac0e399fbf0a83fcfb527ea2391731c"
+  },
+  {
+   "id": "restaurant_history#story",
+   "sha256": "aaac4a9fa3db8bb88769657155cb6bca48d666826ab38cd620ea94304217eb5b"
+  },
+  {
+   "id": "restaurant_history#dining-room",
+   "sha256": "dc2f29557fc3d363a54c82a02fc582d88513003d167014f558f8fc8347c502c8"
+  },
+  {
+   "id": "restaurant_history#name",
+   "sha256": "1444b36aa926eabd049d3824d0ca443436b47e88f8adf66bba57c50c35f5476a"
+  },
+  {
+   "id": "restaurant_history#special-dishes",
+   "sha256": "a0a4ef6eea8facc30bc7bddea798581311d058eda5f6fc657b9c1c943c9a6aa1"
   },
   {
    "id": "restaurant_history#location",
-   "sha256": "fe136b292eb0e18218c408f9653c73fd4b81f0d3541efb9de3868a63ae7c6bc0"
+   "sha256": "eaa02f20683d84f2cb810b2f5512d0e221ab450e30d4a56bca8973b09a2d6c17"
   },
   {
    "id": "restaurant_history#kitchen",
-   "sha256": "dc4700ff02f1974a41ebf9b6beb85fb9b782defd5019a5c91ff500015e1d3761"
+   "sha256": "ebea3b74a5f39ec47260e02cab603798650c87f3bc88e493a518a028d28001f6"
   },
   {
    "id": "restaurant_policies#opening-hours",
-   "sha256": "0df334b11e57dc1d37d38386446bdb9cf195d6ebc6d7a543c147874ddf71490c"
+   "sha256": "4539c7469ce9f7912883e9abfb0f1de9964032fe6fb5deeb1b3d00bfff1a4f6a"
   },
   {
    "id": "restaurant_policies#dine-in-only",
-   "sha256": "c1415345ceda46be22899f82ffb01253142e87d550923935a684c003731482b5"
+   "sha256": "434f5be8f8f5c1ae386d26741d0266e8b84745ece34dd23706c64d162f017490"
   },
   {
    "id": "restaurant_policies#tables",
-   "sha256": "fc2c52bdac54f0036577557c40885d122b998f09a918511f692efd47a24ecddb"
+   "sha256": "1e6b10c1fe3e5f82ace2d3c867632eab939a6d0ea113b917f4b029b2f752562f"
   },
   {
    "id": "restaurant_policies#reservations",
-   "sha256": "4ef6559011876f6e200a2c78fc99fdea802dde1217507eb15ead3da3b3606c79"
+   "sha256": "903a8a7bcf4ef5c4f24113da652329bcd5458c13dce313b8a3ac474cc8bdf301"
   },
   {
    "id": "restaurant_policies#ordering",
-   "sha256": "d5cb666e2dbd19906c2a773bef1b4e106b12f154d13ca593bcd14b4f6741a374"
+   "sha256": "23658be00773915bda76f10be377708c542c591a214ceb08b62c20ff3a2575a3"
   },
   {
    "id": "restaurant_policies#changing-an-order",
-   "sha256": "da475b6d7beb10032fb7106a6f0e02b36468baeb896bc41e9fb4133f9c51a6fe"
+   "sha256": "afd1edeadef808f6caa4716d42e62bffe180ff93ee7645eeb5f3271b41379e8f"
   },
   {
    "id": "restaurant_policies#kitchen-notes",
-   "sha256": "0532da888424639becf53880da523a43f974cef41eaf2956c76e2081d673b093"
+   "sha256": "226f2dc9e48ce0c40afacd2390732cc230e7cfa3d4b8fb35ac16082b26d20fda"
   },
   {
    "id": "restaurant_policies#serving-choices",
-   "sha256": "e3a22647ab6591370a68719b12d9b014caacdd540ab3550c603f6ad4b5eef3c8"
+   "sha256": "c54fec13ac28aeade0f6313d1daed16606d7e880cae8329c418217e9d79dd6dd"
   },
   {
    "id": "restaurant_policies#unavailable-dishes",
-   "sha256": "fbf9b38ae591b6739bda0d766f168910c8c3e0d1f366e039cc638bdf759f8da0"
+   "sha256": "6c1610b99001b8ee846a9cf682c573e9b681d2fee076b22d3a8d1e830241bd60"
   },
   {
    "id": "restaurant_policies#prices-and-charges",
-   "sha256": "c47c8745c23e2648422707566345f25862ef23d9f3237519c4688e96b6faad7f"
+   "sha256": "dd92b3af94a718883f34c68b2b7e90b21f5129dc8e66cebdeda91570f54400d9"
   },
   {
    "id": "restaurant_policies#payment",
-   "sha256": "a7b4c51bf4ecefcf2b8132d37ba5f9fb11bd442585399aefef6faf273b06b9ff"
+   "sha256": "9bfb94bab786bce7a72b05fafeeb500abeed09f946da2a88afe7046c8b977ea7"
   },
   {
    "id": "restaurant_policies#outside-food",
-   "sha256": "bfa69480169cb17d858c3187455e1123a95574d8c7f3c2c9dd406c40f0451302"
+   "sha256": "59d5d9e7162f9dbef0a0a71f726be4efb3eb829d9478388b9be2879b710ccbb1"
   },
   {
    "id": "restaurant_policies#alcohol-and-smoking",
-   "sha256": "20d3a27ee324cef38ad8533afa7feb944cf187b955b60041d39db5b7518bda48"
+   "sha256": "095c26c210f7ff20a11b99735f2c387fd1e9eee2bb6e214c6d9852dde7991ba1"
   },
   {
    "id": "restaurant_policies#pets",
-   "sha256": "3386679d99a5baf3f7a48d696b357d0d11fde687a9c9bf14f4d17046effc9461"
+   "sha256": "f18365a5f4187e6351435e0361786b9419c61eb8d0a017d8d900fd4b8f0d9de0"
   },
   {
    "id": "restaurant_services#service-requests",
@@ -421,11 +441,39 @@
   {
    "id": "allergens_named_in_menu#coconut",
    "sha256": "a00fdecc6992a780770c7aaf95c345a8e81c2223fe38f4c09bab72c0b2d46e30"
+  },
+  {
+   "id": "service_hours#service-times",
+   "sha256": "fcae30e5e729aba609ba1b05d3bfd2e0aadf162bca1df2f898f9a0b7961544f6"
+  },
+  {
+   "id": "service_hours#every-service",
+   "sha256": "7441b1215dfd062c72493eee6988632eeaa4c0b7a2f47ad1d6ccef599c60b7dc"
+  },
+  {
+   "id": "service_hours#morning-menu",
+   "sha256": "8d4f0aff627d822facbe55dd61ac5239dd8f82ce3b3d96d6d9deac5be5c90888"
+  },
+  {
+   "id": "service_hours#afternoon-menu",
+   "sha256": "6be6457e0ad719ee512ec26e0ead8a0e78c9c73a01a0fb00cee13a2b7d1b51ac"
+  },
+  {
+   "id": "service_hours#evening-menu",
+   "sha256": "515b932cedcb02202533025a019116c18f314b51cc0c68d354e2a2f715d2bc5a"
+  },
+  {
+   "id": "service_hours#night-menu",
+   "sha256": "c22162b8e48b49ae1b6d0abd362992df837d540bee5e9818e2a778bfbe81e891"
+  },
+  {
+   "id": "service_hours#overnight-menu",
+   "sha256": "ea913a2856c8b26ede1ecf0979c76e6346df5cbf4f5ccff9649a4759f5c3f698"
   }
  ],
  "vectors": {
   "file": "embeddings.npy",
   "dtype": "float32",
-  "sha256": "802fa1fde7b8b9d58d5170ffcfe9e7da81c7dc09133cd46905b26cd31b417e20"
+  "sha256": "c3d782111a0ed0a18192ade2da443b49cb0b1f949bac1f0f3b2e7f0ca8ee5460"
  }
 }

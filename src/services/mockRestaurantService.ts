@@ -15,6 +15,7 @@ import {
 import { MENU, MENU_BY_ID } from "@/data/menu";
 import { CHAT_INTENTS, FALLBACK_REPLY, REVIEW_STEPS } from "@/data/mockResponses";
 import type { AssistantContext, AssistantReply } from "@/types/assistant";
+import type { ServiceKind, ServiceRequestRecord } from "@/types/assistantTurn";
 import type { FoodItem } from "@/types/menu";
 import type {
   KitchenReviewResult,
@@ -23,6 +24,7 @@ import type {
   ReviewEvent,
   SoldOutItem,
 } from "@/types/order";
+import type { TableId } from "@/types/restaurant";
 import type { AssistantService, MenuService, OrderService, ConfirmOrderRequest } from "./contracts";
 
 const STATE_KEY = "baratie:mock-kitchen";
@@ -34,6 +36,8 @@ interface MockKitchenState {
   forcedSoldOutUsed: boolean;
   orderSequence: number;
   placedOrders: Record<string, { placedAt: number; estimatedMinutes: number }>;
+  /** Simulated table service requests, as the backend records them. */
+  serviceRequests: { requestId: string; kind: ServiceKind; tableId: TableId; createdAt: number }[];
 }
 
 const memoryState: { current: MockKitchenState | null; attempts: Map<string, number> } = {
@@ -42,7 +46,7 @@ const memoryState: { current: MockKitchenState | null; attempts: Map<string, num
 };
 
 function defaultState(): MockKitchenState {
-  return { soldOut: [], forcedSoldOutUsed: false, orderSequence: 0, placedOrders: {} };
+  return { soldOut: [], forcedSoldOutUsed: false, orderSequence: 0, placedOrders: {}, serviceRequests: [] };
 }
 
 function loadState(): MockKitchenState {
@@ -336,5 +340,30 @@ export const mockAssistantService: AssistantService = {
   async sendAssistantMessage(message, context, options = {}) {
     await wait(MOCK_CONFIG.assistantReplyDelayMs, options.signal);
     return mockReply(message, context);
+  },
+};
+
+/** As the backend: the same service at the same table within this window returns the open request. */
+export const MOCK_SERVICE_REPEAT_MS = 60_000;
+
+/**
+ * Mock table service (water, tissues, cutlery, cleaning, the bill), kept in this
+ * tab like the mock kitchen. Nothing is sent anywhere; no staff member exists.
+ */
+export const mockTableService = {
+  async requestService(kind: ServiceKind, tableId: TableId, options: { signal?: AbortSignal } = {}): Promise<ServiceRequestRecord> {
+    await wait(MOCK_CONFIG.serviceDelayMs, options.signal);
+    const state = loadState();
+    const now = Date.now();
+    const recent = [...(state.serviceRequests ?? [])].reverse().find((r) => r.kind === kind && r.tableId === tableId && now - r.createdAt < MOCK_SERVICE_REPEAT_MS);
+    if (recent) return { ...recent, status: "requested", simulated: true, replayed: false, alreadyRequested: true };
+    const requests = state.serviceRequests ?? [];
+    const record = { requestId: `mock-sr-${requests.length + 1}`, kind, tableId, createdAt: now };
+    saveState({ ...state, serviceRequests: [...requests, record] });
+    return { ...record, status: "requested", simulated: true, replayed: false, alreadyRequested: false };
+  },
+  /** Recorded requests (for tests). */
+  recorded(): readonly { requestId: string; kind: ServiceKind }[] {
+    return loadState().serviceRequests ?? [];
   },
 };

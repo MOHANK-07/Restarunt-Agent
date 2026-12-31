@@ -92,6 +92,74 @@ describe("restaurant session store", () => {
     expect(store().specialInstructions).toBe("Please make it less spicy.");
   });
 
+  it("live: a changed order drops the server review but keeps a pending confirmation key", () => {
+    store().selectTable("T3");
+    store().addItem("idli");
+    useRestaurantStore.setState({
+      orderStatus: "ready_to_confirm",
+      review: { reviewId: "local", fingerprint: "f", result: null },
+      liveReview: { reviewId: "r" } as never,
+      pendingConfirm: { sessionId: "s", reviewId: "r", version: 1, idempotencyKey: "confirm-0000000000000001" },
+    });
+    store().addItem("idli");
+    expect(store()).toMatchObject({ orderStatus: "draft", review: null, liveReview: null, pendingConfirm: { idempotencyKey: "confirm-0000000000000001" } });
+  });
+
+  it("live: adopting the server's review sets dishes and note without invalidating it", () => {
+    store().selectTable("T3");
+    store().addItem("idli");
+    store().setSpecialInstructions("less  spicy");
+    store().setReview({ reviewId: "local", fingerprint: "old", result: null });
+    store().setOrderStatus("awaiting_customer");
+    const review = { sessionId: "s1", specialInstructions: "less spicy" } as never;
+    store().adoptServerReview(review, [{ foodId: "masala-vada", quantity: 2 }], "new");
+    expect(store()).toMatchObject({
+      cart: [{ foodId: "masala-vada", quantity: 2 }],
+      specialInstructions: "less spicy",
+      serverSessionId: "s1",
+      orderStatus: "awaiting_customer",
+      review: { reviewId: "local", fingerprint: "new" },
+    });
+  });
+
+  it("live: clearing server state keeps table, guests, dishes and notes", () => {
+    store().selectTable("T5");
+    store().setGuestCount(3);
+    store().addItem("idli");
+    store().setSpecialInstructions("no onions");
+    useRestaurantStore.setState({
+      serverSessionId: "s1",
+      unavailableItemIds: ["vada"],
+      reviewRequest: { fingerprint: "f", key: "review-0000000000000001" },
+      messages: [{ id: "m1", createdAt: 1, kind: "text", role: "assistant", text: "hi" }],
+      orderStatus: "ready_to_confirm",
+    });
+    store().clearServerState();
+    expect(store()).toMatchObject({
+      tableId: "T5",
+      guestCount: 3,
+      cart: [{ foodId: "idli", quantity: 1 }],
+      specialInstructions: "no onions",
+      serverSessionId: null,
+      unavailableItemIds: [],
+      reviewRequest: null,
+      messages: [],
+      orderStatus: "draft",
+    });
+  });
+
+  it("live: dishes changed by the assistant keep the conversation, also after a finished order", () => {
+    store().selectTable("T3");
+    useRestaurantStore.setState({
+      orderStatus: "confirmed",
+      messages: [{ id: "m1", createdAt: 1, kind: "text", role: "assistant", text: "Order placed" }],
+    });
+    const sync = { sessionId: "s1", revision: 2, dishes: "idli:1", note: "" };
+    store().applyChatDraft([{ foodId: "idli", quantity: 1 }], sync);
+    expect(store()).toMatchObject({ cart: [{ foodId: "idli", quantity: 1 }], orderStatus: "draft", draftSync: sync, serverSessionId: "s1" });
+    expect(store().messages).toHaveLength(1);
+  });
+
   it("starting a new session resets everything", () => {
     store().selectTable("T7");
     store().addItem("tea");

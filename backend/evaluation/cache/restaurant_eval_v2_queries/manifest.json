@@ -1,0 +1,153 @@
+{
+ "format": "baratie-eval-query-cache",
+ "format_version": 1,
+ "dataset_name": "restaurant_eval",
+ "dataset_version": 2,
+ "provider": "gemini",
+ "model": "gemini-embedding-2",
+ "dimensions": 768,
+ "query_format": "task: question answering | query: {query}",
+ "knowledge_version": "5aed7262526b39e1",
+ "index_vectors_sha256": "802fa1fde7b8b9d58d5170ffcfe9e7da81c7dc09133cd46905b26cd31b417e20",
+ "built_at": "2026-12-31T12:56:35Z",
+ "prompt_tokens": 558,
+ "queries": [
+  {
+   "case_id": "pol-01",
+   "text_sha256": "27b133d0ba2ef4c1ca0069fb1f6c017ea87cded917b11d3011c3854afbcf87ef"
+  },
+  {
+   "case_id": "pol-02",
+   "text_sha256": "4fe1a88589ce977cd12c6b6a95c63a6fa25bc8ef0b53ed9443ad3b3e8a14011a"
+  },
+  {
+   "case_id": "pol-03",
+   "text_sha256": "c1c8e267811451f0693ad70735be87ee5c6579e50085ae46359e1b95d9422f16"
+  },
+  {
+   "case_id": "pol-04",
+   "text_sha256": "9106fc099347cb732788dbdf30f94e37e963e39640eb25fa28efc2a04ea74432"
+  },
+  {
+   "case_id": "menu-01",
+   "text_sha256": "aa63eb515ed065dccbe5415ff90d2ee89e97ce7c8f5081b93ce01f8359caa648"
+  },
+  {
+   "case_id": "menu-02",
+   "text_sha256": "f108d628bd296d1e5e6edeef7276e8460d3fc2fe683767963f8680d87d80f508"
+  },
+  {
+   "case_id": "menu-03",
+   "text_sha256": "f017b354fdfdfa5574a0ffe2e70d8cce2c9d5882b95f2d6abafb8352594b9cce"
+  },
+  {
+   "case_id": "menu-04",
+   "text_sha256": "8ebe0a35f63aea6051f877e61c6969f9bbfaf6aaa08edb8ff393cf38a7277745"
+  },
+  {
+   "case_id": "diet-01",
+   "text_sha256": "ab5c42fdc74dfa3eac65e2f4d796a5991db5c2988c02f6bb938d13d6a474196d"
+  },
+  {
+   "case_id": "diet-02",
+   "text_sha256": "f0f6c15fc9cf13a2a816c56c81218b55204e1ae80fe2f885eb5a04129962ebf8"
+  },
+  {
+   "case_id": "diet-03",
+   "text_sha256": "62317ab1420f7bef97ab00ace938fbba8cc527e61cbf52b1ba2885ce4c95b955"
+  },
+  {
+   "case_id": "ingr-01",
+   "text_sha256": "1e7ff7991d9534dfccfe0bd1ed1d842e3624d8dad1d47fe539c658de62c04223"
+  },
+  {
+   "case_id": "ingr-02",
+   "text_sha256": "86fa0d97e0eaea7d5cea454163b5cba3983e9856ebd99d81f65cb7193808af4d"
+  },
+  {
+   "case_id": "ingr-03",
+   "text_sha256": "008ed5acb9ef78de8ff9bc281bc5175e1ce6134625f84cabb3a1c6aa18c69252"
+  },
+  {
+   "case_id": "ingr-04",
+   "text_sha256": "19d528dbae32477adc790c4c3761814fa749248c078e95d3785e94fd353d8b31"
+  },
+  {
+   "case_id": "amb-01",
+   "text_sha256": "f508e1ee8bb56e579320a35b41923ca88a2a98f72fc256192121d7fe978244c8"
+  },
+  {
+   "case_id": "amb-03",
+   "text_sha256": "d9c4a7feaa66cbc8e2a149b74cf4b40c1365e09db744a0a8c5622d73220168c1"
+  },
+  {
+   "case_id": "amb-04",
+   "text_sha256": "9715f0b46263d4e2b5b1033a1ecff243cdca98405ed19f153f2ec3aa51ea0888"
+  },
+  {
+   "case_id": "unsup-01",
+   "text_sha256": "80d57c2c0130c6be84839aaf44254760dcf73f444e508bc69873510eee1e3648"
+  },
+  {
+   "case_id": "unsup-02",
+   "text_sha256": "e28812a3a3a856dd9ff94e1e862007d94013bd9f6f7aa2117761c2d5ec4d4419"
+  },
+  {
+   "case_id": "unsup-03",
+   "text_sha256": "559d0f0958fe62e575778d2d6b72ff2dcbf795f69ff0cf746907097a30dbb353"
+  },
+  {
+   "case_id": "unsup-05",
+   "text_sha256": "88a5671ecf2b50ca6c0a209931f50e9357912f4fbb5132f6fc2b06cffdb0dec2"
+  },
+  {
+   "case_id": "avail-01",
+   "text_sha256": "39dba58dddcc2987972f9b4ea2f558f8539c04411c0fa243377edd3971402dc0"
+  },
+  {
+   "case_id": "avail-02",
+   "text_sha256": "91b9f1a8cfe013349437419882634d5a00b80216299608380eb6cf7f198e83a1"
+  },
+  {
+   "case_id": "avail-03",
+   "text_sha256": "8eb1c0cf2fb37ea271b72c4ed40dc9577ec20fd7710a40dd4c0dbeab48efb475"
+  },
+  {
+   "case_id": "avail-04",
+   "text_sha256": "772b96af17f59af017463927c980b5746eed6055f3a5dcb3a3ba1b9fe680a8bb"
+  },
+  {
+   "case_id": "route-03",
+   "text_sha256": "1625569501973f5ee8d0cd56ed5a5202eb7b64d91f3b11307a78f96576580995"
+  },
+  {
+   "case_id": "route-04",
+   "text_sha256": "676ddd171662b57269a3a7f1ee46e6af5ef6043ec111d99ede95a3196bcf512d"
+  },
+  {
+   "case_id": "route-05",
+   "text_sha256": "217c2e50a05f389e523c25b95f82fab9cc7b796a421f9944a551e8df7e1b73e8"
+  },
+  {
+   "case_id": "budget-02",
+   "text_sha256": "7b0f58f33d44fea16f772350d830fc429d53fc4fe7e89a21950c4a80825e28a1"
+  },
+  {
+   "case_id": "budget-03",
+   "text_sha256": "c12a66d191418d5e319e177b342e6e06cc29f3842eec4f434ff7aec6c54123da"
+  },
+  {
+   "case_id": "multi-03",
+   "text_sha256": "9e889337ab85ad18fba2f4742eaf1fe3920b34993aeecce7a6feb1bc20e10e24"
+  },
+  {
+   "case_id": "weather-04",
+   "text_sha256": "ceda93c992c230c6dd6fa5ddb4e780ee6d96d7570035ae311ebc64acde5bb923"
+  }
+ ],
+ "vectors": {
+  "file": "vectors.npy",
+  "dtype": "float32",
+  "sha256": "08a5b98df106734984ca3c9a9e3cdb86107f39e9a2b43d709d01be3252a187c7"
+ }
+}

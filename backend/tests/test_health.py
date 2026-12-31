@@ -72,6 +72,7 @@ def test_openapi_lists_only_real_endpoints(client: TestClient) -> None:
 
     assert set(schema["paths"]) == {
         "/api/health",
+        "/api/service-hours",
         "/api/ready",
         "/api/menu",
         "/api/sessions",
@@ -87,7 +88,17 @@ def test_openapi_lists_only_real_endpoints(client: TestClient) -> None:
         "/api/orders/confirm",
         "/api/orders/cancel",
         "/api/orders/{order_id}",
+        "/api/orders/reviews/{review_id}",
+        "/api/workflow/runs",
+        "/api/workflow/runs/{run_id}",
+        "/api/workflow/events",
     }
+    methods = {path: set(operations) for path, operations in schema["paths"].items()}
+    assert methods["/api/assistant/draft"] == {"get", "put"}
+    assert methods["/api/orders/reviews/{review_id}"] == {"get"}
+    # The workflow history is read-only.
+    for path in ("/api/workflow/runs", "/api/workflow/runs/{run_id}", "/api/workflow/events"):
+        assert methods[path] == {"get"}
     assert {"ErrorResponse", "HealthResponse", "ReadinessResponse"} <= set(
         schema["components"]["schemas"]
     )

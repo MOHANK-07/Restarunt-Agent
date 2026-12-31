@@ -1,13 +1,13 @@
 ---
 id: restaurant_policies
 title: Restaurant policies
-version: 1
+version: 3
 topic: policy
 ---
 
 ## Opening hours {#opening-hours}
 
-Baratie's dining room is open every day from 7:00 AM to 11:00 PM, including public holidays. The kitchen takes its last orders at 10:30 PM. Breakfast dishes such as idli, dosa and pongal are served all day.
+Baratie is open around the clock, every day, including public holidays, so the demo can be tried at any time. The kitchen serves five menus: morning from 7:00 AM, afternoon from 11:00 AM, evening from 4:00 PM, night from 7:00 PM and overnight from 10:30 PM to 7:00 AM. The overnight menu is demo hours and serves exactly the night menu. Each dish can be ordered only while one of its menus is being served. Times are India Standard Time, and the restaurant's own clock decides, not the time on your phone.
 
 ## Dine-in only {#dine-in-only}
 

@@ -3,15 +3,16 @@
 Values come from real environment variables first, then from ``backend/.env``
 (see ``.env.example``), then from the safe defaults below.
 
-Provider API keys are ``SecretStr``: their repr and str are masked, and only the
-adapters in ``app.llm`` read the value, to put it in a request header.
+Provider and LangSmith API keys are ``SecretStr``: their repr and str are masked,
+and only the adapters in ``app.llm`` and the LangSmith exporter
+(``app.observability.tracing``) read the value, to put it in a request header.
 """
 
 import re
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -20,8 +21,15 @@ DEFAULT_DATABASE_PATH = BACKEND_DIR / "data" / "baratie.sqlite3"
 # Precomputed knowledge-base embeddings, written by ``python -m app.rag build``.
 DEFAULT_RAG_INDEX_DIR = BACKEND_DIR / "knowledge" / "index"
 # Read without the prefix: PORT is set by hosting platforms, and the key names are
-# the providers' own.
-UNPREFIXED_ENV_VARS = ("PORT", "CEREBRAS_API_KEY", "GEMINI_API_KEY")
+# the providers' own (LangSmith's are its SDK's).
+UNPREFIXED_ENV_VARS = (
+    "PORT",
+    "CEREBRAS_API_KEY",
+    "GEMINI_API_KEY",
+    "LANGSMITH_API_KEY",
+    "LANGSMITH_ENDPOINT",
+    "LANGSMITH_PROJECT",
+)
 
 # Verified in the providers' documentation (Phase 4): Cerebras lists gpt-oss-120b
 # on its free trial at 5 requests per minute; Google lists gemini-3.5-flash-lite as
@@ -36,6 +44,15 @@ DEFAULT_EMBEDDING_DIMENSIONS = 768
 # Model IDs go into request bodies and, for Gemini, the URL path: no '/', '?' or ':'.
 MODEL_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
 _API_KEY = re.compile(r"[\x21-\x7e]{8,512}")  # printable ASCII without spaces
+# LangSmith (app.observability.tracing). HTTPS, except plain HTTP to this machine.
+DEFAULT_LANGSMITH_ENDPOINT = "https://api.smith.langchain.com"
+DEFAULT_LANGSMITH_PROJECT = "baratie"
+_LANGSMITH_ENDPOINT = re.compile(
+    r"(?:https://[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?"
+    r"|http://(?:localhost|127\.0\.0\.1|\[::1\]))"
+    r"(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~-]+)*"
+)
+_LANGSMITH_PROJECT = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}")
 
 LogLevel = Literal["debug", "info", "warning", "error", "critical"]
 WeatherMode = Literal["scripted", "live"]
@@ -138,6 +155,32 @@ class Settings(BaseSettings):
     # How long a live reading is reused, in seconds. 0 asks again for every request.
     weather_cache_seconds: Annotated[int, Field(ge=0, le=3600)] = 600
 
+    # --- Workflow history (app.observability, /api/workflow) ---
+    # Recorded runs kept per session; the oldest finished run goes first. Events per run
+    # and bytes per session have fixed caps (app.observability.history).
+    workflow_history_runs: Annotated[int, Field(ge=1, le=200)] = 30
+    # A finished run is dropped this many minutes after it ended, or with its session.
+    workflow_history_minutes: Annotated[int, Field(ge=1, le=24 * 60)] = 30
+    # A live event stream ends after this many seconds; the client reconnects with its
+    # Last-Event-ID and misses nothing that is still held.
+    workflow_stream_seconds: Annotated[int, Field(ge=5, le=3600)] = 300
+    # Live event streams open at once across all visitors (at most 2 per session).
+    max_workflow_streams: Annotated[int, Field(ge=1, le=256)] = 20
+
+    # --- LangSmith export (app.observability.tracing) ---
+    # Off by default: nothing is exported and no LangSmith client exists, even with a key,
+    # until this is true. Only allowlisted operations and metrics of finished workflow
+    # runs are sent. LangGraph's automatic tracing stays off whatever LANGSMITH_TRACING says.
+    langsmith_tracing: bool = False
+    # The SDK's own variable names. Empty or unset means "not configured" (endpoint:
+    # DEFAULT_LANGSMITH_ENDPOINT, project: DEFAULT_LANGSMITH_PROJECT). Checked only while
+    # the export is on, so values set for other tools never stop the app.
+    langsmith_api_key: Annotated[SecretStr | None, Field(validation_alias="LANGSMITH_API_KEY")] = (
+        None
+    )
+    langsmith_endpoint: Annotated[str | None, Field(validation_alias="LANGSMITH_ENDPOINT")] = None
+    langsmith_project: Annotated[str | None, Field(validation_alias="LANGSMITH_PROJECT")] = None
+
     @property
     def secure_cookies(self) -> bool:
         return self.environment == "production"
@@ -160,6 +203,40 @@ class Settings(BaseSettings):
         if _API_KEY.fullmatch(key) is None:
             raise ValueError("must be 8 to 512 printable characters without spaces")
         return SecretStr(key)
+
+    @field_validator("langsmith_api_key", "langsmith_endpoint", "langsmith_project", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        if isinstance(value, SecretStr):
+            value = value.get_secret_value()
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
+
+    @model_validator(mode="after")
+    def _check_langsmith(self) -> "Settings":
+        """Only while the export is on. Messages name the variable, never its value."""
+        if not self.langsmith_tracing:
+            return self
+        key = self.langsmith_api_key
+        if key is not None and _API_KEY.fullmatch(key.get_secret_value()) is None:
+            raise ValueError(
+                "LANGSMITH_API_KEY must be 8 to 512 printable characters without spaces"
+            )
+        endpoint = self.langsmith_endpoint
+        if endpoint is not None and (
+            len(endpoint) > 2048 or _LANGSMITH_ENDPOINT.fullmatch(endpoint.rstrip("/")) is None
+        ):
+            raise ValueError(
+                "LANGSMITH_ENDPOINT must be an https:// URL without credentials, query or "
+                "fragment (http:// only for localhost)"
+            )
+        project = self.langsmith_project
+        if project is not None and _LANGSMITH_PROJECT.fullmatch(project) is None:
+            raise ValueError(
+                "LANGSMITH_PROJECT must be 1 to 100 letters, digits, spaces, '.', '_' or '-'"
+            )
+        return self
 
     @field_validator("rag_index_dir", mode="after")
     @classmethod

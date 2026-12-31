@@ -4,15 +4,20 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ChevronRight, Pencil, Search, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useMemo, useState, useTransition, type FormEvent } from "react";
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
+import { AaruAvatar } from "@/components/assistant/AaruAvatar";
 import { CoffeeTumbler, FloatingDecor } from "@/components/animations/FoodDoodles";
 import { CartLines, CartSummary, EmptyCart, SpecialInstructions } from "@/components/cart/CartContents";
+import { MealWindowPicker, ServiceHoursStatus, type MealView } from "@/components/hours/ServiceHours";
 import { FlyToCartProvider } from "@/components/cart/FlyToCart";
+import { VisitBanner } from "@/components/layout/LiveVisit";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
-import { SoundToggle } from "@/components/ui/SoundToggle";
 import { TableChipContent } from "@/components/ui/TableChip";
+import { IS_LIVE } from "@/config/appMode";
+import { useCartPricing, useCartQuoteSync } from "@/hooks/useCartPricing";
+import { useServiceHours } from "@/features/hours/useServiceHours";
 import { useMenu } from "@/hooks/useMenu";
 import { useAudioUnlock } from "@/hooks/useSound";
 import { selectCartCount, useRestaurantStore } from "@/store/restaurantStore";
@@ -83,24 +88,54 @@ export function MenuExperience() {
   const filters = useRestaurantStore((s) => s.filters);
   const setFilters = useRestaurantStore((s) => s.setFilters);
   const clearFilters = useRestaurantStore((s) => s.clearFilters);
+  const setAssistantIntent = useRestaurantStore((s) => s.setAssistantIntent);
   const [query, setQuery] = useState("");
+  const [mealView, setMealView] = useState<MealView>("all");
+  const { snapshot: hours } = useServiceHours();
   const [sheetOpen, setSheetOpen] = useState(false);
   // Pending only while the navigation runs (this page stays mounted when hidden).
   const [continuing, startNavigation] = useTransition();
+  const [askingAaru, startAskNavigation] = useTransition();
   const deferredQuery = useDeferredValue(query);
+  // Sticky elements below the header follow its height (it grows while a visit notice shows).
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setHeaderHeight(header.offsetHeight));
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
+  useCartQuoteSync();
+  const { total } = useCartPricing(byId);
   const quantities = useMemo(() => new Map(cart.map((item) => [item.foodId, item.quantity])), [cart]);
   const count = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const total = cart.reduce((sum, item) => sum + (byId.get(item.foodId)?.price ?? 0) * item.quantity, 0);
-  const results = useMemo(() => filterMenu(items, filters, deferredQuery), [items, filters, deferredQuery]);
+  const mealPeriod = mealView === "all" ? null : (hours?.periods.find((period) => period.id === mealView) ?? null);
+  const results = useMemo(() => {
+    const matching = filterMenu(items, filters, deferredQuery);
+    if (!mealPeriod) return matching;
+    const served = new Set(mealPeriod.foodIds);
+    return matching.filter((item) => served.has(item.id));
+  }, [items, filters, deferredQuery, mealPeriod]);
   const groups = useMemo(() => groupByCategory(results), [results]);
   const filtering = hasActiveFilters(filters) || deferredQuery.trim().length > 0;
+  const mealLabel = mealPeriod ? `${mealPeriod.label.toLowerCase()} menu` : null;
 
   if (!tableId) return <NoTableNotice />;
 
   const goToAssistant = () => {
     setSheetOpen(false);
+    setAssistantIntent("review");
     startNavigation(() => router.push("/assistant", { transitionTypes: ["nav-forward"] }));
+  };
+
+  /** Live: chat with Aaru first (recommendations, questions); nothing is reviewed until asked. */
+  const askAaru = () => {
+    setSheetOpen(false);
+    setAssistantIntent("chat");
+    startAskNavigation(() => router.push("/assistant", { transitionTypes: ["nav-forward"] }));
   };
 
   const onSearchSubmit = (event: FormEvent) => {
@@ -121,7 +156,7 @@ export function MenuExperience() {
           ]}
         />
 
-        <header className="sticky top-0 z-40 border-b border-line/70 bg-cream/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <header ref={headerRef} className="sticky top-0 z-40 border-b border-line/70 bg-cream/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
             <Link
               href="/"
@@ -144,9 +179,21 @@ export function MenuExperience() {
               <TableChipContent tableId={tableId} guestCount={guestCount} className="min-w-0 truncate text-[13px] sm:text-sm" />
               <Pencil className="size-3.5 shrink-0 text-muted transition group-hover:text-ink" aria-hidden="true" />
             </Link>
-            <SoundToggle className="shrink-0 max-[379px]:hidden" />
+            {IS_LIVE && (
+              <button
+                type="button"
+                onClick={askAaru}
+                aria-busy={askingAaru || undefined}
+                aria-label="Ask Aaru, the AI dining assistant"
+                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface pr-1.5 pl-1 text-sm font-semibold text-ink shadow-soft transition hover:border-sand-dark sm:pr-3.5"
+              >
+                <AaruAvatar mood="idle" size={36} />
+                <span className="hidden sm:inline">Ask Aaru</span>
+              </button>
+            )}
             <BasketButton onClick={() => setSheetOpen(true)} />
           </div>
+          <VisitBanner className="mx-auto max-w-7xl px-3 sm:px-6" />
         </header>
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -158,6 +205,8 @@ export function MenuExperience() {
               </div>
               <CoffeeTumbler className="hidden h-20 w-16 shrink-0 sm:block" />
             </section>
+
+            <ServiceHoursStatus className="mt-4" />
 
             <form role="search" onSubmit={onSearchSubmit} className="mt-5 flex gap-2">
               <label className="relative flex h-12 min-w-0 flex-1 items-center rounded-2xl border border-line bg-surface shadow-soft focus-within:border-brand">
@@ -188,13 +237,22 @@ export function MenuExperience() {
               </Button>
             </form>
 
-            <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 -mx-4 mt-3 border-b border-transparent bg-cream/90 px-4 py-2 backdrop-blur-md sm:mx-0 sm:px-0">
+            <div
+              className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 -mx-4 mt-3 border-b border-transparent bg-cream/90 px-4 py-2 backdrop-blur-md sm:mx-0 sm:px-0"
+              style={headerHeight ? { top: headerHeight } : undefined}
+            >
               <FilterBar filters={filters} onChange={setFilters} />
             </div>
 
+            <MealWindowPicker className="mt-2" value={mealView} onChange={setMealView} />
+
             <div id="menu-results" className="scroll-mt-36">
               <p className="mt-2 mb-1 text-sm text-muted" aria-live="polite">
-                {filtering ? `${pluralize(results.length, "dish", "dishes")} found` : `${items.length} dishes on the menu`}
+                {mealLabel
+                  ? `${pluralize(results.length, "dish", "dishes")} on the ${mealLabel}`
+                  : filtering
+                    ? `${pluralize(results.length, "dish", "dishes")} found`
+                    : `${items.length} dishes on the menu`}
               </p>
 
               {results.length === 0 ? (
@@ -216,6 +274,7 @@ export function MenuExperience() {
                         type="button"
                         onClick={() => {
                           clearFilters();
+                          setMealView("all");
                           setQuery(suggestion);
                         }}
                         className="h-10 rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-sand-dark"
@@ -230,6 +289,7 @@ export function MenuExperience() {
                     className="mt-3"
                     onClick={() => {
                       clearFilters();
+                      setMealView("all");
                       setQuery("");
                     }}
                   >
@@ -274,7 +334,10 @@ export function MenuExperience() {
 
           {/* Desktop cart panel */}
           <aside className="hidden lg:block" aria-label="Your order">
-            <div className="sticky top-[calc(5rem+env(safe-area-inset-top))] mt-8 flex max-h-[calc(100dvh-6.5rem)] flex-col rounded-[26px] border border-line bg-surface shadow-lift">
+            <div
+              className="sticky top-[calc(5rem+env(safe-area-inset-top))] mt-8 flex max-h-[calc(100dvh-6.5rem)] flex-col rounded-[26px] border border-line bg-surface shadow-lift"
+              style={headerHeight ? { top: headerHeight + 16, maxHeight: `calc(100dvh - ${headerHeight + 40}px)` } : undefined}
+            >
               <div className="flex items-center justify-between border-b border-line px-5 py-4">
                 <h2 className="font-display text-xl font-semibold">Your order</h2>
                 <span data-cart-target className="inline-flex items-center gap-1.5 rounded-full bg-sand px-3 py-1 text-sm font-semibold">
@@ -284,7 +347,7 @@ export function MenuExperience() {
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto px-5">
                 {count === 0 ? (
-                  <EmptyCart />
+                  <EmptyCart onAskAaru={IS_LIVE ? askAaru : undefined} />
                 ) : (
                   <>
                     <CartLines menu={byId} />
@@ -345,7 +408,7 @@ export function MenuExperience() {
           footer={<CartSummary menu={byId} onContinue={goToAssistant} continuing={continuing} />}
         >
           {count === 0 ? (
-            <EmptyCart />
+            <EmptyCart onAskAaru={IS_LIVE ? askAaru : undefined} />
           ) : (
             <>
               <CartLines menu={byId} />

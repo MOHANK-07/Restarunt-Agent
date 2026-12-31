@@ -19,11 +19,12 @@ from typing import get_args
 from sqlalchemy import select
 
 from app.models import DemoSession, SessionPreference
-from app.orchestration.state import Allergen, Constraints, SpicePreference
+from app.orchestration.state import Allergen, Constraints, SpicePreference, UnverifiedDiet, diets_of
 from app.sessions import SessionService
 
 _ALLERGENS = frozenset(get_args(Allergen))
 _SPICE = frozenset(get_args(SpicePreference))
+_DIETS = frozenset(get_args(UnverifiedDiet))
 
 
 def clean(constraints: Constraints) -> Constraints:
@@ -33,6 +34,7 @@ def clean(constraints: Constraints) -> Constraints:
         allergy_mentioned=bool(constraints["allergy_mentioned"]) or bool(constraints["allergies"]),
         food_type="veg" if constraints["food_type"] == "veg" else None,
         spice=constraints["spice"] if constraints["spice"] in _SPICE else None,
+        diets=sorted(set(diets_of(constraints)) & _DIETS),
     )
 
 
@@ -73,6 +75,7 @@ class PreferenceStore:
                         allergy_mentioned=row.allergy_mentioned,
                         food_type=row.food_type,
                         spice=row.spice,
+                        diets=list(row.diets or []),  # NULL before schema 9: none stated
                     )
                 )
         return SessionFacts(
@@ -94,6 +97,7 @@ class PreferenceStore:
                         allergy_mentioned=values["allergy_mentioned"],
                         food_type=values["food_type"],
                         spice=values["spice"],
+                        diets=values["diets"],
                         updated_at=active.now,
                     )
                 )
@@ -103,4 +107,6 @@ class PreferenceStore:
             row.allergy_mentioned = row.allergy_mentioned or values["allergy_mentioned"]
             row.food_type = values["food_type"]
             row.spice = values["spice"]
+            # Diets follow the guest's latest statement: "I'm not vegan any more" removes one.
+            row.diets = values["diets"]
             row.updated_at = active.now

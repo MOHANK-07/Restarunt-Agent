@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { FlaskConical, X } from "lucide-react";
 import { useState } from "react";
+import { IS_MOCK } from "@/config/appMode";
 import {
   KITCHEN_SCENARIOS,
   KITCHEN_SCENARIO_LABELS,
@@ -29,7 +30,7 @@ interface DevScenarioPanelProps {
 export function DevScenarioPanel({ onRerun, canRerun, className, placement = "below" }: DevScenarioPanelProps) {
   const [open, setOpen] = useState(false);
   const [scenario, setScenario] = useState<KitchenScenario>(() => readActiveScenario());
-  if (!MOCK_CONFIG.showDevPanel) return null;
+  if (!IS_MOCK || !MOCK_CONFIG.showDevPanel) return null;
 
   const choose = (next: KitchenScenario) => {
     writeActiveScenario(next);

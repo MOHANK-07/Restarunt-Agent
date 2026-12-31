@@ -2,11 +2,26 @@
 
 import { motion } from "motion/react";
 import { SendHorizontal } from "lucide-react";
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { QUICK_REPLIES } from "@/data/mockResponses";
 import { cn } from "@/utils/cn";
 
-export function Composer({ onSend, disabled }: { onSend: (text: string) => void; disabled?: boolean }) {
+export function Composer({
+  onSend,
+  disabled,
+  replies = QUICK_REPLIES,
+  placeholder = "Ask Aaru about your order…",
+  maxLength = 500,
+  extra,
+}: {
+  onSend: (text: string) => void;
+  disabled?: boolean;
+  replies?: readonly string[];
+  placeholder?: string;
+  maxLength?: number;
+  /** Shown above the suggested questions (live: table service). */
+  extra?: ReactNode;
+}) {
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const id = useId();
@@ -34,8 +49,9 @@ export function Composer({ onSend, disabled }: { onSend: (text: string) => void;
 
   return (
     <div className="border-t border-line bg-cream/95 pt-2 pb-safe backdrop-blur-md">
+      {extra}
       <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 pb-2 sm:px-4" role="group" aria-label="Suggested questions">
-        {QUICK_REPLIES.map((reply) => (
+        {replies.map((reply) => (
           <motion.button
             key={reply}
             type="button"
@@ -64,8 +80,8 @@ export function Composer({ onSend, disabled }: { onSend: (text: string) => void;
             el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
           }}
           onKeyDown={onKeyDown}
-          maxLength={500}
-          placeholder="Ask Aaru about your order…"
+          maxLength={maxLength}
+          placeholder={placeholder}
           enterKeyHint="send"
           className="max-h-[120px] min-h-12 flex-1 resize-none rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] leading-snug placeholder:text-muted/80 focus:border-brand focus:outline-none"
         />

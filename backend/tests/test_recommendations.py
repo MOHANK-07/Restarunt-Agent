@@ -184,7 +184,8 @@ def test_spicy_non_vegetarian_within_300_and_15_minutes(world: World, database: 
         "completed",
     )
     assert names(result) == ["supervisor", "kitchen", "recommend", "respond"]
-    assert names(result, "tool") == ["kitchen"]  # one read of the session's kitchen
+    # The server clock, then one read of the session's kitchen.
+    assert names(result, "tool") == ["clock", "kitchen"]
     assert result.provider_calls == 0 and world.providers.requests == []
     found = data(result)
     choices = found["choices"]
@@ -322,7 +323,7 @@ def test_follow_ups_refer_to_the_last_recommendation(world: World) -> None:
     top = data(first)["choices"][0]
 
     spicy = run_say(world.orchestrator, token, "Is it spicy?")
-    assert (spicy.intent, names(spicy, "tool")) == (Intent.MENU_QUERY, ["menu"])
+    assert (spicy.intent, names(spicy, "tool")) == (Intent.MENU_QUERY, ["clock", "menu"])
     assert spicy.reply.startswith("Chicken 65: spice level 3 of 3 (hot).")
     faq = "Frequently asked questions · How spicy is the food?"
     assert spicy.citations == ({"id": "restaurant_faq#spice-levels", "label": faq},)
@@ -353,7 +354,7 @@ def test_a_reference_can_point_to_a_dish_named_earlier_in_the_message(world: Wor
         world.orchestrator, world.token(), "Is the chicken 65 available and is it spicy?"
     )
 
-    assert sorted(names(result, "tool")) == ["availability", "menu"]
+    assert sorted(names(result, "tool")) == ["availability", "clock", "menu"]
     assert "Chicken 65: available" in result.reply
     assert "Chicken 65: spice level 3 of 3 (hot)." in result.reply
 
@@ -483,9 +484,10 @@ def test_this_weather_runs_live_weather_beside_the_kitchen(
 
     result = run_say(orchestrator, sessions.create().token, "Suggest something for this weather")
 
-    assert sorted(names(result, "tool")) == ["kitchen", "weather"]
+    assert sorted(names(result, "tool")) == ["clock", "kitchen", "weather"]
     assert names(result)[-2:] == ["recommend", "respond"]
     tools = {step["name"]: step["detail"] for step in result.steps if step["kind"] == "tool"}
+    assert tools.pop("clock").startswith("server clock ")
     assert tools == {
         "weather": "live (Open-Meteo request)",
         "kitchen": "36 dishes of this session",
@@ -574,13 +576,14 @@ def test_budgets_bound_the_recommendation_path(world: World) -> None:
     token = world.token()
     one_tool = run_say(world.orchestrator, token, "Suggest something for this weather",
                        max_tool_calls=1)  # fmt: skip
-    assert one_tool.status == "partial" and len(names(one_tool, "tool")) == 1
+    # The clock read spends no tool call; one branch got the only one.
+    assert one_tool.status == "partial" and len(names(one_tool, "tool")) == 2
     refused = [step for step in one_tool.steps if step["detail"] == "budget: tool_calls"]
     assert len(refused) == 1
 
     steps = run_say(world.orchestrator, token, SPEC_EXAMPLE, max_steps=3)
     assert (steps.status, steps.error) == ("failed", "budget_steps")
-    assert [step["name"] for step in steps.steps] == ["supervisor", "kitchen", "kitchen",
+    assert [step["name"] for step in steps.steps] == ["supervisor", "clock", "kitchen", "kitchen",
                                                       "recommend", "respond"]  # fmt: skip
 
 

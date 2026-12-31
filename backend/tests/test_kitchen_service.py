@@ -25,6 +25,7 @@ from app.kitchen_service import (
     commit_stock,
 )
 from app.pricing import CartRequestLine, UnknownMenuItems
+from app.service_hours import ALL_DAY_SCHEDULE, ServiceHours, ServiceMoment
 from app.sessions import SessionExpired, SessionRequired, SessionService, hash_token
 
 from .support import FakeClock, quote_for, seed_kitchen, session_token
@@ -355,7 +356,11 @@ def test_a_failure_later_in_the_transaction_rolls_the_deduction_back(
     failed = pytest.raises(RuntimeError, match="storing the order failed")
     with failed, sessions.active(token) as active:
         commit_stock(
-            active, idempotency_key=KEY, lines=lines, expected_fingerprint=reviewed.fingerprint
+            active,
+            idempotency_key=KEY,
+            lines=lines,
+            expected_fingerprint=reviewed.fingerprint,
+            moment=ServiceHours(ALL_DAY_SCHEDULE).now(),
         )
         raise RuntimeError("storing the order failed")
 
@@ -370,8 +375,10 @@ def test_stock_never_goes_negative_or_partly_deducted(
     # Simulate a wrong plan: the engine believes 99 idlis can still be cooked.
     real_load = kitchen_service_module.load_kitchen
 
-    def inflated(db: Session, session_row_id: int) -> dict[str, DishStock]:
-        loaded = real_load(db, session_row_id)
+    def inflated(
+        db: Session, session_row_id: int, *, moment: ServiceMoment
+    ) -> dict[str, DishStock]:
+        loaded = real_load(db, session_row_id, moment=moment)
         loaded["idli"] = dataclasses.replace(loaded["idli"], makeable_pieces=99)
         return loaded
 

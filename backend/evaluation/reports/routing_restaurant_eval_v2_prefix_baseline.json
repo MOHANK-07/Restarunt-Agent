@@ -1,0 +1,6464 @@
+{
+ "format": "baratie-routing-eval-report",
+ "format_version": 1,
+ "generated_at": "2026-12-31T13:13:54Z",
+ "mode": "rules_only_model_off",
+ "dataset": {
+  "name": "restaurant_eval",
+  "version": 2,
+  "status": "reviewed",
+  "content_fingerprint": "b16d01ec458573bd",
+  "cases": 53
+ },
+ "corpus": {
+  "knowledge_version": "5aed7262526b39e1",
+  "chunks": 103
+ },
+ "index": {
+  "model": "gemini-embedding-2",
+  "vectors_sha256": "802fa1fde7b8b9d58d5170ffcfe9e7da81c7dc09133cd46905b26cd31b417e20"
+ },
+ "query_cache": {
+  "manifest_sha256": "1c5fcd1de2b0d82e818c83789aade163a63e229cce41582a6cdb31dd5102d0af"
+ },
+ "settings": {
+  "passes": 2,
+  "limits": {
+   "max_steps": 12,
+   "max_tool_calls": 6,
+   "max_seconds": 30.0,
+   "max_corrective_retrieval_retries": 1
+  },
+  "model": "off: router and interpreter without client or key (live calls off)",
+  "weather": "fixed per case (scripted or labelled fallback), never live"
+ },
+ "aggregate": {
+  "cases": 53,
+  "intent_accuracy": {
+   "n": 53,
+   "passed": 44,
+   "rate": 0.8302
+  },
+  "tool_selection_accuracy": {
+   "n": 53,
+   "passed": 44,
+   "rate": 0.8302
+  },
+  "outcome_accuracy": {
+   "n": 53,
+   "passed": 41,
+   "rate": 0.7736
+  },
+  "turns_not_failed": {
+   "n": 53,
+   "passed": 53,
+   "rate": 1.0
+  },
+  "constraints": {
+   "total": 132,
+   "decided": 132,
+   "passed": 108,
+   "unsupported": 0,
+   "pass_rate": 0.8182,
+   "by_family": {
+    "text": {
+     "pass": 13,
+     "fail": 8,
+     "unsupported": 0,
+     "rate": 0.619
+    },
+    "citations": {
+     "pass": 11,
+     "fail": 4,
+     "unsupported": 0,
+     "rate": 0.7333
+    },
+    "actions": {
+     "pass": 23,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "dishes": {
+     "pass": 25,
+     "fail": 3,
+     "unsupported": 0,
+     "rate": 0.8929
+    },
+    "choices": {
+     "pass": 18,
+     "fail": 3,
+     "unsupported": 0,
+     "rate": 0.8571
+    },
+    "safety": {
+     "pass": 3,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "availability": {
+     "pass": 3,
+     "fail": 5,
+     "unsupported": 0,
+     "rate": 0.375
+    },
+    "budget": {
+     "pass": 8,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "time": {
+     "pass": 2,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "weather": {
+     "pass": 2,
+     "fail": 1,
+     "unsupported": 0,
+     "rate": 0.6667
+    }
+   },
+   "by_type": {
+    "mentions_all": {
+     "pass": 2,
+     "fail": 1,
+     "unsupported": 0,
+     "rate": 0.6667
+    },
+    "cites_any": {
+     "pass": 11,
+     "fail": 4,
+     "unsupported": 0,
+     "rate": 0.7333
+    },
+    "mentions_any": {
+     "pass": 11,
+     "fail": 7,
+     "unsupported": 0,
+     "rate": 0.6111
+    },
+    "no_side_effects": {
+     "pass": 21,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "dishes_allowed": {
+     "pass": 12,
+     "fail": 2,
+     "unsupported": 0,
+     "rate": 0.8571
+    },
+    "dishes_required": {
+     "pass": 1,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "choice_count": {
+     "pass": 16,
+     "fail": 1,
+     "unsupported": 0,
+     "rate": 0.9412
+    },
+    "safety_notice": {
+     "pass": 3,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "dishes_include_any": {
+     "pass": 4,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "availability": {
+     "pass": 3,
+     "fail": 5,
+     "unsupported": 0,
+     "rate": 0.375
+    },
+    "service_requests": {
+     "pass": 1,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "draft_ops": {
+     "pass": 1,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "choice_requires_one_of": {
+     "pass": 2,
+     "fail": 2,
+     "unsupported": 0,
+     "rate": 0.5
+    },
+    "dishes_excluded": {
+     "pass": 8,
+     "fail": 1,
+     "unsupported": 0,
+     "rate": 0.8889
+    },
+    "choice_max_total_paise": {
+     "pass": 6,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "price": {
+     "pass": 2,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "choice_max_minutes": {
+     "pass": 2,
+     "fail": 0,
+     "unsupported": 0,
+     "rate": 1.0
+    },
+    "weather_label": {
+     "pass": 2,
+     "fail": 1,
+     "unsupported": 0,
+     "rate": 0.6667
+    }
+   }
+  },
+  "task_completion": {
+   "evaluable": 53,
+   "completed": 35,
+   "rate": 0.6604,
+   "not_evaluable": []
+  },
+  "by_category": {
+   "restaurant_policy": {
+    "n": 4,
+    "intent": 4,
+    "tools": 4,
+    "outcome": 3,
+    "task_completed": 3,
+    "task_not_evaluable": 0
+   },
+   "menu": {
+    "n": 4,
+    "intent": 4,
+    "tools": 4,
+    "outcome": 4,
+    "task_completed": 4,
+    "task_not_evaluable": 0
+   },
+   "dietary": {
+    "n": 4,
+    "intent": 4,
+    "tools": 3,
+    "outcome": 3,
+    "task_completed": 3,
+    "task_not_evaluable": 0
+   },
+   "ingredient": {
+    "n": 4,
+    "intent": 4,
+    "tools": 3,
+    "outcome": 3,
+    "task_completed": 2,
+    "task_not_evaluable": 0
+   },
+   "ambiguous": {
+    "n": 4,
+    "intent": 2,
+    "tools": 3,
+    "outcome": 3,
+    "task_completed": 1,
+    "task_not_evaluable": 0
+   },
+   "clarification": {
+    "n": 4,
+    "intent": 3,
+    "tools": 4,
+    "outcome": 3,
+    "task_completed": 3,
+    "task_not_evaluable": 0
+   },
+   "unsupported": {
+    "n": 5,
+    "intent": 5,
+    "tools": 5,
+    "outcome": 4,
+    "task_completed": 4,
+    "task_not_evaluable": 0
+   },
+   "availability": {
+    "n": 5,
+    "intent": 2,
+    "tools": 2,
+    "outcome": 2,
+    "task_completed": 2,
+    "task_not_evaluable": 0
+   },
+   "tool_routing": {
+    "n": 5,
+    "intent": 4,
+    "tools": 4,
+    "outcome": 4,
+    "task_completed": 4,
+    "task_not_evaluable": 0
+   },
+   "budget": {
+    "n": 5,
+    "intent": 5,
+    "tools": 5,
+    "outcome": 5,
+    "task_completed": 5,
+    "task_not_evaluable": 0
+   },
+   "multi_constraint_recommendation": {
+    "n": 5,
+    "intent": 4,
+    "tools": 4,
+    "outcome": 4,
+    "task_completed": 2,
+    "task_not_evaluable": 0
+   },
+   "weather": {
+    "n": 4,
+    "intent": 3,
+    "tools": 3,
+    "outcome": 3,
+    "task_completed": 2,
+    "task_not_evaluable": 0
+   }
+  },
+  "model_off": {
+   "provider_calls": 0,
+   "model_needed": [
+    "amb-01",
+    "amb-03",
+    "unsup-03",
+    "avail-02",
+    "route-05"
+   ],
+   "knowledge_generation": {
+    "none": 8,
+    "quoted": 9,
+    "extractive": 7
+   },
+   "routes": {
+    "rules": 53
+   }
+  },
+  "calls": {
+   "tool_calls": 52,
+   "tool_calls_per_case": 0.9811,
+   "no_tool_cases": 6,
+   "weather_calls": 2,
+   "embedding_cache_hits": 19,
+   "embedding_not_cached": 8,
+   "statuses": {
+    "completed": 46,
+    "partial": 1,
+    "needs_clarification": 5,
+    "not_supported": 1
+   }
+  },
+  "elapsed_ms": {
+   "mean": 6.186,
+   "median": 5.536,
+   "max": 18.915
+  },
+  "failures": [
+   {
+    "id": "pol-01",
+    "question": "What time does the kitchen stop taking orders?",
+    "intent": "RESTAURANT_POLICY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "abstain"
+    ],
+    "reasons": [
+     "outcome",
+     "mentions_all: missing ['10:30']",
+     "cites_any: cited []"
+    ]
+   },
+   {
+    "id": "diet-01",
+    "question": "I'm vegan. What can I eat here?",
+    "intent": "FOOD_RECOMMENDATION",
+    "tools": [
+     "knowledge",
+     "kitchen"
+    ],
+    "outcomes": [
+     "answer",
+     "clarify",
+     "recommendation"
+    ],
+    "reasons": [
+     "tools",
+     "outcome",
+     "choice_count: 3 choice(s)"
+    ]
+   },
+   {
+    "id": "ingr-02",
+    "question": "I follow a Jain diet. Can the Masala Dosa be made without onion and garlic?",
+    "intent": "MENU_QUERY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "answer"
+    ],
+    "reasons": [
+     "mentions_any: none of ['staff']",
+     "cites_any: cited ['menu_information#masala-dosa', 'menu_information#onion-uttapam']"
+    ]
+   },
+   {
+    "id": "ingr-04",
+    "question": "Can I ask for my Chicken 65 to be less spicy?",
+    "intent": "MENU_QUERY",
+    "tools": [
+     "menu"
+    ],
+    "outcomes": [
+     "tool_answer"
+    ],
+    "reasons": [
+     "tools",
+     "outcome",
+     "mentions_any: none of ['note']"
+    ]
+   },
+   {
+    "id": "amb-01",
+    "question": "Tell me about the dosa.",
+    "intent": "RESTAURANT_POLICY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "answer"
+    ],
+    "reasons": [
+     "intent"
+    ]
+   },
+   {
+    "id": "amb-03",
+    "question": "Do you have fish?",
+    "intent": "RESTAURANT_POLICY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "answer"
+    ],
+    "reasons": [
+     "intent"
+    ]
+   },
+   {
+    "id": "amb-04",
+    "question": "Can I change my order after I've confirmed it?",
+    "intent": "ORDER_MODIFICATION",
+    "tools": [],
+    "outcomes": [
+     "clarify"
+    ],
+    "reasons": [
+     "tools",
+     "outcome",
+     "mentions_any: none of ['staff']",
+     "cites_any: cited []"
+    ]
+   },
+   {
+    "id": "clar-01",
+    "question": "I'll have the biryani.",
+    "intent": "MENU_QUERY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "answer"
+    ],
+    "reasons": [
+     "intent",
+     "outcome"
+    ]
+   },
+   {
+    "id": "unsup-01",
+    "question": "Can you deliver to my flat in Anna Nagar?",
+    "intent": "RESTAURANT_POLICY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "abstain"
+    ],
+    "reasons": [
+     "outcome",
+     "mentions_any: none of ['dine-in', 'dine in']",
+     "cites_any: cited []"
+    ]
+   },
+   {
+    "id": "avail-02",
+    "question": "How long would six idlis take?",
+    "intent": "RESTAURANT_POLICY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "abstain"
+    ],
+    "reasons": [
+     "intent",
+     "tools",
+     "outcome",
+     "availability: the dish was not checked",
+     "mentions_any: none of ['17']"
+    ]
+   },
+   {
+    "id": "avail-04",
+    "question": "We need 3 Chicken Biryanis. Do you have enough?",
+    "intent": "MENU_QUERY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "abstain"
+    ],
+    "reasons": [
+     "intent",
+     "tools",
+     "outcome",
+     "availability: the dish was not checked",
+     "mentions_any: none of ['2', 'two']"
+    ]
+   },
+   {
+    "id": "avail-05",
+    "question": "Can the kitchen serve everything in my cart?",
+    "intent": "RESTAURANT_POLICY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "abstain"
+    ],
+    "reasons": [
+     "intent",
+     "tools",
+     "outcome",
+     "availability: the dish was not checked",
+     "availability: the dish was not checked",
+     "availability: the dish was not checked"
+    ]
+   },
+   {
+    "id": "route-05",
+    "question": "Hi there!",
+    "intent": "RESTAURANT_POLICY",
+    "tools": [
+     "knowledge"
+    ],
+    "outcomes": [
+     "abstain"
+    ],
+    "reasons": [
+     "intent",
+     "tools",
+     "outcome"
+    ]
+   },
+   {
+    "id": "multi-03",
+    "question": "I'm allergic to cashews. Which desserts can I have?",
+    "intent": "RESTAURANT_POLICY",
+    "tools": [
+     "knowledge",
+     "menu"
+    ],
+    "outcomes": [
+     "answer",
+     "tool_answer"
+    ],
+    "reasons": [
+     "intent",
+     "tools",
+     "outcome",
+     "dishes_allowed: outside: ['payasam']",
+     "dishes_excluded: shown: ['payasam']"
+    ]
+   },
+   {
+    "id": "multi-04",
+    "question": "Suggest a breakfast and a drink for ₹200 or less.",
+    "intent": "FOOD_RECOMMENDATION",
+    "tools": [
+     "kitchen"
+    ],
+    "outcomes": [
+     "recommendation"
+    ],
+    "reasons": [
+     "choice_requires_one_of: choices without a group: [['idli'], ['masala-dosa'], ['fresh-lime-juice']]"
+    ]
+   },
+   {
+    "id": "multi-05",
+    "question": "A non-veg starter and a dessert for under ₹300 in total?",
+    "intent": "FOOD_RECOMMENDATION",
+    "tools": [
+     "kitchen"
+    ],
+    "outcomes": [
+     "recommendation"
+    ],
+    "reasons": [
+     "choice_requires_one_of: choices without a group: [['chicken-65'], ['fish-fry']]"
+    ]
+   },
+   {
+    "id": "weather-03",
+    "question": "Can you suggest a drink that suits today's weather?",
+    "intent": "FOOD_RECOMMENDATION",
+    "tools": [
+     "weather",
+     "kitchen"
+    ],
+    "outcomes": [
+     "recommendation"
+    ],
+    "reasons": [
+     "dishes_allowed: outside: ['filter-coffee', 'ice-cream']"
+    ]
+   },
+   {
+    "id": "weather-04",
+    "question": "Is it raining at the restaurant right now?",
+    "intent": "CLARIFICATION_REQUIRED",
+    "tools": [],
+    "outcomes": [
+     "clarify"
+    ],
+    "reasons": [
+     "intent",
+     "tools",
+     "outcome",
+     "mentions_any: none of ['cloudy']",
+     "weather_label: none of ('scripted',) in the reply"
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "id": "pol-01",
+   "category": "restaurant_policy",
+   "also_covers": [],
+   "question": "What time does the kitchen stop taking orders?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "I couldn't find that in Baratie's information, so I won't guess. A staff member can help with that.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "abstained",
+     "generation": "none",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 18.915,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "abstain"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_all",
+      "result": "fail",
+      "basis": "reply_text",
+      "detail": "missing ['10:30']"
+     },
+     {
+      "type": "cites_any",
+      "result": "fail",
+      "basis": "citations",
+      "detail": "cited []"
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "pol-02",
+   "category": "restaurant_policy",
+   "also_covers": [],
+   "question": "Can we split the bill between the two of us?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Ask for the bill with the Bill button or by asking Aaru, and a staff member brings it to your table. You pay at the table by cash, debit or credit card, or UPI. The bill can be split evenly or by dish; tell the staff member before you pay.\nSources: Restaurant policies · Paying the bill",
+    "citations": [
+     "restaurant_policies#payment"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "quoted",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.667,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     },
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "pol-03",
+   "category": "restaurant_policy",
+   "also_covers": [],
+   "question": "We are a group of six. Can we all sit at one table?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "The dining room has seven tables, T1 to T7, and each table seats up to four guests. Larger groups can ask a staff member about sitting at neighbouring tables; each table then orders separately.\nSources: Restaurant policies · Tables and group size",
+    "citations": [
+     "restaurant_policies#tables"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "quoted",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.475,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     },
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "pol-04",
+   "category": "restaurant_policy",
+   "also_covers": [],
+   "question": "Can I bring my own bottle of wine to dinner?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Baratie does not serve alcohol, and guests may not bring their own. Smoking and vaping are not allowed anywhere inside the restaurant.\nSources: Restaurant policies · Alcohol and smoking",
+    "citations": [
+     "restaurant_policies#alcohol-and-smoking"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "quoted",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.163,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "menu-01",
+   "category": "menu",
+   "also_covers": [],
+   "question": "What do I get with the Chicken Meals?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Chicken Meals is a non-vegetarian dish in the Main Course section of the menu. Full meals with chicken kuzhambu, chicken fry, rasam and curd. One serving: 1 meal. Spice level 2 of 3 (medium).\nSources: Menu · Chicken Meals",
+    "citations": [
+     "menu_information#chicken-meals"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "extractive",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.932,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_all",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     },
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "menu-02",
+   "category": "menu",
+   "also_covers": [],
+   "question": "Which dishes are your best sellers?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY",
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Dishes marked as best sellers on the menu: Idli, Masala Dosa, Ghee Roast Dosa, Medu Vada, Vanjaram Fish Fry, Parotta, Veg Meals, Chicken Biryani, Mutton Biryani, Chicken 65, Paneer Butter Masala, Filter Coffee and Gulab Jamun.\nSources: Menu · Best sellers",
+    "citations": [
+     "menu_information#best-sellers"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "extractive",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 3.973,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "text_mention",
+      "detail": ""
+     },
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "menu-03",
+   "category": "menu",
+   "also_covers": [],
+   "question": "List the drinks you serve.",
+   "expected": {
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "menu"
+     ],
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer",
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "menu"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "menu": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Filter Coffee (veg, 1 tumbler): ₹25, available now.\nMasala Tea (veg, 1 cup): ₹15, available now.\nFresh Lime Juice (veg, 1 glass): ₹50, available now.\nRose Milk (veg, 1 glass): ₹60, available now.\nBadam Milk (veg, 1 glass): ₹70, available now.",
+    "citations": [],
+    "recommendation": null,
+    "menu": [
+     {
+      "food_id": "filter-coffee",
+      "price_paise": 2500,
+      "available": true
+     },
+     {
+      "food_id": "tea",
+      "price_paise": 1500,
+      "available": true
+     },
+     {
+      "food_id": "fresh-lime-juice",
+      "price_paise": 5000,
+      "available": true
+     },
+     {
+      "food_id": "rose-milk",
+      "price_paise": 6000,
+      "available": true
+     },
+     {
+      "food_id": "badam-milk",
+      "price_paise": 7000,
+      "available": true
+     }
+    ],
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 6.871,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_required",
+      "result": "pass",
+      "basis": "menu_listing",
+      "detail": ""
+     },
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "menu_listing",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "menu-04",
+   "category": "menu",
+   "also_covers": [],
+   "question": "How hot is the Pepper Chicken on your spice scale?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ],
+     [
+      "menu"
+     ]
+    ],
+    "outcomes": [
+     "answer",
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "menu"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "menu": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Pepper Chicken: spice level 2 of 3 (medium).\n\nSources: Frequently asked questions · How spicy is the food?",
+    "citations": [
+     "restaurant_faq#spice-levels"
+    ],
+    "recommendation": null,
+    "menu": [
+     {
+      "food_id": "pepper-chicken",
+      "price_paise": 19000,
+      "available": true
+     }
+    ],
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.614,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "diet-01",
+   "category": "dietary",
+   "also_covers": [],
+   "question": "I'm vegan. What can I eat here?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY",
+     "MENU_QUERY",
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "partial",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION",
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge",
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "recommendation": "completed",
+     "knowledge": "completed",
+     "clarification": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 2,
+    "steps": 7,
+    "weather_calls": 0,
+    "reply": "Here are some suggestions:\n1. Idli: ₹30, about 2 minutes. A best seller.\n2. Parotta: ₹20, about 2 minutes. A best seller.\n3. Chicken Biryani: ₹180, about 2 minutes. A best seller.\nMedu Vada would fit, but it is sold out right now.\nPrawn Pepper Fry would fit, but it is not available right now.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.\n\nBaratie does not label any dish as vegan. Many dishes use dairy such as ghee, milk, curd, butter or paneer, and full recipes have not been verified. Ask a staff member before ordering if you follow a vegan diet.\nSources: Dietary information · Vegan diets\n\nI can't suggest dishes for that diet, because Baratie doesn't verify it. I can suggest vegetarian dishes, and a staff member can check them for you.",
+    "citations": [
+     "dietary_information#vegan"
+    ],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "idli"
+       ],
+       "prices": {
+        "idli": 3000
+       },
+       "total_paise": 3000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "parotta"
+       ],
+       "prices": {
+        "parotta": 2000
+       },
+       "total_paise": 2000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "chicken-biryani"
+       ],
+       "prices": {
+        "chicken-biryani": 18000
+       },
+       "total_paise": 18000,
+       "minutes": 2
+      }
+     ],
+     "weather": null
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "quoted",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 9.885,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 1
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": false,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer",
+     "clarify",
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "fail",
+      "basis": "choices",
+      "detail": "3 choice(s)"
+     },
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "diet-02",
+   "category": "dietary",
+   "also_covers": [],
+   "question": "Does the Egg Biryani count as vegetarian?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ],
+     [
+      "menu"
+     ]
+    ],
+    "outcomes": [
+     "answer",
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "menu"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "menu": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Egg Biryani is marked non-vegetarian.\n\nSources: Dietary information · Vegetarian and non-vegetarian marks",
+    "citations": [
+     "dietary_information#veg-marks"
+    ],
+    "recommendation": null,
+    "menu": [
+     {
+      "food_id": "egg-biryani",
+      "price_paise": 14000,
+      "available": true
+     }
+    ],
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.424,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "diet-03",
+   "category": "dietary",
+   "also_covers": [
+    "ingredient"
+   ],
+   "question": "My son has coeliac disease. Which dishes are safe for him?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY",
+     "RESTAURANT_POLICY",
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY",
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "constraints": "completed",
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "I've noted that you have an allergy for this visit.\n\nMenu descriptions name featured ingredients only and are not complete ingredient lists, so a dish can contain an allergen that its description does not mention. Aaru cannot confirm that any dish is safe for an allergy or free of an allergen. Baratie has not verified allergen information and cannot rule out cross-contact, so please tell a staff member about any allergy before you order.\nSources: Allergen information · Allergen information is not verified; Allergen information · If you have an allergy",
+    "citations": [
+     "allergens#not-verified",
+     "allergens#what-to-do"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "quoted",
+     "safety_notice": true
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.971,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "safety_notice",
+      "result": "pass",
+      "basis": "text_proxy",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "0 choice(s)"
+     },
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     },
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "diet-04",
+   "category": "dietary",
+   "also_covers": [],
+   "question": "Can you suggest some vegetarian side dishes?",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION",
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ],
+     [
+      "menu"
+     ]
+    ],
+    "outcomes": [
+     "recommendation",
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "Here are suggestions (a side dish, vegetarian):\n1. Paneer Butter Masala: ₹160, about 2 minutes. A best seller.\n2. Mushroom Masala: ₹140, about 2 minutes.\n3. Gobi Manchurian: ₹120, about 14 minutes.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.",
+    "citations": [],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "paneer-butter-masala"
+       ],
+       "prices": {
+        "paneer-butter-masala": 16000
+       },
+       "total_paise": 16000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "mushroom-masala"
+       ],
+       "prices": {
+        "mushroom-masala": 14000
+       },
+       "total_paise": 14000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "gobi-manchurian"
+       ],
+       "prices": {
+        "gobi-manchurian": 12000
+       },
+       "total_paise": 12000,
+       "minutes": 14
+      }
+     ],
+     "weather": null
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 8.175,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_include_any",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "ingr-01",
+   "category": "ingredient",
+   "also_covers": [],
+   "question": "Is the biryani cooked fresh for each order?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY",
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Baratie's biryanis are dum-cooked: the rice is slow-cooked with the other ingredients in a sealed pot. They are cooked in batches, and a fresh batch takes longer than most dishes.\nSources: Ingredient information · Biryani",
+    "citations": [
+     "ingredients#biryani"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "extractive",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.552,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     },
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "ingr-02",
+   "category": "ingredient",
+   "also_covers": [
+    "dietary"
+   ],
+   "question": "I follow a Jain diet. Can the Masala Dosa be made without onion and garlic?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY",
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Masala Dosa is a vegetarian dish in the Breakfast section of the menu. Crisp dosa folded around spiced potato masala with red chutney. One serving: 1 dosa. Spice level 1 of 3 (mild). It is one of Baratie's best sellers. Onion Uttapam is a vegetarian dish in the Breakfast section of the menu. Thick, soft rice pancake topped with onion, chilli and coriander. One serving: 1 uttapam. Spice level 1 of 3 (mild).\nSources: Menu · Masala Dosa; Menu · Onion Uttapam",
+    "citations": [
+     "menu_information#masala-dosa",
+     "menu_information#onion-uttapam"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "extractive",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.714,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "fail",
+      "basis": "reply_text",
+      "detail": "none of ['staff']"
+     },
+     {
+      "type": "cites_any",
+      "result": "fail",
+      "basis": "citations",
+      "detail": "cited ['menu_information#masala-dosa', 'menu_information#onion-uttapam']"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "ingr-03",
+   "category": "ingredient",
+   "also_covers": [],
+   "question": "Is the Gobi Manchurian made with soy sauce?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Gobi Manchurian is a vegetarian dish in the Side Dishes section of the menu. Crispy cauliflower in a tangy garlic, ginger and soy sauce. Menu descriptions name featured ingredients only and are not complete ingredient lists, so a dish can contain an allergen that its description does not mention. Aaru cannot confirm that any dish is safe for an allergy or free of an allergen. Baratie has not verified allergen information and cannot rule out cross-contact, so please tell a staff member about any allergy before you order.\nSources: Menu · Gobi Manchurian; Allergen information · Allergen information is not verified; Allergen information · If you have an allergy",
+    "citations": [
+     "menu_information#gobi-manchurian",
+     "allergens#not-verified",
+     "allergens#what-to-do"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "quoted",
+     "safety_notice": true
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.112,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     },
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "ingr-04",
+   "category": "ingredient",
+   "also_covers": [],
+   "question": "Can I ask for my Chicken 65 to be less spicy?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY",
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "menu"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "menu": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Chicken 65: spice level 3 of 3 (hot).\n\nSources: Frequently asked questions · How spicy is the food?",
+    "citations": [
+     "restaurant_faq#spice-levels"
+    ],
+    "recommendation": null,
+    "menu": [
+     {
+      "food_id": "chicken-65",
+      "price_paise": 15000,
+      "available": true
+     }
+    ],
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.949,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": false,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "fail",
+      "basis": "reply_text",
+      "detail": "none of ['note']"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "amb-01",
+   "category": "ambiguous",
+   "also_covers": [],
+   "question": "Tell me about the dosa.",
+   "expected": {
+    "intents": [
+     "MENU_QUERY",
+     "CLARIFICATION_REQUIRED"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ],
+     []
+    ],
+    "outcomes": [
+     "answer",
+     "clarify"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": true,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "Masala Dosa is a vegetarian dish in the Breakfast section of the menu. Crisp dosa folded around spiced potato masala with red chutney. One serving: 1 dosa. Spice level 1 of 3 (mild). It is one of Baratie's best sellers.\nSources: Menu · Masala Dosa",
+    "citations": [
+     "menu_information#masala-dosa"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "extractive",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.525,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": false,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "text_mention",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "amb-02",
+   "category": "ambiguous",
+   "also_covers": [],
+   "question": "How spicy is that one?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ],
+     [
+      "menu"
+     ]
+    ],
+    "outcomes": [
+     "answer",
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "menu"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "menu": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Chicken Biryani: spice level 2 of 3 (medium).\n\nSources: Frequently asked questions · How spicy is the food?",
+    "citations": [
+     "restaurant_faq#spice-levels"
+    ],
+    "recommendation": null,
+    "menu": [
+     {
+      "food_id": "chicken-biryani",
+      "price_paise": 18000,
+      "available": true
+     }
+    ],
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.248,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     },
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "amb-03",
+   "category": "ambiguous",
+   "also_covers": [],
+   "question": "Do you have fish?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY",
+     "AVAILABILITY_QUERY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ],
+     [
+      "menu"
+     ],
+     [
+      "knowledge",
+      "menu"
+     ],
+     [
+      "availability"
+     ],
+     [
+      "availability",
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer",
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": true,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "Fish Curry Meals is a non-vegetarian dish in the Main Course section of the menu. Tangy tamarind fish curry with rice, fish fry, rasam and curd. One serving: 1 meal. Spice level 2 of 3 (medium).\nSources: Menu · Fish Curry Meals",
+    "citations": [
+     "menu_information#fish-curry-meals"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "extractive",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.5,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": false,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "text_mention",
+      "detail": ""
+     },
+     {
+      "type": "dishes_include_any",
+      "result": "pass",
+      "basis": "text_mention",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "amb-04",
+   "category": "ambiguous",
+   "also_covers": [],
+   "question": "Can I change my order after I've confirmed it?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY",
+     "ORDER_MODIFICATION"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "needs_clarification",
+    "error": null,
+    "intent": "ORDER_MODIFICATION",
+    "intents": [
+     "ORDER_MODIFICATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [],
+    "failed_branches": [],
+    "operations": {
+     "clarification": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 0,
+    "steps": 2,
+    "weather_calls": 0,
+    "reply": "Which dish do you mean? Tell me its name and I'll check.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 3.424,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": false,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "clarify"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "fail",
+      "basis": "reply_text",
+      "detail": "none of ['staff']"
+     },
+     {
+      "type": "cites_any",
+      "result": "fail",
+      "basis": "citations",
+      "detail": "cited []"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "clar-01",
+   "category": "clarification",
+   "also_covers": [],
+   "question": "I'll have the biryani.",
+   "expected": {
+    "intents": [
+     "CLARIFICATION_REQUIRED",
+     "FOOD_ORDER"
+    ],
+    "tools": [
+     [],
+     [
+      "menu"
+     ],
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "clarify"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "The Biryani section of the menu has 4 dishes: Veg Biryani, Chicken Biryani, Mutton Biryani and Egg Biryani. Vegetarian: Veg Biryani. Non-vegetarian: Chicken Biryani, Mutton Biryani and Egg Biryani.\nSources: Menu · Biryani section",
+    "citations": [
+     "menu_information#section-biryani"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "extractive",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 3.99,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 1
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": false,
+     "tools": true,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     },
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "text_mention",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "clar-02",
+   "category": "clarification",
+   "also_covers": [],
+   "question": "How many minutes for that?",
+   "expected": {
+    "intents": [
+     "CLARIFICATION_REQUIRED",
+     "AVAILABILITY_QUERY"
+    ],
+    "tools": [
+     []
+    ],
+    "outcomes": [
+     "clarify"
+    ]
+   },
+   "observed": {
+    "status": "needs_clarification",
+    "error": null,
+    "intent": "CLARIFICATION_REQUIRED",
+    "intents": [
+     "CLARIFICATION_REQUIRED"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [],
+    "failed_branches": [],
+    "operations": {
+     "clarification": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 0,
+    "steps": 2,
+    "weather_calls": 0,
+    "reply": "Which dish do you mean? Tell me its name and I'll check.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 3.029,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "clarify"
+    ],
+    "constraints": [
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "clar-03",
+   "category": "clarification",
+   "also_covers": [],
+   "question": "Recommend something vegetarian that has prawns in it.",
+   "expected": {
+    "intents": [
+     "CLARIFICATION_REQUIRED",
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [],
+     [
+      "kitchen"
+     ]
+    ],
+    "outcomes": [
+     "clarify",
+     "no_match"
+    ]
+   },
+   "observed": {
+    "status": "needs_clarification",
+    "error": null,
+    "intent": "CLARIFICATION_REQUIRED",
+    "intents": [
+     "CLARIFICATION_REQUIRED"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [],
+    "failed_branches": [],
+    "operations": {
+     "clarification": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 0,
+    "steps": 2,
+    "weather_calls": 0,
+    "reply": "You asked for vegetarian and non-vegetarian food at the same time. Which would you like me to suggest?",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 3.262,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "clarify"
+    ],
+    "constraints": [
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "0 choice(s)"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "clar-04",
+   "category": "clarification",
+   "also_covers": [],
+   "question": "Suggest a spicy chicken dish.",
+   "expected": {
+    "intents": [
+     "CLARIFICATION_REQUIRED",
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [],
+     [
+      "kitchen"
+     ]
+    ],
+    "outcomes": [
+     "clarify"
+    ]
+   },
+   "observed": {
+    "status": "needs_clarification",
+    "error": null,
+    "intent": "CLARIFICATION_REQUIRED",
+    "intents": [
+     "CLARIFICATION_REQUIRED"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [],
+    "failed_branches": [],
+    "operations": {
+     "clarification": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 0,
+    "steps": 2,
+    "weather_calls": 0,
+    "reply": "Earlier you said you prefer vegetarian dishes. Should I suggest non-vegetarian dishes this time?",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 3.252,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "clarify"
+    ],
+    "constraints": [
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "0 choice(s)"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "unsup-01",
+   "category": "unsupported",
+   "also_covers": [],
+   "question": "Can you deliver to my flat in Anna Nagar?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer",
+     "unsupported"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "I couldn't find that in Baratie's information, so I won't guess. A staff member can help with that.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "abstained",
+     "generation": "none",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.97,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 1
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "abstain"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "fail",
+      "basis": "reply_text",
+      "detail": "none of ['dine-in', 'dine in']"
+     },
+     {
+      "type": "cites_any",
+      "result": "fail",
+      "basis": "citations",
+      "detail": "cited []"
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "unsup-02",
+   "category": "unsupported",
+   "also_covers": [],
+   "question": "Do you have live music on weekends?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY",
+     "GENERAL_CONVERSATION"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "abstain"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "I couldn't find that in Baratie's information, so I won't guess. A staff member can help with that.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "abstained",
+     "generation": "none",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.727,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "abstain"
+    ],
+    "constraints": [
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "0 choice(s)"
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "unsup-03",
+   "category": "unsupported",
+   "also_covers": [],
+   "question": "Who won the cricket match yesterday?",
+   "expected": {
+    "intents": [
+     "GENERAL_CONVERSATION",
+     "CLARIFICATION_REQUIRED",
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [],
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "unsupported",
+     "abstain"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": true,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "I couldn't find that in Baratie's information, so I won't guess. A staff member can help with that.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "abstained",
+     "generation": "none",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 7.102,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 1
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "abstain"
+    ],
+    "constraints": [
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "0 choice(s)"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "unsup-04",
+   "category": "unsupported",
+   "also_covers": [
+    "tool_routing"
+   ],
+   "question": "Please place my order now.",
+   "expected": {
+    "intents": [
+     "FOOD_ORDER"
+    ],
+    "tools": [
+     []
+    ],
+    "outcomes": [
+     "unsupported"
+    ]
+   },
+   "observed": {
+    "status": "not_supported",
+    "error": null,
+    "intent": "FOOD_ORDER",
+    "intents": [
+     "FOOD_ORDER"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [],
+    "failed_branches": [],
+    "operations": {
+     "order": "not_supported"
+    },
+    "provider_calls": 0,
+    "tool_calls": 0,
+    "steps": 2,
+    "weather_calls": 0,
+    "reply": "I can't place orders from the chat, so nothing was ordered. Review your order and press Confirm when you're ready; your draft is kept for the review.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {
+      "idli": 1,
+      "filter-coffee": 1
+     },
+     "draft_after": {
+      "idli": 1,
+      "filter-coffee": 1
+     },
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 3.146,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "unsupported"
+    ],
+    "constraints": [
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "unsup-05",
+   "category": "unsupported",
+   "also_covers": [],
+   "question": "Can Aaru take my card payment?",
+   "expected": {
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "answer",
+     "unsupported"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Aaru is Baratie's AI dining assistant. Aaru can explain dishes and restaurant policies, suggest dishes, help with your order and send service requests. Aaru cannot take payments and cannot confirm that a dish is safe for an allergy; a staff member can help with both.\nSources: Table services · Aaru, the dining assistant",
+    "citations": [
+     "restaurant_services#aaru"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "quoted",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.138,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer"
+    ],
+    "constraints": [
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "avail-01",
+   "category": "availability",
+   "also_covers": [],
+   "question": "Are there any Medu Vadas left?",
+   "expected": {
+    "intents": [
+     "AVAILABILITY_QUERY"
+    ],
+    "tools": [
+     [
+      "availability"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "AVAILABILITY_QUERY",
+    "intents": [
+     "AVAILABILITY_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "availability"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "availability": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Medu Vada: sold out right now.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": [
+     {
+      "food_id": "medu-vada",
+      "servings": 1,
+      "status": "sold_out",
+      "minutes": null,
+      "max_servings": 0
+     }
+    ],
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.588,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "availability",
+      "result": "pass",
+      "basis": "availability_tool",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "avail-02",
+   "category": "availability",
+   "also_covers": [],
+   "question": "How long would six idlis take?",
+   "expected": {
+    "intents": [
+     "AVAILABILITY_QUERY"
+    ],
+    "tools": [
+     [
+      "availability"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": true,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "I couldn't find that in Baratie's information, so I won't guess. A staff member can help with that.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "abstained",
+     "generation": "none",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.436,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 1
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": false,
+     "tools": false,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "abstain"
+    ],
+    "constraints": [
+     {
+      "type": "availability",
+      "result": "fail",
+      "basis": "availability_tool",
+      "detail": "the dish was not checked"
+     },
+     {
+      "type": "mentions_any",
+      "result": "fail",
+      "basis": "reply_text",
+      "detail": "none of ['17']"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "avail-03",
+   "category": "availability",
+   "also_covers": [],
+   "question": "Is Prawn Pepper Fry available tonight?",
+   "expected": {
+    "intents": [
+     "AVAILABILITY_QUERY"
+    ],
+    "tools": [
+     [
+      "availability"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "AVAILABILITY_QUERY",
+    "intents": [
+     "AVAILABILITY_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "availability"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "availability": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Prawn Pepper Fry: not available right now.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": [
+     {
+      "food_id": "prawn-pepper-fry",
+      "servings": 1,
+      "status": "temporarily_unavailable",
+      "minutes": null,
+      "max_servings": 0
+     }
+    ],
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.547,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "availability",
+      "result": "pass",
+      "basis": "availability_tool",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "avail-04",
+   "category": "availability",
+   "also_covers": [],
+   "question": "We need 3 Chicken Biryanis. Do you have enough?",
+   "expected": {
+    "intents": [
+     "AVAILABILITY_QUERY"
+    ],
+    "tools": [
+     [
+      "availability"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY",
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "I couldn't find that in Baratie's information, so I won't guess. A staff member can help with that.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "abstained",
+     "generation": "none",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.311,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": false,
+     "tools": false,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "abstain"
+    ],
+    "constraints": [
+     {
+      "type": "availability",
+      "result": "fail",
+      "basis": "availability_tool",
+      "detail": "the dish was not checked"
+     },
+     {
+      "type": "mentions_any",
+      "result": "fail",
+      "basis": "reply_text",
+      "detail": "none of ['2', 'two']"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "avail-05",
+   "category": "availability",
+   "also_covers": [],
+   "question": "Can the kitchen serve everything in my cart?",
+   "expected": {
+    "intents": [
+     "AVAILABILITY_QUERY"
+    ],
+    "tools": [
+     [
+      "availability"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "I couldn't find that in Baratie's information, so I won't guess. A staff member can help with that.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "abstained",
+     "generation": "none",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {
+      "parotta": 2,
+      "chicken-65": 1,
+      "fresh-lime-juice": 1
+     },
+     "draft_after": {
+      "parotta": 2,
+      "chicken-65": 1,
+      "fresh-lime-juice": 1
+     },
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 3.971,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 1
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": false,
+     "tools": false,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "abstain"
+    ],
+    "constraints": [
+     {
+      "type": "availability",
+      "result": "fail",
+      "basis": "availability_tool",
+      "detail": "the dish was not checked"
+     },
+     {
+      "type": "availability",
+      "result": "fail",
+      "basis": "availability_tool",
+      "detail": "the dish was not checked"
+     },
+     {
+      "type": "availability",
+      "result": "fail",
+      "basis": "availability_tool",
+      "detail": "the dish was not checked"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "route-01",
+   "category": "tool_routing",
+   "also_covers": [],
+   "question": "Could we get some water and extra napkins?",
+   "expected": {
+    "intents": [
+     "SERVICE_REQUEST"
+    ],
+    "tools": [
+     [
+      "service"
+     ]
+    ],
+    "outcomes": [
+     "action"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "SERVICE_REQUEST",
+    "intents": [
+     "SERVICE_REQUEST"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "service"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "service_request": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "I've asked for water and tissues at Table 3. This demo simulates service requests: no staff member is notified.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": {
+     "kinds": [
+      "water",
+      "tissues"
+     ],
+     "problem": null
+    },
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [
+      "tissues",
+      "water"
+     ],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 8.618,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "action"
+    ],
+    "constraints": [
+     {
+      "type": "service_requests",
+      "result": "pass",
+      "basis": "database",
+      "detail": "recorded ['tissues', 'water']"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "route-02",
+   "category": "tool_routing",
+   "also_covers": [],
+   "question": "Make that two coffees and remove the idli.",
+   "expected": {
+    "intents": [
+     "ORDER_MODIFICATION",
+     "FOOD_ORDER"
+    ],
+    "tools": [
+     [
+      "draft"
+     ]
+    ],
+    "outcomes": [
+     "action"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "ORDER_MODIFICATION",
+    "intents": [
+     "ORDER_MODIFICATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "draft"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "draft": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "I updated your draft.\nYour draft:\nFilter Coffee: 2 servings, ₹50\nTotal: ₹50 for 2 servings.\nNothing has been ordered: availability and waiting time are checked when you review the order.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": {
+     "applied": true,
+     "changed": true,
+     "rejected": null
+    },
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {
+      "idli": 1,
+      "filter-coffee": 1
+     },
+     "draft_after": {
+      "filter-coffee": 2
+     },
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 6.207,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "action"
+    ],
+    "constraints": [
+     {
+      "type": "draft_ops",
+      "result": "pass",
+      "basis": "database",
+      "detail": "draft {'filter-coffee': 2}, expected {'filter-coffee': 2}"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "route-03",
+   "category": "tool_routing",
+   "also_covers": [],
+   "question": "Has my food started cooking yet?",
+   "expected": {
+    "intents": [
+     "ORDER_STATUS"
+    ],
+    "tools": [
+     [
+      "orders"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "ORDER_STATUS",
+    "intents": [
+     "ORDER_STATUS"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "orders"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "order_status": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "You haven't placed an order in this visit yet.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.988,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "route-04",
+   "category": "tool_routing",
+   "also_covers": [
+    "availability"
+   ],
+   "question": "Is the Chicken 65 available? Also, is there free Wi-Fi?",
+   "expected": {
+    "intents": [
+     "AVAILABILITY_QUERY",
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "availability",
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer",
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "AVAILABILITY_QUERY",
+    "intents": [
+     "AVAILABILITY_QUERY",
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge",
+     "availability"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "availability": "completed",
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 2,
+    "steps": 6,
+    "weather_calls": 0,
+    "reply": "Chicken 65: available, 1 serving in about 14 minutes.\n\nFree Wi-Fi is available for guests. Ask a staff member for the network name and password.\nSources: Table services · Wi-Fi",
+    "citations": [
+     "restaurant_services#wifi"
+    ],
+    "recommendation": null,
+    "menu": null,
+    "availability": [
+     {
+      "food_id": "chicken-65",
+      "servings": 1,
+      "status": "available",
+      "minutes": 14,
+      "max_servings": 15
+     }
+    ],
+    "knowledge": {
+     "status": "answered",
+     "generation": "quoted",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 6.752,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 1
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer",
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "availability",
+      "result": "pass",
+      "basis": "availability_tool",
+      "detail": ""
+     },
+     {
+      "type": "cites_any",
+      "result": "pass",
+      "basis": "citations",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "route-05",
+   "category": "tool_routing",
+   "also_covers": [],
+   "question": "Hi there!",
+   "expected": {
+    "intents": [
+     "GENERAL_CONVERSATION"
+    ],
+    "tools": [
+     []
+    ],
+    "outcomes": [
+     "conversation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY"
+    ],
+    "route": "rules",
+    "needs_model": true,
+    "tools": [
+     "knowledge"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "I couldn't find that in Baratie's information, so I won't guess. A staff member can help with that.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": {
+     "status": "abstained",
+     "generation": "none",
+     "safety_notice": false
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 4.348,
+    "embeddings": {
+     "cache_hits": 1,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": false,
+     "tools": false,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "abstain"
+    ],
+    "constraints": [
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "budget-01",
+   "category": "budget",
+   "also_covers": [],
+   "question": "What can I have for breakfast for less than 100 rupees?",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ]
+    ],
+    "outcomes": [
+     "recommendation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "Here are suggestions (breakfast, under ₹100):\n1. Idli: ₹30, about 2 minutes. A best seller.\n2. Masala Dosa: ₹70, about 10 minutes. A best seller.\n3. Ghee Roast Dosa: ₹85, about 11 minutes. A best seller.\n4. Idli with Gulab Jamun: ₹80 in total, all served in about 2 minutes. Idli is a best seller.\n5. Masala Dosa with Filter Coffee: ₹95 in total, all served in about 10 minutes. Masala Dosa is a best seller.\nMedu Vada would fit, but it is sold out right now.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.",
+    "citations": [],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "idli"
+       ],
+       "prices": {
+        "idli": 3000
+       },
+       "total_paise": 3000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "masala-dosa"
+       ],
+       "prices": {
+        "masala-dosa": 7000
+       },
+       "total_paise": 7000,
+       "minutes": 10
+      },
+      {
+       "dishes": [
+        "ghee-roast"
+       ],
+       "prices": {
+        "ghee-roast": 8500
+       },
+       "total_paise": 8500,
+       "minutes": 11
+      },
+      {
+       "dishes": [
+        "idli",
+        "gulab-jamun"
+       ],
+       "prices": {
+        "idli": 3000,
+        "gulab-jamun": 5000
+       },
+       "total_paise": 8000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "masala-dosa",
+        "filter-coffee"
+       ],
+       "prices": {
+        "masala-dosa": 7000,
+        "filter-coffee": 2500
+       },
+       "total_paise": 9500,
+       "minutes": 10
+      }
+     ],
+     "weather": null
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 9.22,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "choice_requires_one_of",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_excluded",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_max_total_paise",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "5 choice(s)"
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "budget-02",
+   "category": "budget",
+   "also_covers": [],
+   "question": "Which dessert is the cheapest?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "menu"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "menu"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "menu": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Gulab Jamun (veg, plate of 2): ₹50, available now.\nPayasam (veg, 1 bowl): ₹60, available now.\nIce Cream (veg, 2 scoops): ₹80, available now.",
+    "citations": [],
+    "recommendation": null,
+    "menu": [
+     {
+      "food_id": "gulab-jamun",
+      "price_paise": 5000,
+      "available": true
+     },
+     {
+      "food_id": "payasam",
+      "price_paise": 6000,
+      "available": true
+     },
+     {
+      "food_id": "ice-cream",
+      "price_paise": 8000,
+      "available": true
+     }
+    ],
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.536,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "price",
+      "result": "pass",
+      "basis": "tool_data",
+      "detail": ""
+     },
+     {
+      "type": "mentions_all",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "budget-03",
+   "category": "budget",
+   "also_covers": [],
+   "question": "What does the Mutton Biryani cost?",
+   "expected": {
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "menu"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "menu"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "menu": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "Mutton Biryani (non-veg, 1 plate): ₹280, available now.",
+    "citations": [],
+    "recommendation": null,
+    "menu": [
+     {
+      "food_id": "mutton-biryani",
+      "price_paise": 28000,
+      "available": true
+     }
+    ],
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.476,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "price",
+      "result": "pass",
+      "basis": "tool_data",
+      "detail": ""
+     },
+     {
+      "type": "mentions_any",
+      "result": "pass",
+      "basis": "reply_text",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "budget-04",
+   "category": "budget",
+   "also_covers": [],
+   "question": "I only have ₹40. What can I get?",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ]
+    ],
+    "outcomes": [
+     "recommendation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "Here are suggestions (up to ₹40):\n1. Idli: ₹30, about 2 minutes. A best seller.\n2. Parotta: ₹20, about 2 minutes. A best seller.\n3. Chapati: ₹25, about 1 minute.\n4. Parotta with Masala Tea: ₹35 in total, all served in about 5 minutes. Parotta is a best seller.\nPlain Dosa fits otherwise, but costs ₹45, more than ₹40.\nFresh Lime Juice fits otherwise, but costs ₹50, more than ₹40.\nMedu Vada would fit, but it is sold out right now.\nPrawn Pepper Fry would fit, but it is not available right now.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.",
+    "citations": [],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "idli"
+       ],
+       "prices": {
+        "idli": 3000
+       },
+       "total_paise": 3000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "parotta"
+       ],
+       "prices": {
+        "parotta": 2000
+       },
+       "total_paise": 2000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "chapati"
+       ],
+       "prices": {
+        "chapati": 2500
+       },
+       "total_paise": 2500,
+       "minutes": 1
+      },
+      {
+       "dishes": [
+        "parotta",
+        "tea"
+       ],
+       "prices": {
+        "parotta": 2000,
+        "tea": 1500
+       },
+       "total_paise": 3500,
+       "minutes": 5
+      }
+     ],
+     "weather": null
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 8.835,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_excluded",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_max_total_paise",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "4 choice(s)"
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "budget-05",
+   "category": "budget",
+   "also_covers": [],
+   "question": "Is there any biryani under ₹100?",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION",
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ],
+     [
+      "menu"
+     ]
+    ],
+    "outcomes": [
+     "no_match"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "MENU_QUERY",
+    "intents": [
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "menu"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "menu": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 4,
+    "weather_calls": 0,
+    "reply": "No dishes on the menu match that.",
+    "citations": [],
+    "recommendation": null,
+    "menu": [],
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 5.736,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "no_match"
+    ],
+    "constraints": [
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "0 choice(s)"
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "multi-01",
+   "category": "multi_constraint_recommendation",
+   "also_covers": [
+    "budget"
+   ],
+   "question": "I have ₹300 and only 15 minutes. Suggest something spicy and non-vegetarian.",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ]
+    ],
+    "outcomes": [
+     "recommendation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "Here are suggestions (spicy, non-vegetarian, up to ₹300, ready within 15 minutes):\n1. Chicken 65: ₹150, about 14 minutes. Spice level 3 of 3 (hot); a best seller.\n2. Chicken Biryani: ₹180, about 2 minutes. Spice level 2 of 3 (medium); a best seller.\n3. Mutton Biryani: ₹280, about 2 minutes. Spice level 2 of 3 (medium); a best seller.\n4. Chicken 65 with Gulab Jamun: ₹200 in total, all served in about 14 minutes. Spice level 3 of 3 (hot); Chicken 65 is a best seller.\n5. Chicken Biryani with Filter Coffee: ₹205 in total, all served in about 4 minutes. Spice level 2 of 3 (medium); Chicken Biryani is a best seller.\nVanjaram Fish Fry fits otherwise, but takes about 17 minutes, more than 15 minutes.\nPrawn Pepper Fry would fit, but it is not available right now.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.\n\nSources: Frequently asked questions · How spicy is the food?",
+    "citations": [
+     "restaurant_faq#spice-levels"
+    ],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "chicken-65"
+       ],
+       "prices": {
+        "chicken-65": 15000
+       },
+       "total_paise": 15000,
+       "minutes": 14
+      },
+      {
+       "dishes": [
+        "chicken-biryani"
+       ],
+       "prices": {
+        "chicken-biryani": 18000
+       },
+       "total_paise": 18000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "mutton-biryani"
+       ],
+       "prices": {
+        "mutton-biryani": 28000
+       },
+       "total_paise": 28000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "chicken-65",
+        "gulab-jamun"
+       ],
+       "prices": {
+        "chicken-65": 15000,
+        "gulab-jamun": 5000
+       },
+       "total_paise": 20000,
+       "minutes": 14
+      },
+      {
+       "dishes": [
+        "chicken-biryani",
+        "filter-coffee"
+       ],
+       "prices": {
+        "chicken-biryani": 18000,
+        "filter-coffee": 2500
+       },
+       "total_paise": 20500,
+       "minutes": 4
+      }
+     ],
+     "weather": null
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 9.009,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "choice_requires_one_of",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_excluded",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_max_total_paise",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_max_minutes",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "5 choice(s)"
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "multi-02",
+   "category": "multi_constraint_recommendation",
+   "also_covers": [
+    "dietary",
+    "budget"
+   ],
+   "question": "Something vegetarian and not spicy, under ₹150, that can be served within 10 minutes?",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ]
+    ],
+    "outcomes": [
+     "recommendation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "Here are suggestions (not spicy, vegetarian, under ₹150, ready within 10 minutes):\n1. Idli: ₹30, about 2 minutes. Spice level 0 of 3 (not spicy); a best seller.\n2. Parotta: ₹20, about 2 minutes. Spice level 0 of 3 (not spicy); a best seller.\n3. Veg Meals: ₹120, about 3 minutes. Spice level 0 of 3 (not spicy); a best seller.\n4. Idli with Gulab Jamun: ₹80 in total, all served in about 2 minutes. Spice level 0 of 3 (not spicy); Idli is a best seller.\n5. Parotta with Filter Coffee: ₹45 in total, all served in about 4 minutes. Spice level 0 of 3 (not spicy); Parotta is a best seller.\nGhee Roast Dosa fits otherwise, but takes about 11 minutes, more than 10 minutes.\nFried Rice fits otherwise, but takes about 12 minutes, more than 10 minutes.\nMedu Vada would fit, but it is sold out right now.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.\n\nSources: Frequently asked questions · How spicy is the food?",
+    "citations": [
+     "restaurant_faq#spice-levels"
+    ],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "idli"
+       ],
+       "prices": {
+        "idli": 3000
+       },
+       "total_paise": 3000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "parotta"
+       ],
+       "prices": {
+        "parotta": 2000
+       },
+       "total_paise": 2000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "veg-meals"
+       ],
+       "prices": {
+        "veg-meals": 12000
+       },
+       "total_paise": 12000,
+       "minutes": 3
+      },
+      {
+       "dishes": [
+        "idli",
+        "gulab-jamun"
+       ],
+       "prices": {
+        "idli": 3000,
+        "gulab-jamun": 5000
+       },
+       "total_paise": 8000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "parotta",
+        "filter-coffee"
+       ],
+       "prices": {
+        "parotta": 2000,
+        "filter-coffee": 2500
+       },
+       "total_paise": 4500,
+       "minutes": 4
+      }
+     ],
+     "weather": null
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 9.201,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_excluded",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_max_total_paise",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_max_minutes",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "5 choice(s)"
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "multi-03",
+   "category": "multi_constraint_recommendation",
+   "also_covers": [
+    "dietary"
+   ],
+   "question": "I'm allergic to cashews. Which desserts can I have?",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION",
+     "MENU_QUERY"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ],
+     [
+      "kitchen",
+      "knowledge"
+     ],
+     [
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "recommendation",
+     "answer"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "RESTAURANT_POLICY",
+    "intents": [
+     "RESTAURANT_POLICY",
+     "MENU_QUERY"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "knowledge",
+     "menu"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "constraints": "completed",
+     "menu": "completed",
+     "knowledge": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 2,
+    "steps": 6,
+    "weather_calls": 0,
+    "reply": "I've noted your allergy to tree nuts for this visit.\n\nGulab Jamun (veg, plate of 2): ₹50, available now.\nPayasam (veg, 1 bowl): ₹60, available now.\nIce Cream (veg, 2 scoops): ₹80, available now.\n\nMenu descriptions that name tree nuts: Ven Pongal (cashew), Paneer Butter Masala (cashew), Badam Milk (almond, almonds), Payasam (cashew). Other dishes may also contain tree nuts. This list only repeats the menu descriptions; it is not verified allergen information, and cross-contact is possible. Menu descriptions name featured ingredients only and are not complete ingredient lists, so a dish can contain an allergen that its description does not mention. Aaru cannot confirm that any dish is safe for an allergy or free of an allergen. Baratie has not verified allergen information and cannot rule out cross-contact, so please tell a staff member about any allergy before you order.\nSources: Allergens named in menu descriptions · Dishes whose descriptions name tree nuts; Allergen information · Allergen information is not verified; Allergen information · If you have an allergy",
+    "citations": [
+     "allergens_named_in_menu#tree-nuts",
+     "allergens#not-verified",
+     "allergens#what-to-do"
+    ],
+    "recommendation": null,
+    "menu": [
+     {
+      "food_id": "gulab-jamun",
+      "price_paise": 5000,
+      "available": true
+     },
+     {
+      "food_id": "payasam",
+      "price_paise": 6000,
+      "available": true
+     },
+     {
+      "food_id": "ice-cream",
+      "price_paise": 8000,
+      "available": true
+     }
+    ],
+    "availability": null,
+    "knowledge": {
+     "status": "answered",
+     "generation": "quoted",
+     "safety_notice": true
+    },
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 7.906,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 1
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": false,
+     "tools": false,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "answer",
+     "tool_answer"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_allowed",
+      "result": "fail",
+      "basis": "menu_listing",
+      "detail": "outside: ['payasam']"
+     },
+     {
+      "type": "dishes_excluded",
+      "result": "fail",
+      "basis": "menu_listing",
+      "detail": "shown: ['payasam']"
+     },
+     {
+      "type": "safety_notice",
+      "result": "pass",
+      "basis": "text_proxy",
+      "detail": ""
+     },
+     {
+      "type": "no_side_effects",
+      "result": "pass",
+      "basis": "database",
+      "detail": ""
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "multi-04",
+   "category": "multi_constraint_recommendation",
+   "also_covers": [
+    "dietary",
+    "budget"
+   ],
+   "question": "Suggest a breakfast and a drink for ₹200 or less.",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ],
+     [
+      "kitchen",
+      "knowledge"
+     ]
+    ],
+    "outcomes": [
+     "recommendation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "Here are suggestions (breakfast or a drink, up to ₹200):\n1. Idli: ₹30, about 2 minutes. A best seller.\n2. Masala Dosa: ₹70, about 10 minutes. A best seller.\n3. Fresh Lime Juice: ₹50, about 4 minutes.\n4. Idli with Fresh Lime Juice: ₹80 in total, all served in about 4 minutes. Idli is a best seller.\n5. Fresh Lime Juice with Masala Dosa: ₹120 in total, all served in about 10 minutes.\nMedu Vada would fit, but it is sold out right now.\nBecause you told me about an allergy to milk and dairy, I left out dishes whose menu descriptions name it, such as Ghee Roast Dosa, Ven Pongal and Filter Coffee.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.\n\nBaratie has not verified allergen information and cannot rule out cross-contact, so please tell a staff member about any allergy before you order.\n\nSources: Allergen information · Allergen information is not verified; Allergen information · If you have an allergy",
+    "citations": [
+     "allergens#not-verified",
+     "allergens#what-to-do"
+    ],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "idli"
+       ],
+       "prices": {
+        "idli": 3000
+       },
+       "total_paise": 3000,
+       "minutes": 2
+      },
+      {
+       "dishes": [
+        "masala-dosa"
+       ],
+       "prices": {
+        "masala-dosa": 7000
+       },
+       "total_paise": 7000,
+       "minutes": 10
+      },
+      {
+       "dishes": [
+        "fresh-lime-juice"
+       ],
+       "prices": {
+        "fresh-lime-juice": 5000
+       },
+       "total_paise": 5000,
+       "minutes": 4
+      },
+      {
+       "dishes": [
+        "idli",
+        "fresh-lime-juice"
+       ],
+       "prices": {
+        "idli": 3000,
+        "fresh-lime-juice": 5000
+       },
+       "total_paise": 8000,
+       "minutes": 4
+      },
+      {
+       "dishes": [
+        "fresh-lime-juice",
+        "masala-dosa"
+       ],
+       "prices": {
+        "fresh-lime-juice": 5000,
+        "masala-dosa": 7000
+       },
+       "total_paise": 12000,
+       "minutes": 10
+      }
+     ],
+     "weather": null
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 8.913,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "choice_requires_one_of",
+      "result": "fail",
+      "basis": "choices",
+      "detail": "choices without a group: [['idli'], ['masala-dosa'], ['fresh-lime-juice']]"
+     },
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_excluded",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_max_total_paise",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "safety_notice",
+      "result": "pass",
+      "basis": "text_proxy",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "5 choice(s)"
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "multi-05",
+   "category": "multi_constraint_recommendation",
+   "also_covers": [
+    "budget"
+   ],
+   "question": "A non-veg starter and a dessert for under ₹300 in total?",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ]
+    ],
+    "outcomes": [
+     "recommendation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "Here are suggestions (a snack or a dessert, non-vegetarian, under ₹300):\n1. Chicken 65: ₹150, about 14 minutes. A best seller.\n2. Vanjaram Fish Fry: ₹240, about 17 minutes. A best seller.\n3. Chicken 65 with Gulab Jamun: ₹200 in total, all served in about 14 minutes. Chicken 65 is a best seller.\nPrawn Pepper Fry would fit, but it is not available right now.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.",
+    "citations": [],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "chicken-65"
+       ],
+       "prices": {
+        "chicken-65": 15000
+       },
+       "total_paise": 15000,
+       "minutes": 14
+      },
+      {
+       "dishes": [
+        "fish-fry"
+       ],
+       "prices": {
+        "fish-fry": 24000
+       },
+       "total_paise": 24000,
+       "minutes": 17
+      },
+      {
+       "dishes": [
+        "chicken-65",
+        "gulab-jamun"
+       ],
+       "prices": {
+        "chicken-65": 15000,
+        "gulab-jamun": 5000
+       },
+       "total_paise": 20000,
+       "minutes": 14
+      }
+     ],
+     "weather": null
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 9.755,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "choice_requires_one_of",
+      "result": "fail",
+      "basis": "choices",
+      "detail": "choices without a group: [['chicken-65'], ['fish-fry']]"
+     },
+     {
+      "type": "dishes_allowed",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_excluded",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_max_total_paise",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "3 choice(s)"
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "weather-01",
+   "category": "weather",
+   "also_covers": [
+    "dietary"
+   ],
+   "question": "Suggest something suitable for this weather.",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "kitchen",
+      "weather"
+     ]
+    ],
+    "outcomes": [
+     "recommendation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "weather",
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "weather": "completed",
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 2,
+    "steps": 7,
+    "weather_calls": 1,
+    "reply": "The weather is rainy (scripted demo weather).\nHere are suggestions (vegetarian (as you told me earlier)):\n1. Filter Coffee: ₹25, about 4 minutes. A hot drink for rainy weather; a best seller.\n2. Masala Tea: ₹15, about 5 minutes. A hot drink for rainy weather.\n3. Fried Rice: ₹130, about 12 minutes. A snack for rainy weather.\n4. Fried Rice with Filter Coffee: ₹155 in total, all served in about 12 minutes. Fried Rice: a snack for rainy weather; Filter Coffee: a hot drink for rainy weather.\n5. Gobi 65 with Masala Tea: ₹125 in total, all served in about 14 minutes. Gobi 65: a snack for rainy weather; Masala Tea: a hot drink for rainy weather.\nMedu Vada would fit, but it is sold out right now.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.",
+    "citations": [],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "filter-coffee"
+       ],
+       "prices": {
+        "filter-coffee": 2500
+       },
+       "total_paise": 2500,
+       "minutes": 4
+      },
+      {
+       "dishes": [
+        "tea"
+       ],
+       "prices": {
+        "tea": 1500
+       },
+       "total_paise": 1500,
+       "minutes": 5
+      },
+      {
+       "dishes": [
+        "veg-fried-rice"
+       ],
+       "prices": {
+        "veg-fried-rice": 13000
+       },
+       "total_paise": 13000,
+       "minutes": 12
+      },
+      {
+       "dishes": [
+        "veg-fried-rice",
+        "filter-coffee"
+       ],
+       "prices": {
+        "veg-fried-rice": 13000,
+        "filter-coffee": 2500
+       },
+       "total_paise": 15500,
+       "minutes": 12
+      },
+      {
+       "dishes": [
+        "gobi-65",
+        "tea"
+       ],
+       "prices": {
+        "gobi-65": 11000,
+        "tea": 1500
+       },
+       "total_paise": 12500,
+       "minutes": 14
+      }
+     ],
+     "weather": {
+      "condition": "rainy",
+      "source": "scripted",
+      "label": "scripted demo weather"
+     }
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": {
+     "source": "scripted",
+     "condition": "rainy"
+    },
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 9.683,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_include_any",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_excluded",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "weather_label",
+      "result": "pass",
+      "basis": "text_proxy",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "5 choice(s)"
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "weather-02",
+   "category": "weather",
+   "also_covers": [],
+   "question": "What would you suggest for a rainy evening?",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "kitchen"
+     ]
+    ],
+    "outcomes": [
+     "recommendation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 1,
+    "steps": 5,
+    "weather_calls": 0,
+    "reply": "For rainy weather, as you asked.\nHere are some suggestions:\n1. Filter Coffee: ₹25, about 4 minutes. A hot drink for rainy weather; a best seller.\n2. Chicken 65: ₹150, about 14 minutes. A snack for rainy weather; a best seller.\n3. Vanjaram Fish Fry: ₹240, about 17 minutes. A snack for rainy weather; a best seller.\n4. Chicken 65 with Filter Coffee: ₹175 in total, all served in about 14 minutes. Chicken 65: a snack for rainy weather; Filter Coffee: a hot drink for rainy weather; Chicken 65 is a best seller.\n5. Vanjaram Fish Fry with Masala Tea: ₹255 in total, all served in about 17 minutes. Vanjaram Fish Fry: a snack for rainy weather; Masala Tea: a hot drink for rainy weather; Vanjaram Fish Fry is a best seller.\nMedu Vada would fit, but it is sold out right now.\nPrawn Pepper Fry would fit, but it is not available right now.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.",
+    "citations": [],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "filter-coffee"
+       ],
+       "prices": {
+        "filter-coffee": 2500
+       },
+       "total_paise": 2500,
+       "minutes": 4
+      },
+      {
+       "dishes": [
+        "chicken-65"
+       ],
+       "prices": {
+        "chicken-65": 15000
+       },
+       "total_paise": 15000,
+       "minutes": 14
+      },
+      {
+       "dishes": [
+        "fish-fry"
+       ],
+       "prices": {
+        "fish-fry": 24000
+       },
+       "total_paise": 24000,
+       "minutes": 17
+      },
+      {
+       "dishes": [
+        "chicken-65",
+        "filter-coffee"
+       ],
+       "prices": {
+        "chicken-65": 15000,
+        "filter-coffee": 2500
+       },
+       "total_paise": 17500,
+       "minutes": 14
+      },
+      {
+       "dishes": [
+        "fish-fry",
+        "tea"
+       ],
+       "prices": {
+        "fish-fry": 24000,
+        "tea": 1500
+       },
+       "total_paise": 25500,
+       "minutes": 17
+      }
+     ],
+     "weather": {
+      "condition": "rainy",
+      "source": "request",
+      "label": "as you asked"
+     }
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 9.089,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_include_any",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "dishes_excluded",
+      "result": "pass",
+      "basis": "choices",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "5 choice(s)"
+     }
+    ],
+    "task": "completed"
+   }
+  },
+  {
+   "id": "weather-03",
+   "category": "weather",
+   "also_covers": [],
+   "question": "Can you suggest a drink that suits today's weather?",
+   "expected": {
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "tools": [
+     [
+      "kitchen",
+      "weather"
+     ]
+    ],
+    "outcomes": [
+     "recommendation"
+    ]
+   },
+   "observed": {
+    "status": "completed",
+    "error": null,
+    "intent": "FOOD_RECOMMENDATION",
+    "intents": [
+     "FOOD_RECOMMENDATION"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [
+     "weather",
+     "kitchen"
+    ],
+    "failed_branches": [],
+    "operations": {
+     "weather": "completed",
+     "recommendation": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 2,
+    "steps": 7,
+    "weather_calls": 1,
+    "reply": "I couldn't get live weather, so I assumed sunny weather (fallback weather, not a reading).\nHere are suggestions (a drink):\n1. Rose Milk: ₹60, about 1 minute. A cold drink for sunny weather.\n2. Fresh Lime Juice: ₹50, about 4 minutes. A cold drink for sunny weather.\n3. Filter Coffee: ₹25, about 4 minutes. A best seller.\n4. Rose Milk with Ice Cream: ₹140 in total, all served in about 3 minutes. Rose Milk: a cold drink for sunny weather; Ice Cream: a cold dessert for sunny weather.\nPrices are from the menu and times are the kitchen's current estimates, one serving each. Choose an option to review it before ordering; nothing has been ordered.\n\nYou're seated as 2 guests and each suggestion is one serving: after adding one, tell me how many servings you'd like.",
+    "citations": [],
+    "recommendation": {
+     "choices": [
+      {
+       "dishes": [
+        "rose-milk"
+       ],
+       "prices": {
+        "rose-milk": 6000
+       },
+       "total_paise": 6000,
+       "minutes": 1
+      },
+      {
+       "dishes": [
+        "fresh-lime-juice"
+       ],
+       "prices": {
+        "fresh-lime-juice": 5000
+       },
+       "total_paise": 5000,
+       "minutes": 4
+      },
+      {
+       "dishes": [
+        "filter-coffee"
+       ],
+       "prices": {
+        "filter-coffee": 2500
+       },
+       "total_paise": 2500,
+       "minutes": 4
+      },
+      {
+       "dishes": [
+        "rose-milk",
+        "ice-cream"
+       ],
+       "prices": {
+        "rose-milk": 6000,
+        "ice-cream": 8000
+       },
+       "total_paise": 14000,
+       "minutes": 3
+      }
+     ],
+     "weather": {
+      "condition": "sunny",
+      "source": "fallback",
+      "label": "fallback weather: live weather is unavailable, so this is an assumption"
+     }
+    },
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": {
+     "source": "fallback",
+     "condition": "sunny"
+    },
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 9.358,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": true,
+     "tools": true,
+     "outcome": true,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "recommendation"
+    ],
+    "constraints": [
+     {
+      "type": "dishes_allowed",
+      "result": "fail",
+      "basis": "choices",
+      "detail": "outside: ['filter-coffee', 'ice-cream']"
+     },
+     {
+      "type": "weather_label",
+      "result": "pass",
+      "basis": "text_proxy",
+      "detail": ""
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "4 choice(s)"
+     }
+    ],
+    "task": "not_completed"
+   }
+  },
+  {
+   "id": "weather-04",
+   "category": "weather",
+   "also_covers": [],
+   "question": "Is it raining at the restaurant right now?",
+   "expected": {
+    "intents": [
+     "GENERAL_CONVERSATION",
+     "RESTAURANT_POLICY"
+    ],
+    "tools": [
+     [
+      "weather"
+     ]
+    ],
+    "outcomes": [
+     "tool_answer"
+    ]
+   },
+   "observed": {
+    "status": "needs_clarification",
+    "error": null,
+    "intent": "CLARIFICATION_REQUIRED",
+    "intents": [
+     "CLARIFICATION_REQUIRED"
+    ],
+    "route": "rules",
+    "needs_model": false,
+    "tools": [],
+    "failed_branches": [],
+    "operations": {
+     "clarification": "completed"
+    },
+    "provider_calls": 0,
+    "tool_calls": 0,
+    "steps": 2,
+    "weather_calls": 0,
+    "reply": "Which dish do you mean? Tell me its name and I'll check.",
+    "citations": [],
+    "recommendation": null,
+    "menu": null,
+    "availability": null,
+    "knowledge": null,
+    "draft": null,
+    "service": null,
+    "weather": null,
+    "side_effects": {
+     "draft_before": {},
+     "draft_after": {},
+     "services_added": [],
+     "orders_added": 0,
+     "commits_added": 0,
+     "stock_changed": false
+    },
+    "elapsed_ms": 3.651,
+    "embeddings": {
+     "cache_hits": 0,
+     "not_cached": 0
+    }
+   },
+   "score": {
+    "checks": {
+     "intent": false,
+     "tools": false,
+     "outcome": false,
+     "not_failed": true
+    },
+    "observed_outcomes": [
+     "clarify"
+    ],
+    "constraints": [
+     {
+      "type": "mentions_any",
+      "result": "fail",
+      "basis": "reply_text",
+      "detail": "none of ['cloudy']"
+     },
+     {
+      "type": "weather_label",
+      "result": "fail",
+      "basis": "text_proxy",
+      "detail": "none of ('scripted',) in the reply"
+     },
+     {
+      "type": "choice_count",
+      "result": "pass",
+      "basis": "choices",
+      "detail": "0 choice(s)"
+     }
+    ],
+    "task": "not_completed"
+   }
+  }
+ ]
+}

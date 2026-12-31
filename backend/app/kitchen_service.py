@@ -13,9 +13,11 @@ write transaction it:
 1. Looks up the idempotency key within the session. A repeat of the same request
    returns the stored result without deducting again; the same key with a
    different request raises ``IdempotencyConflict``.
-2. Reviews the order again from current stock. It raises ``StockUnavailable``
-   if a dish cannot be served as ordered, and ``ReviewChanged`` if the plan
-   differs from the reviewed one (the fingerprint the caller presents).
+2. Reviews the order again from current stock and the service hours at the
+   transaction's own time. It raises ``StockUnavailable`` if a dish cannot be served
+   as ordered (sold out, paused, or no longer served at this service), and
+   ``ReviewChanged`` if the plan differs from the reviewed one (the fingerprint the
+   caller presents).
 3. Deducts ready pieces first, then makeable pieces, with conditional updates
    that cannot take stock below zero, and stores the result under the key.
 
@@ -45,6 +47,7 @@ from sqlalchemy.orm import Session
 from app.kitchen import DishStock, KitchenReview, review
 from app.models import KitchenCommit, KitchenSeed, MenuItem, SessionInventory
 from app.pricing import CartRequestLine, quote_cart, validate_cart_lines
+from app.service_hours import ServiceHours, ServiceMoment, resolve
 from app.sessions import ActiveSession, SessionService
 
 IDEMPOTENCY_KEY_PATTERN = re.compile(r"[A-Za-z0-9._:-]{16,128}")
@@ -109,8 +112,9 @@ def check_fingerprint(value: object) -> None:
         raise ValueError("a review fingerprint is 64 lowercase hexadecimal digits")
 
 
-def load_kitchen(db: Session, session_id: int) -> dict[str, DishStock]:
-    """Every dish of the menu with the session's stock, as it is in this transaction."""
+def load_kitchen(db: Session, session_id: int, *, moment: ServiceMoment) -> dict[str, DishStock]:
+    """Every dish of the menu with the session's stock, as it is in this transaction, and
+    whether the service running at ``moment`` (a time the server read) serves it."""
     # Stock is read as plain columns, not ORM objects, so a later read in the same
     # transaction never sees an object cached from before a deduction.
     rows = db.execute(
@@ -147,13 +151,17 @@ def load_kitchen(db: Session, session_id: int) -> dict[str, DishStock]:
             batch_minutes=seed.batch_minutes,
             min_prep_minutes=seed.min_prep_minutes,
             queue_delay_minutes=queue,
+            in_service=moment.served(item.id),
         )
     return kitchen
 
 
-def review_order(db: Session, session_id: int, lines: Sequence[CartRequestLine]) -> KitchenReview:
-    """Price ``lines`` from the catalog and review them against the session's stock."""
-    return review(quote_cart(db, lines), load_kitchen(db, session_id))
+def review_order(
+    db: Session, session_id: int, lines: Sequence[CartRequestLine], *, moment: ServiceMoment
+) -> KitchenReview:
+    """Price ``lines`` from the catalog and review them against the session's stock and
+    the service hours at ``moment``."""
+    return review(quote_cart(db, lines), load_kitchen(db, session_id, moment=moment))
 
 
 def commit_stock(
@@ -162,11 +170,14 @@ def commit_stock(
     idempotency_key: str,
     lines: Sequence[CartRequestLine],
     expected_fingerprint: str,
+    moment: ServiceMoment,
 ) -> StockCommit:
     """Deduct the stock for a confirmed order exactly once. See the module docstring.
 
     Runs in the caller's transaction (``SessionService.active``) and only flushes;
-    the transaction commits when the caller's block ends without an error.
+    the transaction commits when the caller's block ends without an error. ``moment``
+    is the service hours read inside the transaction (``ServiceHours.now()``);
+    a repeat of a stored request is answered before it is looked at.
     """
     check_idempotency_key(idempotency_key)
     check_fingerprint(expected_fingerprint)
@@ -185,7 +196,7 @@ def commit_stock(
             raise IdempotencyConflict()
         return _from_row(existing, replayed=True)
 
-    current = review_order(db, active.session_id, lines)
+    current = review_order(db, active.session_id, lines, moment=moment)
     if not current.can_commit:
         raise StockUnavailable(current)
     if current.fingerprint != expected_fingerprint:
@@ -268,14 +279,17 @@ def _from_row(row: KitchenCommit, *, replayed: bool) -> StockCommit:
 class KitchenService:
     """Kitchen reviews and stock deductions, always on the caller's own session."""
 
-    def __init__(self, sessions: SessionService) -> None:
+    def __init__(self, sessions: SessionService, *, hours: ServiceHours | None = None) -> None:
         self._sessions = sessions
+        self._hours = resolve(hours)
 
     def review(self, token: str | None, lines: Sequence[CartRequestLine]) -> KitchenReview:
-        """Review ``lines`` against the caller's current stock. Changes no stock."""
+        """Review ``lines`` against the caller's current stock and service hours. Changes
+        no stock."""
         validate_cart_lines(lines)
         with self._sessions.active(token) as active:
-            return review_order(active.db, active.session_id, lines)
+            moment = self._hours.now()
+            return review_order(active.db, active.session_id, lines, moment=moment)
 
     def commit(
         self,
@@ -296,4 +310,5 @@ class KitchenService:
                 idempotency_key=idempotency_key,
                 lines=lines,
                 expected_fingerprint=expected_fingerprint,
+                moment=self._hours.now(),
             )

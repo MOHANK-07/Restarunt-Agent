@@ -7,6 +7,9 @@ dependencies = [
     "fastapi>=0.170.4",
     "httpx2>=2.18.4",
     "langgraph>=1.3.6,<2",
+    # Imported directly (app.observability.tracing, the tracing_context guards). The
+    # exporter passes 0.18 client options, so the minor version is held.
+    "langsmith>=0.18.4,<0.19",
     "numpy>=2.6.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
