@@ -4,7 +4,7 @@ Baratie is a fictional South Indian restaurant in Madurai. This project lets a g
 
 The backend is FastAPI with two LangGraph workflows, deterministic routing rules with an optional model, cited answers from a small knowledge base, and SQLite. The browser can watch each workflow run live, step by step.
 
-> **Status.** Implemented and tested locally. Deployment to one Render Free web service is prepared and checked on a local machine only. There is no public URL yet. AI model calls, tracing and live weather are **off by default**, so a fresh checkout answers with rules, quoted knowledge and scripted weather. See [Project status](#project-status) for exactly what has been verified, and how.
+> **[Open the live Baratie demo](https://baratie-04pe.onrender.com/)** · Hosted on Render Free. The first visit after inactivity may take about a minute. AI model calls, tracing and live weather are **off by default**, so a fresh checkout answers with rules, quoted knowledge and scripted weather. See [Project status](#project-status) for exactly what has been verified, and how.
 
 <p align="center">
   <img src="docs/images/review-decision-desktop.png" width="820" alt="Order review page: Aaru says 5 idlis are ready and one needs a fresh batch in about 17 minutes, and offers three choices: serve 5 now and 1 later, wait and serve all 6 together, or edit the order.">
@@ -71,8 +71,8 @@ All screenshots are of the real app: the static export served by an isolated loc
 | Gemini embedding index (`gemini-embedding-2`, 768 dimensions, 119 sections) | **Built live and verified** | `python -m app.rag check` reports the index current. The semantic path in tests uses mock query vectors |
 | Live weather (Open-Meteo) | **Verified in a local preview** | A live reading and cached recommendations were checked through the browser. It is off (scripted) by default |
 | LangSmith trace export | **Implemented, not verified live** | Tested through the real SDK against a capturing HTTP session. An earlier live attempt returned HTTP 403. Off by default |
-| Single Render Free service (FastAPI serving the static export and `/api`) | **Deployment prepared, verified locally** | 55 browser journeys against the export and 48 focused backend tests. With 0.1 CPU and 512 MiB emulated locally, the service was ready in 14.46 s and peaked at 131.9 MiB in the smoke test; 48 visits peaked at 149 MiB |
-| Render itself: proxy hop count, Secure cookie over HTTPS, event streams through Render's proxy, wake time after sleep | **Outstanding external verification** | Not deployed. No public URL |
+| Single Render Free service (FastAPI serving the static export and `/api`) | **Deployed and tested locally** | 55 browser journeys against the export and 48 focused backend tests. With 0.1 CPU and 512 MiB emulated locally, the service was ready in 14.46 s and peaked at 131.9 MiB in the smoke test; 48 visits peaked at 149 MiB |
+| [Render Free demo](https://baratie-04pe.onrender.com/) | **Verified over HTTPS** | Five pages, database readiness, Secure HttpOnly session cookie, menu, cart quote, cited policy response and nine order review events including the result |
 
 ## Reviewer demo
 
@@ -361,7 +361,7 @@ Frontend build variables ([.env.example](.env.example)):
 
 ## Deploying to Render
 
-[render.yaml](render.yaml) describes one [Render Free](https://render.com/docs/free) web service: 512 MB RAM and 0.1 CPU, an ephemeral disk, and sleep after 15 idle minutes. FastAPI serves both the API under `/api` and the customer app's static export. **Nothing has been deployed.** Every number below was measured on a local machine.
+[render.yaml](render.yaml) describes one [Render Free](https://render.com/docs/free) web service: 512 MB RAM and 0.1 CPU, an ephemeral disk, and sleep after 15 idle minutes. FastAPI serves both the API under `/api` and the customer app's static export. The [public demo](https://baratie-04pe.onrender.com/) uses this architecture. The resource measurements below come from local tests.
 
 - **Build command:** `bash scripts/render-build.sh`. It runs `npm ci` and `npm run build:static` (live mode), installs uv 0.13.14, runs `uv sync --project backend --locked --no-dev --compile-bytecode` on the platform's Python 3.12.16 (uv downloads no Python), and checks that the backend imports. Node is pinned to 26.15.1 with `NODE_VERSION`.
 - **Start command:** `cd backend && exec .venv/bin/python -m app`: one Uvicorn worker on `0.0.0.0:$PORT`. The health check is `/api/ready`.
@@ -457,7 +457,7 @@ Both commands run offline and write their reports to `evaluation/reports/` unles
 - **Simulated restaurant.** Stock, waiting times, kitchen stages and service requests are simulated, with no payment and no staff notification. Recommendations are one serving of each dish, and party size in a request ("for 4 of us") is not read.
 - **Temporary storage.** SQLite on an ephemeral disk. Open reviews, chat memory and workflow history are in memory. A restart ends every visit.
 - **One process.** One Uvicorn worker on one SQLite file. This is meant for a demo, not for scale. Render Free sleeps when idle, and the first request after a sleep waits for a cold start (14.46 s to ready under emulated limits locally, and not yet measured on Render).
-- **Not deployed.** Render's proxy hop count, Secure cookies over HTTPS, event streams through Render's proxy and wake time are unverified. The LangSmith export has not reached a live project.
+- **Hosting checks still open.** The proxy hop count, event timing and wake time after idle sleep remain unverified. The LangSmith export has not reached a live project.
 - **Evaluation scope.** The evaluation uses AI-written and AI-reviewed labels, 53 cases, the model off and a frozen knowledge base ([Evaluation](#evaluation)).
 - **Browser details.** Only Chrome is tested. A draft synced from one tab can overwrite edits made in another tab of the same visit.
 
