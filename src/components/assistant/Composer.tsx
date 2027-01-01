@@ -2,11 +2,27 @@
 
 import { motion } from "motion/react";
 import { SendHorizontal } from "lucide-react";
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useImperativeHandle, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { QUICK_REPLIES } from "@/data/mockResponses";
 import { cn } from "@/utils/cn";
 
+export interface ComposerHandle {
+  /**
+   * Puts `text` in the message box and focuses it, ready to edit. Never sends. A draft
+   * the guest already typed is kept: the text goes on a new line below it.
+   */
+  prefill: (text: string) => void;
+}
+
+/** Grows the message box with its text, up to five lines or so. */
+function fitHeight(el: HTMLTextAreaElement) {
+  el.style.height = "auto";
+  el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+}
+
 export function Composer({
+  ref,
   onSend,
   disabled,
   replies = QUICK_REPLIES,
@@ -14,6 +30,7 @@ export function Composer({
   maxLength = 500,
   extra,
 }: {
+  ref?: Ref<ComposerHandle>;
   onSend: (text: string) => void;
   disabled?: boolean;
   replies?: readonly string[];
@@ -23,13 +40,46 @@ export function Composer({
   extra?: ReactNode;
 }) {
   const [text, setText] = useState("");
+  /** Said once after a prefill that had to keep the guest's draft. */
+  const [notice, setNotice] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const id = useId();
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      prefill(prompt: string) {
+        const el = inputRef.current;
+        if (!el) return;
+        const draft = el.value;
+        let next = prompt;
+        let message = "";
+        if (draft.trim()) {
+          next = draft.includes(prompt) ? draft : `${draft.trimEnd()}\n${prompt}`;
+          message = next === draft ? "" : "Added below your draft.";
+        }
+        if (next.length > maxLength) {
+          next = draft;
+          message = "Your draft is too long to add this example.";
+        }
+        flushSync(() => {
+          setText(next);
+          setNotice(message);
+        });
+        el.focus();
+        el.setSelectionRange(next.length, next.length);
+        fitHeight(el);
+        el.scrollTop = el.scrollHeight;
+      },
+    }),
+    [maxLength],
+  );
 
   const send = (value: string) => {
     if (!value.trim() || disabled) return;
     onSend(value);
     setText("");
+    setNotice("");
     requestAnimationFrame(() => {
       if (inputRef.current) inputRef.current.style.height = "";
     });
@@ -75,9 +125,8 @@ export function Composer({
           rows={1}
           onChange={(event) => {
             setText(event.target.value);
-            const el = event.target;
-            el.style.height = "auto";
-            el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+            setNotice("");
+            fitHeight(event.target);
           }}
           onKeyDown={onKeyDown}
           maxLength={maxLength}
@@ -98,6 +147,9 @@ export function Composer({
           <SendHorizontal className="size-5" aria-hidden="true" />
         </motion.button>
       </form>
+      <p role="status" className={cn("px-4 text-xs text-muted sm:px-5", notice ? "pt-1.5" : "sr-only")}>
+        {notice}
+      </p>
     </div>
   );
 }

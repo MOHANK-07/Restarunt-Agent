@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/fixtures";
 import {
   AVAILABLE_MESSAGE,
   addDish,
@@ -27,6 +27,8 @@ import {
   seatingStatus,
   storedSession,
 } from "./support/journey";
+import { guideButton, guideDialog, messageBox, storedGuideSeen } from "./support/guide";
+import { entranceProblems, recordGuideMotion } from "./support/guideMotion";
 
 // Runs only in the "mobile" project (360×740 touch phone).
 test("narrow phone: bottom sheets, View Order bar and the assistant fit the screen", async ({ page }) => {
@@ -177,4 +179,96 @@ test("narrow phone: the Waiter tab and its service buttons fit the screen, and t
   await expect(serviceNotice(page)).toBeInViewport();
   expect(await mockServiceRequests(page)).toHaveLength(1);
   await expectNoHorizontalOverflow(page);
+});
+
+test.describe("first visit", () => {
+  // A first-time guest: the "Try asking" guide opens by itself on the order review.
+  test.use({ returningGuest: false });
+
+  test("narrow phone: the Try asking guide fits the screen, scrolls, and fills the message box", async ({ page }, testInfo) => {
+    await openWelcome(page, "available");
+    await seatParty(page, 3, 2);
+    await menuButton(page).click();
+    await expectMenuPage(page);
+    await addDish(page, { name: "Masala Dosa", quantity: 1 });
+    await page.getByRole("button", { name: /View Order$/ }).click();
+    expect(await storedGuideSeen(page)).toBe(false);
+    await reviewButton(page).click();
+    await expectPath(page, "/assistant");
+
+    const guide = guideDialog(page);
+    await expect(guide).toBeVisible();
+    await expect(guide).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => storedGuideSeen(page)).toBe(true);
+    await expectNoHorizontalOverflow(page);
+    await expect.poll(() => guide.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    for (const tab of await guide.getByRole("tab").all()) await expect(tab).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath("guide-mobile-first-visit.png") });
+
+    // Tool calling opens on the two weather examples, readable without scrolling.
+    await guide.getByRole("tab", { name: "Tool calling" }).click();
+    const weather = guide.getByRole("button", { name: "What's the weather like?", exact: true });
+    const forWeather = guide.getByRole("button", { name: "Suggest something for this weather", exact: true });
+    await expect(weather).toBeInViewport({ ratio: 1 });
+    await expect(forWeather).toBeInViewport({ ratio: 1 });
+    await expect(weather).toHaveAccessibleDescription("Tool: Weather Current conditions near the restaurant");
+    await expect(forWeather).toContainText("Weather + Kitchen");
+    await page.screenshot({ path: testInfo.outputPath("guide-mobile-weather.png") });
+
+    // The longest tab scrolls inside the dialog; its last example can be reached.
+    const last = guide.getByRole("button", { name: "What are your restaurant policies?", exact: true });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(last).toHaveAccessibleDescription("Tool: Knowledge retrieval");
+    await expectNoHorizontalOverflow(page);
+    await page.screenshot({ path: testInfo.outputPath("guide-mobile-tools.png") });
+
+    await guide.getByRole("button", { name: "Where is my order?", exact: true }).click();
+    await expect(guide).toBeHidden();
+    const box = messageBox(page);
+    await expect(box).toHaveValue("Where is my order?");
+    await expect(box).toBeFocused();
+    await expect(box).toBeInViewport();
+    await expect(conversation(page).getByText("Where is my order?", { exact: true })).toHaveCount(0);
+
+    // On a narrow phone the header button is an icon with the same accessible name.
+    const button = guideButton(page);
+    await expect(button).toBeInViewport({ ratio: 1 });
+    expect((await button.boundingBox())!.width).toBeLessThanOrEqual(48);
+    await expectNoHorizontalOverflow(page);
+    await button.click();
+    await expect(guide).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(guide).toBeHidden();
+    await expect(box).toHaveValue("Where is my order?");
+
+    await page.screenshot({ path: testInfo.outputPath("guide-mobile-prefilled.png") });
+
+    // A reload in the same visit does not open it again.
+    await page.reload();
+    await expectPath(page, "/assistant");
+    await expect(button).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(guide).toBeHidden();
+  });
+
+  test.describe("with motion", () => {
+    test.use({ reducedMotion: "no-preference" });
+
+    test("narrow phone: the automatic guide enters once, after the page has slid in", async ({ page }) => {
+      const motion = await recordGuideMotion(page);
+      await openWelcome(page, "available");
+      await seatParty(page, 3, 2);
+      await menuButton(page).click();
+      await expectMenuPage(page);
+      await addDish(page, { name: "Masala Dosa", quantity: 1 });
+      await page.getByRole("button", { name: /View Order$/ }).click();
+      await reviewButton(page).click();
+      await expectPath(page, "/assistant");
+      const record = await motion.settled();
+      expect(entranceProblems(record)).toEqual([]);
+      await expect(guideDialog(page)).toBeInViewport({ ratio: 1 });
+      await expectNoHorizontalOverflow(page);
+    });
+  });
 });

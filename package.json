@@ -7,6 +7,7 @@
     "dev:mock": "NEXT_PUBLIC_BARATIE_MODE=mock next dev",
     "build": "next build",
     "build:mock": "NEXT_PUBLIC_BARATIE_MODE=mock next build",
+    "build:static": "BARATIE_STATIC_EXPORT=1 next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -14,7 +15,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:live": "node scripts/e2e-live.mjs",
-    "scan:bundle": "node scripts/scan-client-bundle.mjs"
+    "scan:bundle": "node scripts/scan-client-bundle.mjs",
+    "scan:bundle:static": "node scripts/scan-client-bundle.mjs --static"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",

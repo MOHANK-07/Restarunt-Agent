@@ -8,6 +8,7 @@ import uvicorn
 from uvicorn.config import LOGGING_CONFIG
 
 from app.config import ConfigurationError, LogLevel, load_settings
+from app.frontend import FrontendError
 from app.main import create_app
 
 SAFE_FORMATTER = "app.redaction.SafeFormatter"
@@ -34,8 +35,14 @@ def main() -> int:
         print(exc, file=sys.stderr)
         return 2
 
+    try:
+        app = create_app(settings)
+    except FrontendError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+
     uvicorn.run(
-        create_app(settings),
+        app,
         host=settings.host,
         port=settings.port,
         workers=1,  # one process: SQLite file, and Render Free has 0.1 CPU and 512 MB

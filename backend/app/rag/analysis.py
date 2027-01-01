@@ -54,7 +54,10 @@ TOPIC_WORDS: dict[str, frozenset[str]] = {
         "reservations reserve book booking table tables seat seats group groups party guests "
         "cancel cancellation change modify confirm pay paying payment bill cash card upi split "
         "tip tipping charge charges outside alcohol beer wine liquor smoking smoke vape pet pets "
-        "dog dogs cat cats animal animals leftovers pack note notes"
+        "dog dogs cat cats animal animals leftovers pack note notes policy policies rule rules "
+        "guideline guidelines regulation regulations photo photos picture pictures camera social "
+        "media consent quality complaint complaints complain conduct misconduct rude discipline "
+        "disciplinary disciplined assistance"
     ),
     "service": stems(
         "water tissue tissues napkin napkins cutlery spoon spoons fork forks clean cleaning "
@@ -118,7 +121,72 @@ SYNONYMS: tuple[tuple[frozenset[str], str], ...] = tuple(
         ("cake cakes", "outside food"),
         ("address directions", "location"),
         ("owner owners founded story", "about"),
+        ("cancellation cancellations cancelling canceling cancelled canceled", "cancel change"),
+        ("photo photos picture pictures selfie selfies camera instagram video videos", "photos"),
+        ("confidentiality confidential privacy private", "confidential privacy"),
+        (
+            "complaint complaints complain unhappy dissatisfied undercooked overcooked burnt "
+            "remake refund disappointing bad awful terrible",
+            "quality replace",
+        ),
+        ("rude impolite misconduct discipline disciplinary disciplined", "conduct discipline"),
     )
+)
+
+# A complaint about the food served, or a question about what happens then ("What if my
+# food is not good?", "The dosa is cold", "I don't like my meal"): the food quality
+# policy answers it, and a named dish is only context. Preferences ("I don't like spicy
+# food", "something not too heavy") and menu questions ("Is the food good here?",
+# "a cold drink") are not complaints: the subject must be the guest's food, or "it",
+# followed by how it is, tastes or came out.
+# Whether the subject is food is checked after the match (``_food_words``).
+_COMPLAINT_SUBJECT = r"(?:(?:my|our|the|this|that) (?:\w+ ){0,2}?\w+|it|they)"
+_COMPLAINT_VERB = (
+    r"(?:is|was|are|were|tastes?|tasted|looks?|looked|smells?|smelled|seems?|came|comes|"
+    r"arrived)"
+)
+_QUALITY_WORDS = r"(?:good|tasty|nice|fresh|hot|warm|cooked|right|okay|ok|edible|great|fine)"
+_BAD_WORDS = (
+    r"(?:bad|awful|terrible|horrible|disgusting|stale|cold|undercooked|overcooked|burnt|"
+    r"burned|raw|soggy|spoiled|spoilt|rotten|inedible|tasteless|wrong|salty|oily|off|sour|"
+    r"bitter|rancid|lukewarm|tepid|dry|hard|chewy|smelly)"
+)
+_DEGREE = r"(?:(?:a bit|a little|very|too|so|really|quite|completely|totally|all) )?"
+_COMPLAINT = re.compile(
+    rf"\b{_COMPLAINT_SUBJECT} {_COMPLAINT_VERB} (?:(?:not|never) {_DEGREE}{_QUALITY_WORDS}|"
+    rf"{_DEGREE}{_BAD_WORDS})\b"
+    rf"|\b{_COMPLAINT_SUBJECT} (?:isnt|isn't|wasnt|wasn't|arent|aren't|werent|weren't|"
+    rf"doesnt|doesn't|didnt|didn't|dont|don't) (?:taste |look |smell |seem )?{_DEGREE}"
+    rf"{_QUALITY_WORDS}\b"
+    r"|\b(?:do not|dont|don't|did not|didnt|didn't|does not|doesnt|doesn't) (?:like|enjoy|want) "
+    r"(?:my|our|the|this|that) (?:\w+ ){0,2}?(?:food|dish|meal|plate)\b"
+    r"|\b(?:not |un)happy with (?:my|our|the|this|that) (?:\w+ ){0,2}?(?:food|dish|meal|plate)\b"
+    # Something that should not be there: "I found a hair in my food".
+    r"|\b(?:found|find|there is|theres|there's|there was|got) (?:a|an|some|two|small|tiny|long| )*"
+    r"(?:hair|hairs|insect|insects|bug|bugs|fly|flies|stone|stones|plastic|glass|worm|worms|"
+    r"cockroach|ant|ants|thread|foreign object|something) in (?:my|our|the|this|that) "
+    r"(?:\w+ ){0,2}?\w+\b"
+)
+# "Does the rasam taste sour?": the verb comes first, so this asks about a dish (a
+# complaint reads "the rasam tastes sour", also after "what if" or "what should I do if").
+_COMPLAINT_ASKED = re.compile(r"\b(?:does|do|did|is|are|will|would|should|could|can|might) $")
+_COMPLAINT_FOOD = frozenset(
+    raw_tokens(
+        "food dish dishes meal meals plate soup sambar rasam chutney gravy curd bread drink "
+        "drinks starter dessert sweet snack"
+    )
+)
+_COMPLAINT_KEY_TERMS = ("quality",)
+_COMPLAINT_SEARCH = tuple(terms("quality expectations replace bill server"))
+
+# A broad question about the restaurant's policies as a whole ("What are your restaurant
+# policies?", "What are the house rules?"): answered by the policy overview section,
+# not by whichever single rule happens to rank first. Only these words may appear.
+_OVERVIEW_WORDS = stems("policy policies rule rules guideline guidelines regulation regulations")
+_OVERVIEW_BROAD = stems(
+    "restaurant restaurants baratie house main key general all every list summary summarise "
+    "summarize overview basic basics important guest guests dining follow need must should "
+    "here brief short quick apply applies"
 )
 
 GENERIC_WORDS = stems("baratie restaurant aaru please")
@@ -128,7 +196,7 @@ FILLER_WORDS = stems(
     "good nice great best better tasty delicious like love want wish get got give tell know "
     "think try option options thing things kind type sort today now tonight eat bring take "
     "come help accept accepts accepted allow allows allowed permit permitted provide provides "
-    "serve serves served"
+    "serve serves served inside explain explains describe"
 )
 
 
@@ -306,6 +374,10 @@ class QueryAnalysis:
     allergen_groups: frozenset[str] = field(default=frozenset())
     # A "why" question about live data: the explanation is the subject, not the dish.
     explains: bool = False
+    # A broad question about the policies as a whole: the overview section answers it.
+    overview: bool = False
+    # A complaint about the food served: the food quality policy answers it.
+    complaint: bool = False
 
     @property
     def rewritten(self) -> bool:
@@ -322,6 +394,8 @@ class QueryAnalysis:
             "safety": self.safety,
             "tool_needs": list(self.tool_needs),
             "explains": self.explains,
+            "overview": self.overview,
+            "complaint": self.complaint,
             "allergen_groups": sorted(self.allergen_groups),
             "rewritten": self.rewritten,
         }
@@ -333,6 +407,11 @@ class QueryAnalyzer:
     def __init__(self, corpus: Corpus) -> None:
         self.corpus = corpus
         self._dish_aliases = _dish_aliases(corpus)
+        # Words that make a complaint about food: food words and every word of a dish name
+        # ("the dosa is cold" names no single dish, but it is about food).
+        self._food_words = _COMPLAINT_FOOD | frozenset(
+            token for item in corpus.menu for token in raw_tokens(item.name)
+        )
 
     def analyze(self, question: str) -> QueryAnalysis:
         """Raises ``ValueError`` when nothing is left to analyse."""
@@ -373,6 +452,16 @@ class QueryAnalyzer:
             needs.append(need)
             dynamic |= words
         explains = bool(needs and _EXPLAIN_WORDS & token_set)
+        found = _COMPLAINT.search(folded)
+        complaint = bool(
+            found
+            and not _COMPLAINT_ASKED.search(folded[: found.start()])
+            and not (safety or needs)
+            # About food: a dish, a food word, or how it tastes ("the Wi-Fi is bad" is not).
+            and (dish_ids or token_set & self._food_words or "tast" in found.group(0))
+        )
+        if complaint:
+            topics |= {"policy"}
         knowledge_terms = [
             term for term in query_terms if term not in dynamic and term not in dish_terms
         ]
@@ -389,7 +478,22 @@ class QueryAnalyzer:
             ) or tuple(term for term in query_terms if term not in dynamic)
         # Numbers the guest mentions ("2 AM", "500 tables") are not what a section is about.
         key_terms = tuple(t for t in key_terms if not t.isdigit() or t in dish_terms) or key_terms
+        key_set = frozenset(key_terms)
+        overview = bool(
+            key_set & _OVERVIEW_WORDS
+            and key_set <= _OVERVIEW_WORDS | _OVERVIEW_BROAD | GENERIC_WORDS
+            and not (dish_ids or category or safety or needs)
+        )
+        # "policy" and "rules" say what kind of answer is wanted, not what it is about:
+        # "the cancellation policy" is about cancelling, "the rules for dogs" about pets.
+        if not overview:
+            key_terms = tuple(t for t in key_terms if t not in _OVERVIEW_WORDS) or key_terms
+        if complaint:
+            # What the food is or which dish it was is context: the policy is the subject.
+            key_terms = _COMPLAINT_KEY_TERMS
         expansions, synonyms = _rewrite(key_terms)
+        if complaint:
+            expansions = tuple(dict.fromkeys((*expansions, *_COMPLAINT_SEARCH)))
         if explains:
             expansions, synonyms = _explain(key_terms, needs, expansions, synonyms)
         search_terms = tuple(dict.fromkeys((*query_terms, *expansions)))
@@ -399,6 +503,7 @@ class QueryAnalyzer:
                 group for group, words in ALLERGEN_GROUP_TERMS.items() if term_set & words
             )
         decision, reason = _decide(tokens, knowledge_terms, needs, dish_ids, topics)
+        overview = overview and decision == "retrieve"
         return QueryAnalysis(
             text=text,
             terms=query_terms,
@@ -418,6 +523,8 @@ class QueryAnalyzer:
             dish_terms=dish_terms,
             allergen_groups=allergen_groups,
             explains=explains,
+            overview=overview,
+            complaint=complaint,
         )
 
     def _dishes(self, text: str) -> tuple[tuple[str, ...], frozenset[str]]:

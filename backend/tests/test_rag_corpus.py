@@ -14,7 +14,7 @@ from app.rag.corpus import (
     build_corpus,
     default_corpus,
 )
-from app.rag.index import EmbeddingIndexError, IndexProblem, load_index, read_manifest
+from app.rag.index import load_index, read_manifest
 from app.seed import MENU_SEED
 from app.service_hours import SERVICE_SCHEDULE
 from evaluation.frozen import FROZEN_KNOWLEDGE_VERSION, frozen_corpus
@@ -119,49 +119,23 @@ def test_malformed_documents_are_refused(tmp_path: Path, content: str, problem: 
         build_corpus(tmp_path)
 
 
-# Knowledge changed for service hours (Phase A) after the shipped index was built. Until
-# the index is rebuilt with ``python -m app.rag build --live``, it is stale: startup
-# uses keyword retrieval and sends nothing. Every other difference is a mistake.
-PENDING_REBUILD_CHANGED = {
-    # Version 2 of these documents: every section's hash changes with the version.
-    *(f"restaurant_faq#{a}" for a in ("vegetarian-restaurant", "cuisine", "why-unavailable",
-      "waiting-times", "spice-levels", "breakfast-all-day", "no-account", "privacy")),
-    *(f"restaurant_history#{a}" for a in ("about", "location", "kitchen")),
-    *(f"restaurant_policies#{a}" for a in ("opening-hours", "dine-in-only", "tables",
-      "reservations", "ordering", "changing-an-order", "kitchen-notes", "serving-choices",
-      "unavailable-dishes", "prices-and-charges", "payment", "outside-food",
-      "alcohol-and-smoking", "pets")),
-}  # fmt: skip
-PENDING_REBUILD_ADDED = {
-    "restaurant_faq#menus-by-time",
-    *(f"restaurant_history#{a}" for a in ("story", "dining-room", "name", "special-dishes")),
-    "service_hours#service-times",
-    "service_hours#every-service",
-    *(f"service_hours#{period}-menu" for period in ("morning", "afternoon", "evening", "night")),
-}
+# The shipped index was rebuilt with ``python -m app.rag build --live`` for version 4 of
+# the restaurant policies. Any change to a document, the menu seed or the service
+# schedule without another rebuild fails here.
+SHIPPED_INDEX_VERSION = "c2b3d413eaf09884"
 
 
-def test_the_shipped_index_is_current_or_only_pending_the_service_hours_rebuild() -> None:
-    """Fails when a document or the menu changes in any other way without a rebuild."""
+def test_the_shipped_index_matches_the_current_knowledge() -> None:
     corpus = default_corpus()
     manifest = read_manifest(DEFAULT_RAG_INDEX_DIR)
-    current = {chunk.id: chunk.sha256 for chunk in corpus.chunks}
-    indexed = {chunk.id: chunk.sha256 for chunk in manifest.chunks}
 
-    if manifest.knowledge_version == corpus.version:  # rebuilt: everything must match
-        index = load_index(
-            DEFAULT_RAG_INDEX_DIR, corpus, model="gemini-embedding-2", dimensions=768
-        )
-        assert index.vectors.shape == (len(corpus.chunks), 768)
-        return
-    assert manifest.knowledge_version == FROZEN_KNOWLEDGE_VERSION
-    changed = {key for key, digest in current.items() if indexed.get(key, digest) != digest}
-    assert changed == PENDING_REBUILD_CHANGED
-    assert current.keys() - indexed.keys() == PENDING_REBUILD_ADDED
-    assert indexed.keys() - current.keys() == set()
-    with pytest.raises(EmbeddingIndexError) as raised:
-        load_index(DEFAULT_RAG_INDEX_DIR, corpus, model="gemini-embedding-2", dimensions=768)
-    assert raised.value.problem is IndexProblem.STALE
+    assert corpus.version == manifest.knowledge_version == SHIPPED_INDEX_VERSION
+    assert {chunk.id: chunk.sha256 for chunk in manifest.chunks} == {
+        chunk.id: chunk.sha256 for chunk in corpus.chunks
+    }
+    index = load_index(DEFAULT_RAG_INDEX_DIR, corpus, model="gemini-embedding-2", dimensions=768)
+    assert index.vectors.shape == (len(corpus.chunks), 768) == (119, 768)
+    assert "restaurant_policies#overview" in corpus.by_id
 
 
 def test_the_frozen_benchmark_corpus_and_index_are_the_v2_ones() -> None:

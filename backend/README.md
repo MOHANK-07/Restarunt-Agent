@@ -14,6 +14,8 @@ uv run python -m app    # one Uvicorn worker on http://127.0.0.1:8000
 
 Interactive docs are at `/api/docs` (schema at `/api/openapi.json`).
 
+With `BARATIE_FRONTEND_DIR=../out` (after `npm run build:static` in the repository root) the same process also serves the customer app's static export on its own origin, beside `/api` (`app/frontend.py`): the single Render web service, described in the root README's "Deploying to Render". `BARATIE_TRUSTED_PROXY_HOPS` (default 0) is the number of proxies in front that append to `X-Forwarded-For`; the per-address AI limit then uses the address the outermost of them saw (`app/client_address.py`), never an entry the client could have sent itself.
+
 ## API
 
 JSON field names are camelCase to match the frontend types. Money is integer paise (₹30 = `3000`). Quantities are servings (menu units such as "Plate of 2") unless a field says pieces (the stock unit, such as one idli).
@@ -23,7 +25,7 @@ JSON field names are camelCase to match the frontend types. Money is integer pai
 | `GET /api/health` | no | Liveness: `{"status":"ok"}` while the process serves requests |
 | `GET /api/ready` | no | Readiness: 200 when the database answers a query, 503 otherwise |
 | `GET /api/menu` | no | All 36 dishes in menu order, with `pricePaise` |
-| `GET /api/service-hours` | no | The server's clock in Asia/Kolkata, the four services and every dish's hours now ([Service hours](#service-hours)) |
+| `GET /api/service-hours` | no | The server's clock in Asia/Kolkata, the five services and every dish's hours now ([Service hours](#service-hours)) |
 | `POST /api/cart/quote` | no | Prices dishes and serving counts; read-only |
 | `POST /api/sessions` | sets it | Starts a session (201); ends one the caller already holds |
 | `GET /api/sessions/current` | yes | The caller's session |
@@ -359,11 +361,11 @@ Session and daily counters are stored in SQLite and survive restarts on the same
 
 - Cerebras `gpt-oss-120b` on the free trial: 5 requests per minute, 30K uncached tokens per minute, 1M tokens per day. The trial is $5 of credits that expire after 30 days, so live calls spend them.
 - Gemini `gemini-3.5-flash-lite` on the free tier: free of charge if the Google Cloud project is eligible; limits are shown per project in Google AI Studio. Google's free tier may use prompts and replies to improve its products.
-- Behind a reverse proxy, the client address is only correct if Uvicorn trusts the proxy (`FORWARDED_ALLOW_IPS`); otherwise every visitor shares one per-address bucket.
+- Behind a reverse proxy, set `BARATIE_TRUSTED_PROXY_HOPS` to the number of proxies that append to `X-Forwarded-For` (render.yaml uses 1); otherwise every visitor shares one per-address bucket. Uvicorn's own `FORWARDED_ALLOW_IPS` stays at its loopback default, because trusting every address would take the leftmost entry, which a client can set.
 
 ## Knowledge retrieval (internal)
 
-`app/rag/` answers restaurant questions from curated knowledge: `knowledge/docs/*.md` plus chunks generated from the menu seed and the service schedule (`service_hours#*`: service times, each service's dishes, dishes served all day), 114 sections in all. The FAQ and the opening-hours policy follow the schedule (breakfast is no longer "served all day"), and the history document holds the restaurant's fictional story and its special dishes. No route exposes it directly: the assistant's `knowledge` branch (`POST /api/assistant/message`) calls it through `app.state.knowledge` (`retriever.retrieve` and `answerer.answer`, both taking the message's `WorkflowBudget`). Prices, stock, availability, waiting times and order or service request status are not in the knowledge base: questions about them are marked for database tools.
+`app/rag/` answers restaurant questions from curated knowledge: `knowledge/docs/*.md` plus chunks generated from the menu seed and the service schedule (`service_hours#*`: service times, each service's dishes, dishes served all day), 119 sections in all. The FAQ and the opening-hours policy follow the schedule (breakfast is no longer "served all day"), and the history document holds the restaurant's fictional story and its special dishes. A broad question about the policies as a whole ("What are your restaurant policies?", "What are the house rules?") is answered by the quoted, cited `restaurant_policies#overview` section alone; every other question never retrieves it and gets the rule's own section. A complaint about the food served ("What if my food is not good?", "The dosa is cold") is answered with the quoted food quality policy (`restaurant_policies#food-quality`): tell the server, who can replace the dish or adjust the bill; Aaru changes nothing itself. No route exposes it directly: the assistant's `knowledge` branch (`POST /api/assistant/message`) calls it through `app.state.knowledge` (`retriever.retrieve` and `answerer.answer`, both taking the message's `WorkflowBudget`). Prices, stock, availability, waiting times and order or service request status are not in the knowledge base: questions about them are marked for database tools.
 
 ### Pipeline
 
@@ -403,12 +405,12 @@ Allergy answers always end with a fixed notice that allergen information is not 
 ### Semantic search and fallback
 
 - **Model.** Gemini `gemini-embedding-2` at 768 dimensions (`BARATIE_GEMINI_EMBEDDING_MODEL`, `BARATIE_EMBEDDING_DIMENSIONS`), over REST: `batchEmbedContents` with the key in `x-goog-api-key` and `embedContentConfig.outputDimensionality`. This model has no `taskType`, so the task goes into the text, in Google's asymmetric format: chunks are `title: {document}: {section} | text: {text}` and questions `task: question answering | query: {question}`.
-- **Index.** `knowledge/index/embeddings.npy` holds one float32 row of length 1 per chunk, read with `allow_pickle=False`. `knowledge/index/manifest.json` records the format version, model, dimensions, both text formats, the knowledge version, every chunk's ID and hash, and the SHA-256 of the vectors. An index is used only if all of them match the running code, settings and corpus; otherwise it is `missing`, `corrupt`, `incompatible` or `stale`, and no part of it is used. The index in `knowledge/index` was built with `gemini-embedding-2` for knowledge version `5aed7262526b39e1`, before the service-hours knowledge: **it is stale until rebuilt** (25 sections changed, 11 added, 0 removed), so the server answers by keyword and sends no embedding request. `tests/test_rag_corpus.py` pins exactly that pending difference and fails on any other change without a rebuild; after the rebuild it checks the full match. See [Refreshing the index](#refreshing-the-index).
+- **Index.** `knowledge/index/embeddings.npy` holds one float32 row of length 1 per chunk, read with `allow_pickle=False`. `knowledge/index/manifest.json` records the format version, model, dimensions, both text formats, the knowledge version, every chunk's ID and hash, and the SHA-256 of the vectors. An index is used only if all of them match the running code, settings and corpus; otherwise it is `missing`, `corrupt`, `incompatible` or `stale`, and no part of it is used. The index in `knowledge/index` was built with `gemini-embedding-2` for knowledge version `c2b3d413eaf09884` (119 chunks, version 4 of the restaurant policies) and matches the current knowledge, so with live calls, a Gemini key and semantic search on, questions are searched in hybrid mode. `tests/test_rag_corpus.py` checks the full match and fails on any knowledge change without a rebuild. See [Refreshing the index](#refreshing-the-index).
 - **Startup** loads and checks the index and builds BM25 in memory. It never builds the index and sends no request. The log line reports `embedding index ok|missing|stale|...` and `semantic search ready|disabled|off|index_...`.
 - **Query embeddings** need `BARATIE_AI_LIVE_CALLS=true`, `GEMINI_API_KEY` and `BARATIE_RAG_SEMANTIC_SEARCH=true`, and share the AI layer's HTTP client. Each one counts against `BARATIE_MAX_EMBEDDING_REQUESTS_PER_WORKFLOW` (2: the first search and one correction) and the daily call cap, is bounded by `BARATIE_EMBEDDING_TIMEOUT_SECONDS` (5 s) and the time left, and is recorded as a provider call. Up to `BARATIE_EMBEDDING_CACHE_SIZE` (256) vectors are cached in memory, least recently used out; keys are SHA-256 hashes, so the cache holds no question text.
 - **Keyword fallback.** Without a usable index, with live calls off, without a key, during a cooldown after a failure (the generative router's rules), on a timeout or error, with the embedding budget or daily cap used up, or with under a second left, retrieval runs by keyword and metadata only and records why (`semantic: index_stale`, `disabled`, `cooling_down`, `timeout`, `embedding_budget`, `no_time`, ...).
 - **Baselines.** `KnowledgeRetriever.search(..., mode=keyword|semantic|hybrid)` runs one plain method without analysis, filters, reranking or correction, for the offline comparison in Phase 11.
-- **Smoke-tested live, not calibrated.** In Phase 5 QA, the shipped index (103 chunks, 768 dimensions) loaded live, and a hybrid retest of the pet-policy question with a live Gemini query embedding passed. That is a smoke test of the live path, not a calibration: the gate thresholds (coverage 0.5, semantic z 3.0), the evidence rules and rerank weights were set by hand on sample questions in keyword mode, the test suite runs hybrid mode only on mock query vectors, and no set of live query embeddings has been scored. Heuristic relevance and grounding checks can reject valid paraphrases. The Phase 11 evaluation should measure them.
+- **Smoke-tested live, not calibrated.** In Phase 5 QA, the then-current index (103 chunks, 768 dimensions, now 119 chunks) loaded live, and a hybrid retest of the pet-policy question with a live Gemini query embedding passed. That is a smoke test of the live path, not a calibration: the gate thresholds (coverage 0.5, semantic z 3.0), the evidence rules and rerank weights were set by hand on sample questions in keyword mode, the test suite runs hybrid mode only on mock query vectors, and no set of live query embeddings has been scored. Heuristic relevance and grounding checks can reject valid paraphrases. Phase 11 evaluated the frozen corpus offline.
 
 ### Commands
 
@@ -423,11 +425,11 @@ uv run python -m app.rag ask --live "Can I pay with GPay?"  # hybrid retrieval a
 
 ### Refreshing the index
 
-Needed once for the service-hours knowledge, and after any change to `knowledge/docs`, the menu seed or `SERVICE_SCHEDULE`. It sends about 6 `batchEmbedContents` requests (114 chunks, 20 per batch) with `GEMINI_API_KEY` from `backend/.env` or the environment; nothing else changes.
+Needed after any change to `knowledge/docs`, the menu seed or `SERVICE_SCHEDULE`. It sends about 6 `batchEmbedContents` requests (119 chunks, 20 per batch) with `GEMINI_API_KEY` from `backend/.env` or the environment; nothing else changes.
 
 ```bash
 cd backend
-uv run python -m app.rag check            # offline: "stale ... (25 changed, 11 added, 0 removed)"
+uv run python -m app.rag check            # offline: "stale ... (N changed, N added, N removed)"
 uv run python -m app.rag build            # dry run: validates the corpus, sends nothing
 uv run python -m app.rag build --live     # embeds every chunk, writes knowledge/index, checks it
 uv run python -m app.rag check            # offline: ok
@@ -510,6 +512,8 @@ Settings come from environment variables, then `backend/.env`, then defaults. Co
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `BARATIE_ENVIRONMENT` | `development` | `production` marks the session cookie `Secure` |
+| `BARATIE_FRONTEND_DIR` | empty | The customer app's static export to serve on the same origin (`../out` after `npm run build:static`); empty serves the API only |
+| `BARATIE_TRUSTED_PROXY_HOPS` | `0` | Proxies in front that append to `X-Forwarded-For` (0 to 4); only for the per-address AI limit |
 | `BARATIE_SESSION_IDLE_TIMEOUT_MINUTES` | `30` | Idle minutes before a session ends (1 to 1440) |
 | `BARATIE_MAX_ACTIVE_DEMO_SESSIONS` | `50` | Sessions active at once (1 to 10000) |
 | `BARATIE_AI_LIVE_CALLS` | `false` | Allows requests to providers; off means none can be sent |
@@ -563,15 +567,15 @@ Every error response has the same shape, and `requestId` matches the `X-Request-
 
 ## Known limitations
 
-- `recommend` has no service filter: suggestions always come from the menu served now. A message that names a later meal ("Suggest something for dinner" in the morning) gets that meal's menu and start time instead of suggestions, and the `recommend` button cannot name a meal. Keyword retrieval (until the index is rebuilt) cannot answer some phrasings it answered with semantic search, such as "What time does the kitchen stop taking orders?" (it abstains, as it did in keyword mode before).
+- `recommend` has no service filter: suggestions always come from the menu served now. A message that names a later meal ("Suggest something for dinner" in the morning) gets that meal's menu and start time instead of suggestions, and the `recommend` button cannot name a meal. Keyword retrieval (the default, with live calls off, and whenever semantic search is unavailable) cannot answer some phrasings that semantic search answers, such as "What time does the kitchen stop taking orders?": it abstains.
 
 - Deleting the database file while the server runs makes `/api/ready` report 503, but pooled connections may keep using the deleted file until the process restarts. A restart creates a fresh database, and old cookies then get `session_expired`.
 - Session state lives in the SQLite file, so a restart on a fresh disk (such as a Render redeploy) ends every session.
 - A live smoke test through each adapter returned the expected one-word reply from Cerebras `gpt-oss-120b` and Gemini `gemini-3.5-flash-lite`. Structured outputs, tool calls, routing, fallback and usage controls have only been tested with mocks. Multi-turn tool conversations sent to Gemini rely on Google's documented placeholder signature for calls that another provider made.
-- The supervisor's rules handle the phrasings in the tests and close variants; other messages go to model-assisted routing when AI is available. Model routing has only been tested with mock providers; how well `gpt-oss-120b` picks tools for real messages is not measured yet (Phase 11). Draft edits by message understand dish names, numbers before a dish and "it" or an ordinal; unusual phrasings get no change rather than a guessed one.
+- The supervisor's rules handle the phrasings in the tests and close variants; other messages go to model-assisted routing when AI is available. Model routing has only been tested with mock providers; how well `gpt-oss-120b` picks tools for real messages remains unmeasured because Phase 11 evaluated routing with models off. Draft edits by message understand dish names, numbers before a dish and "it" or an ordinal; unusual phrasings get no change rather than a guessed one.
 - A replayed assistant response is the stored one: its `draft` is the draft as it was then. Service requests are simulated; there is no endpoint yet to list a session's requests or mark them done.
 - Open order reviews are lost when the process restarts (placed orders are not): the customer reviews again. Kitchen stages are simulated from the clock. The review stream needs `fetch` with a streaming body, not `EventSource` (which cannot POST).
 - Conversation memory is lost when the process restarts, like the sessions on an ephemeral disk. `BoundedInMemorySaver.prune` relies on the storage layout of `langgraph-checkpoint` 4.4; its tests check that a pruned thread resumes with the same state, and should be rerun when that package is upgraded.
-- Recommendations are one serving of each dish for one guest; party size ("for 4 of us") is not read, and combinations are pairs. Recommendations are explained by fixed templates, not by a model. Live weather has only been tested against a mock endpoint, and the weather picks (hot drinks and snacks for rain, cold drinks for sun) are hand-set from catalog tags.
+- Recommendations are one serving of each dish for one guest; party size ("for 4 of us") is not read, and combinations are pairs. Recommendations are explained by fixed templates, not by a model. The local preview verified a live Open-Meteo reading, and the weather picks (hot drinks and snacks for rain, cold drinks for sun) are hand-set from catalog tags.
 - The LangSmith export has only been sent to a capturing HTTP session in tests, through the real SDK client; it has not been checked against a live LangSmith project. Org-scoped keys, which need a workspace ID, are not supported. A rate-limited endpoint can hold the export thread for as long as its `Retry-After` asks (the SDK's own retry); traces are dropped meanwhile, never the workflow.
 - The per-session AI message limit belongs to the session: starting a new session (or resetting) starts a new count. The per-address limit, the daily cap and the session limit bound the total.

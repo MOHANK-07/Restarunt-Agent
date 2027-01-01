@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../e2e/support/fixtures";
 import { expectMenuPage, expectPath, expectTotal, orderCard, orderPanel, reviewButton } from "../e2e/support/journey";
 import { api, confirmButton, dropAnswerOnce, liveOrder, placedOrders, reviewWithAaru, testKey, trackApi } from "./support/live";
 

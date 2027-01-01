@@ -1,0 +1,57 @@
+# One Render Free web service: FastAPI serves the API under /api and the customer app's
+# static export (out/) on the same origin. Build and start are described in README.md
+# ("Deploying to Render"). Optional credentials are entered in the Render Dashboard,
+# never here.
+services:
+  - type: web
+    name: baratie
+    runtime: python
+    plan: free
+    buildCommand: bash scripts/render-build.sh
+    # One Uvicorn worker on 0.0.0.0:$PORT (Render sets PORT); exec, so SIGTERM reaches it.
+    startCommand: cd backend && exec .venv/bin/python -m app
+    healthCheckPath: /api/ready
+    envVars:
+      # Toolchain (fully qualified versions, as Render requires for PYTHON_VERSION).
+      - key: PYTHON_VERSION
+        value: 3.12.16
+      - key: NODE_VERSION
+        value: 26.15.1
+      # Build: the live customer app as a static export.
+      - key: NEXT_PUBLIC_BARATIE_MODE
+        value: live
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Runtime.
+      - key: BARATIE_HOST
+        value: 0.0.0.0
+      - key: BARATIE_ENVIRONMENT
+        value: production
+      - key: BARATIE_FRONTEND_DIR
+        value: ../out
+      - key: BARATIE_API_DOCS
+        value: "false"
+      - key: BARATIE_LOG_LEVEL
+        value: info
+      # NumPy's OpenBLAS threads spin on 0.1 CPU; one thread saves about 1 CPU second at
+      # startup (measured locally) and the knowledge search needs no more.
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      # Render's load balancer appends the visitor's address to X-Forwarded-For.
+      - key: BARATIE_TRUSTED_PROXY_HOPS
+        value: "1"
+      # Safe defaults: no provider call, no tracing, scripted weather.
+      - key: BARATIE_AI_LIVE_CALLS
+        value: "false"
+      - key: BARATIE_LANGSMITH_TRACING
+        value: "false"
+      - key: BARATIE_WEATHER_MODE
+        value: scripted
+      # Optional credentials (only used once BARATIE_AI_LIVE_CALLS or
+      # BARATIE_LANGSMITH_TRACING is turned on). Leave empty to run without them.
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LANGSMITH_API_KEY
+        sync: false

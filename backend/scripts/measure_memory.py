@@ -2,6 +2,7 @@
 
     uv run python scripts/measure_memory.py [--visitors 24] [--threads 4] [--per-thread 6]
                                             [--max-rss-mib 512] [--output report.json]
+                                            [--frontend-dir ../out]
 
 - Starts ``scripts/e2e_server.py`` (one Uvicorn worker on 127.0.0.1, a fresh temporary
   database, no ``backend/.env``, no provider keys, live AI, semantic search, live
@@ -14,6 +15,10 @@
 - ``--visitors`` visits run one after another, then ``--threads`` x ``--per-thread``
   visits run concurrently. Sessions stay open (as visitors who have not left), so the
   last phase holds every visit's sessions, drafts, orders and workflow history.
+- With ``--frontend-dir`` the server also serves that static export (the single Render
+  service), and every visit first loads it as a browser would: the pages, their RSC
+  payloads, every script, style sheet and font the welcome and menu pages reference, and
+  the dish photos.
 - Reads the server's VmRSS every 50 ms from /proc and its VmHWM (kernel peak) at the
   end; prints a JSON report. With ``--max-rss-mib`` it exits 1 if the peak is higher.
 
@@ -26,6 +31,7 @@ import contextlib
 import http.cookiejar
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -143,9 +149,33 @@ def review_result(stream: str) -> dict[str, Any]:
     raise RuntimeError("the review stream ended without a result")
 
 
-def journey(base: str) -> float:
+_ASSET = re.compile(r'(?:src|href)="(/(?:_next/static|food)/[^"?#]+)')
+
+
+def static_assets(base: str) -> list[str]:
+    """What a browser downloads for the welcome and menu pages of the export."""
+    found: list[str] = []
+    for page in ("/", "/menu"):
+        with urllib.request.urlopen(base + page, timeout=30) as response:
+            found += _ASSET.findall(response.read().decode())
+    return sorted(set(found))
+
+
+def load_app(base: str, assets: list[str]) -> None:
+    paths = ["/", "/index.txt", "/menu", "/menu.txt", "/assistant", "/assistant.txt"]
+    paths += ["/experience", "/experience.txt", *assets]
+    for path in paths:
+        with urllib.request.urlopen(base + path, timeout=30) as response:
+            if response.status != 200:
+                raise RuntimeError(f"GET {path} answered {response.status}")
+            response.read()
+
+
+def journey(base: str, assets: list[str] | None = None) -> float:
     """One whole visit; returns its duration in seconds."""
     started = time.perf_counter()
+    if assets is not None:
+        load_app(base, assets)
     v = Visitor(base)
     v.ok("POST", "/api/sessions", {"tableId": "T3", "guestCount": 4})
     v.ok("GET", "/api/menu")
@@ -271,7 +301,13 @@ def main() -> int:
     parser.add_argument("--per-thread", type=int, default=6, help="visits per concurrent visitor")
     parser.add_argument("--max-rss-mib", type=float, default=None, help="fail above this peak")
     parser.add_argument("--output", type=Path, default=None, help="also write the report here")
+    parser.add_argument(
+        "--frontend-dir", type=Path, default=None, help="also serve and load this static export"
+    )
     args = parser.parse_args()
+    frontend = (
+        ["--frontend-dir", str(args.frontend_dir.resolve(strict=True))] if args.frontend_dir else []
+    )
 
     root = Path(tempfile.mkdtemp(prefix="baratie-memory-")).resolve()
     port = free_port()
@@ -279,7 +315,15 @@ def main() -> int:
     env = {name: os.environ[name] for name in _KEEP_ENV if name in os.environ}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     server = subprocess.Popen(
-        [sys.executable, "scripts/e2e_server.py", "--port", str(port), "--root", str(root)],
+        [
+            sys.executable,
+            "scripts/e2e_server.py",
+            "--port",
+            str(port),
+            "--root",
+            str(root),
+            *frontend,
+        ],
         cwd=BACKEND_DIR,
         env=env,
         stdout=subprocess.DEVNULL,
@@ -292,15 +336,16 @@ def main() -> int:
         wait_ready(base, server)
         time.sleep(1)
         ready_kib = proc_status(server.pid)["VmRSS"]
+        assets = static_assets(base) if frontend else None
 
         sampler.phase = "sequential"
-        sequential = [journey(base) for _ in range(args.visitors)]
+        sequential = [journey(base, assets) for _ in range(args.visitors)]
         after_sequential = proc_status(server.pid)["VmRSS"]
 
         sampler.phase = "concurrent"
         with concurrent.futures.ThreadPoolExecutor(args.threads) as pool:
             futures = [
-                pool.submit(lambda: [journey(base) for _ in range(args.per_thread)])
+                pool.submit(lambda: [journey(base, assets) for _ in range(args.per_thread)])
                 for _ in range(args.threads)
             ]
             concurrent_durations = [d for f in futures for d in f.result()]
@@ -326,6 +371,7 @@ def main() -> int:
     sessions = args.visitors + args.threads * args.per_thread
     report = {
         "scope": "backend process only (scripts/e2e_server.py, one Uvicorn worker)",
+        "static_export": {"served": bool(frontend), "assets_per_visit": len(assets or [])},
         "configuration": "AI model calls, semantic search, live weather and tracing off",
         "visits": {
             "sequential": args.visitors,

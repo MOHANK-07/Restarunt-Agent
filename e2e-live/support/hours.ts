@@ -1,4 +1,5 @@
-import { expect, request, test, type Page } from "@playwright/test";
+import { request, type Page } from "@playwright/test";
+import { expect, test } from "../../e2e/support/fixtures";
 
 /**
  * The isolated backend's test-only service clock (backend/scripts/e2e_server.py,

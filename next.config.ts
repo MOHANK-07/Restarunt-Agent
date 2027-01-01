@@ -42,6 +42,21 @@ if (distDir !== undefined && !/^\.next(-[a-z0-9]+)*$/.test(distDir)) {
   throw new Error('BARATIE_DIST_DIR must be ".next" or ".next-<name>", such as ".next-e2e-live".');
 }
 
+// Opt-in static export (BARATIE_STATIC_EXPORT=1, `npm run build:static`): plain HTML, JS
+// and assets in out/, which the FastAPI backend serves on the same origin as /api (the
+// single Render web service). Next's docs list Cache Components, Partial Prefetching,
+// rewrites and the default image optimizer as unsupported with `output: "export"`, so
+// this build turns them off: routes unmount on navigation instead of staying hidden in
+// <Activity> (the dining store, which keeps the visit, is in sessionStorage either way),
+// and food photos are served as they are. Without the flag nothing changes.
+const staticExport = process.env.BARATIE_STATIC_EXPORT?.trim() === "1";
+if (staticExport && apiOrigin) {
+  throw new Error("BARATIE_STATIC_EXPORT cannot use BARATIE_API_ORIGIN: an export has no /api proxy; serve it from the backend.");
+}
+if (staticExport && distDir !== undefined) {
+  throw new Error("BARATIE_STATIC_EXPORT writes out/ and builds in .next; leave BARATIE_DIST_DIR unset.");
+}
+
 // src/config/appMode.ts reads this in the browser bundle; refuse typos here.
 const mode = process.env.NEXT_PUBLIC_BARATIE_MODE;
 if (mode !== undefined && mode !== "" && mode !== "live" && mode !== "mock") {
@@ -51,8 +66,9 @@ if (mode !== undefined && mode !== "" && mode !== "live" && mode !== "mock") {
 const nextConfig: NextConfig = {
   /* config options here */
   ...(distDir ? { distDir } : {}),
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: !staticExport,
+  partialPrefetching: !staticExport,
+  ...(staticExport ? { output: "export" as const, images: { unoptimized: true } } : {}),
   turbopack: {
     rules: {
       "*.css": {

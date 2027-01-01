@@ -1,9 +1,10 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Check, ChefHat, FlaskConical, PencilLine, RefreshCw, UtensilsCrossed, XCircle } from "lucide-react";
+import { ArrowLeft, Check, ChefHat, FlaskConical, Lightbulb, PencilLine, RefreshCw, UtensilsCrossed, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { VisitBanner } from "@/components/layout/LiveVisit";
 import { NoTableNotice } from "@/components/menu/MenuExperience";
 import { Button } from "@/components/ui/Button";
@@ -24,8 +25,9 @@ import type { KitchenReviewResult, OrderStatus } from "@/types/order";
 import { cn } from "@/utils/cn";
 import { formatRupees, pluralize } from "@/utils/currency";
 import { AaruAvatar } from "./AaruAvatar";
+import { AssistantGuide, useAssistantGuide } from "./AssistantGuide";
 import { ChatReplyBubble, ServiceCard } from "./ChatReply";
-import { Composer } from "./Composer";
+import { Composer, type ComposerHandle } from "./Composer";
 import { DecisionCard } from "./DecisionCards";
 import { DevScenarioPanel } from "./DevScenarioPanel";
 import { OrderReceivedCard, ProgressCard } from "./OrderCards";
@@ -322,6 +324,11 @@ export function AssistantExperience() {
   const [greeting, setGreeting] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
+  const composerRef = useRef<ComposerHandle>(null);
+  // Live: Aaru can be asked anything with an empty order. Mock: the order review needs dishes.
+  const isEmpty = flow.mode === "mock" && cart.length === 0 && messages.length === 0;
+  // The guide fills the message box, so it is offered only where there is one.
+  const guide = useAssistantGuide(tableId !== null && !isEmpty);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setGreeting(false), 1600);
@@ -344,8 +351,6 @@ export function AssistantExperience() {
   // Live: only an open server review can be cancelled (the server confirms it).
   const canCancel =
     flow.canCancel ?? (["reviewing", "checking_kitchen", "awaiting_customer", "ready_to_confirm", "error"].includes(orderStatus) && cart.length > 0);
-  // Live: Aaru can be asked anything with an empty order. Mock: the order review needs dishes.
-  const isEmpty = flow.mode === "mock" && cart.length === 0 && messages.length === 0;
   const chatLocked = flow.typing || flow.cancelling || BUSY_STATUSES.includes(orderStatus);
 
   return (
@@ -410,7 +415,19 @@ export function AssistantExperience() {
               </div>
             </div>
             <h1 className="hidden font-display text-xl font-semibold lg:block">Order review</h1>
-            <span className="ml-auto hidden rounded-full border border-line bg-surface px-3 py-1.5 shadow-soft sm:inline-flex lg:hidden">
+            {!isEmpty && (
+              <button
+                type="button"
+                onClick={guide.show}
+                aria-haspopup="dialog"
+                aria-expanded={guide.open}
+                className="ml-auto inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-gold/60 bg-gold-50 px-4 text-sm font-semibold text-[#8A5A10] shadow-soft transition hover:bg-gold/25 max-[379px]:w-11 max-[379px]:px-0"
+              >
+                <Lightbulb className="size-[18px]" aria-hidden="true" />
+                <span className="max-[379px]:sr-only">Try asking</span>
+              </button>
+            )}
+            <span className={cn("hidden rounded-full border border-line bg-surface px-3 py-1.5 shadow-soft sm:inline-flex lg:hidden", isEmpty && "ml-auto")}>
               <TableChipContent tableId={tableId} guestCount={guestCount} className="text-[13px]" />
             </span>
           </div>
@@ -496,6 +513,7 @@ export function AssistantExperience() {
         {!isEmpty &&
           (flow.chat ? (
             <Composer
+              ref={composerRef}
               onSend={(text) => void flow.sendMessage(text)}
               disabled={chatLocked}
               replies={LIVE_QUICK_REPLIES}
@@ -513,9 +531,20 @@ export function AssistantExperience() {
               }
             />
           ) : (
-            <Composer onSend={(text) => void flow.sendMessage(text)} disabled={flow.typing} />
+            <Composer ref={composerRef} onSend={(text) => void flow.sendMessage(text)} disabled={flow.typing} />
           ))}
       </div>
+
+      <AssistantGuide
+        open={guide.open && !isEmpty}
+        onClose={guide.close}
+        onShown={guide.onShown}
+        onPick={(text) => {
+          // Closed first, so the dialog hands focus back before the message box takes it.
+          flushSync(guide.close);
+          composerRef.current?.prefill(text);
+        }}
+      />
 
       <ConfirmDialog
         open={cancelOpen}

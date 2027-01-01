@@ -20,6 +20,12 @@
  *    environment really reached the build).
  * 5. Always restores next-env.d.ts and tsconfig.json and deletes the build directory (--keep keeps it).
  *
+ * --static: the static export instead (`npm run build:static`, the single Render service).
+ * It builds in .next and writes out/, so it refuses to run where either exists (run it in a
+ * clean checkout, such as the Render build's). It scans every file of out/, which is what
+ * the backend serves, and there is no proxy origin to check: the control is that the
+ * build really was an export.
+ *
  * Exit 0: clean. 1: a leak or a failed control. 2: refused to run or the build failed.
  */
 import { spawn } from "node:child_process";
@@ -29,9 +35,11 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const DIST_DIR = ".next-bundle-scan";
-const DIST = join(ROOT, DIST_DIR);
 const KEEP = process.argv.includes("--keep");
+const STATIC = process.argv.includes("--static");
+const DIST_DIR = STATIC ? ".next" : ".next-bundle-scan";
+const DIST = join(ROOT, DIST_DIR);
+const OUT = join(ROOT, "out");
 // `next build` points next-env.d.ts and tsconfig.json at its build directory; keep the developer's.
 const RESTORED = ["next-env.d.ts", "tsconfig.json"].map((name) => join(ROOT, name));
 const before = new Map(RESTORED.filter((path) => existsSync(path)).map((path) => [path, readFileSync(path, "utf8")]));
@@ -79,6 +87,7 @@ function* files(directory) {
 
 /** Files a browser can download from the production server. */
 function browserAssets() {
+  if (STATIC) return [...files(OUT)];
   const found = [...files(join(DIST, "static")), ...files(join(ROOT, "public"))];
   for (const path of files(join(DIST, "server", "app"))) {
     if (/\.(html|rsc|body|txt)$/.test(path)) found.push(path);
@@ -100,6 +109,10 @@ async function main() {
     log(`refusing to build: ${loaded.join(", ")} would be loaded by next build. Move it aside first (its contents are not read).`);
     return 2;
   }
+  if (STATIC && (existsSync(DIST) || existsSync(OUT))) {
+    log("refusing to build: --static builds in .next and writes out/, and one of them exists here. Run it in a clean checkout.");
+    return 2;
+  }
 
   const canaries = Object.fromEntries(SECRET_VARIABLES.map((name) => [name, `BARATIE_CANARY_${name}_${randomBytes(12).toString("hex")}`]));
   canaries.LANGSMITH_ENDPOINT = `https://baratie-canary-${randomBytes(8).toString("hex")}.invalid`;
@@ -116,10 +129,11 @@ async function main() {
     NEXT_PUBLIC_BARATIE_MODE: "live",
     BARATIE_API_ORIGIN: originCanary,
     NEXT_PUBLIC_MOCK_KITCHEN_SCENARIO: inlinedCanary,
-    BARATIE_DIST_DIR: DIST_DIR,
+    ...(STATIC ? { BARATIE_STATIC_EXPORT: "1" } : { BARATIE_API_ORIGIN: originCanary, BARATIE_DIST_DIR: DIST_DIR }),
   });
+  if (STATIC) delete env.BARATIE_API_ORIGIN;
 
-  log(`building the live app into ${DIST_DIR} with fake canary credentials`);
+  log(`building the live app ${STATIC ? "as a static export into out/" : `into ${DIST_DIR}`} with fake canary credentials`);
   const built = await run(join(ROOT, "node_modules", ".bin", "next"), ["build"], env);
   restoreBuildFiles();
   if (built !== 0) {
@@ -144,7 +158,9 @@ async function main() {
   }
 
   const manifest = join(DIST, "routes-manifest.json");
-  const originReachedBuild = existsSync(manifest) && readFileSync(manifest, "utf8").includes(originCanary);
+  const originReachedBuild = STATIC
+    ? existsSync(join(DIST, "export-detail.json")) && existsSync(join(OUT, "index.html"))
+    : existsSync(manifest) && readFileSync(manifest, "utf8").includes(originCanary);
   const scripts = assets.filter((path) => path.endsWith(".js")).length;
   log(`scanned ${assets.length} browser files (${scripts} scripts, ${(bytes / 1024 / 1024).toFixed(1)} MiB)`);
   log(`canary variables: ${needles.map(([name]) => name).join(", ")}`);
@@ -168,7 +184,14 @@ async function main() {
   } else {
     log("control: the inlined NEXT_PUBLIC_ canary was found in the browser files, as expected");
   }
-  if (!originReachedBuild) {
+  if (STATIC) {
+    if (!originReachedBuild) {
+      log("CONTROL FAILED: the build was not a static export (no export-detail.json or out/index.html)");
+      status = 1;
+    } else {
+      log("control: the build was a static export, and every file of out/ was scanned");
+    }
+  } else if (!originReachedBuild) {
     log("CONTROL FAILED: the proxy-origin canary is not in the server's routes manifest, so the canary environment did not reach the build");
     status = 1;
   } else {
@@ -185,6 +208,9 @@ try {
   status = 2;
 } finally {
   restoreBuildFiles();
-  if (!KEEP) rmSync(DIST, { recursive: true, force: true });
+  if (!KEEP && status !== 2) {
+    rmSync(DIST, { recursive: true, force: true });
+    if (STATIC) rmSync(OUT, { recursive: true, force: true });
+  } else if (!KEEP && !STATIC) rmSync(DIST, { recursive: true, force: true });
 }
 process.exit(status);

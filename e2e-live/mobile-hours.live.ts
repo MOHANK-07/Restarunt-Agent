@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../e2e/support/fixtures";
 import { addDish, dishCard, expectMenuPage, expectNoHorizontalOverflow, menuButton, openWelcome, reviewButton, seatParty } from "../e2e/support/journey";
 import { hoursStatus, ist, serveAt, withServiceClock } from "./support/hours";
 

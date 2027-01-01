@@ -28,32 +28,32 @@ def started(make_settings: SettingsFactory, **settings: object) -> KnowledgeServ
     return knowledge
 
 
-def test_startup_with_the_index_pending_its_rebuild_uses_keywords_and_sends_nothing(
+def test_startup_with_the_shipped_index_is_ready_and_sends_nothing(
     make_settings: SettingsFactory, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # The shipped index predates the service-hours knowledge (tests/test_rag_corpus.py):
-    # until it is rebuilt, startup reports it stale and retrieval runs by keyword.
+    # The shipped index matches the current knowledge (tests/test_rag_corpus.py): startup
+    # loads it, semantic search is ready, and nothing is sent until a question needs it.
     caplog.set_level(logging.INFO, logger="app.main")
 
     knowledge = started(make_settings, ai_live_calls=True, GEMINI_API_KEY=GEMINI_KEY)
 
     status = knowledge.status()
-    if status["index"] == "ok":  # rebuilt since: the usual startup
-        assert knowledge.retriever.semantic_status == "ready"
-        return
-    assert status == {
-        "chunks": len(knowledge.corpus.chunks),
-        "knowledgeVersion": knowledge.corpus.version,
-        "index": "stale",
-        "semantic": "index_stale",
-        "embeddings": None,  # no usable index: no query embedder, nothing to send
-    }
+    assert status["index"] == "ok" and status["semantic"] == "ready"
+    assert status["chunks"] == len(knowledge.corpus.chunks) == 119
+    assert knowledge.retriever.semantic_status == "ready"
     assert any(
-        "embedding index stale; semantic search index_stale" in record.getMessage()
+        "embedding index ok; semantic search ready" in record.getMessage()
         for record in caplog.records
     )
+
+
+def test_without_live_calls_the_shipped_index_is_searched_by_keyword(
+    make_settings: SettingsFactory,
+) -> None:
+    knowledge = started(make_settings)
+
     result = run(knowledge.retriever.retrieve("What is on the morning menu?", budget()))
-    assert result.method == "keyword" and result.semantic == "index_stale"
+    assert result.method == "keyword" and result.semantic != "used"
     assert result.evidence[0].chunk.id == "service_hours#morning-menu"
 
 

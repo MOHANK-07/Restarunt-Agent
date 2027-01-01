@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../e2e/support/fixtures";
 import { addDish, conversation, dishCard, exploreMenu, openWelcome, orderCard, orderPanel, reviewButton, seatParty } from "../e2e/support/journey";
 import { hoursStatus, ist, returnToPage, serveAt, setServiceClock, withServiceClock } from "./support/hours";
 import { confirmButton, liveOrder, trackApi } from "./support/live";

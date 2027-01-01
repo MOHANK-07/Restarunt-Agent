@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../e2e/support/fixtures";
 import { conversation, expectMenuPage, expectPath, exploreMenu, openWelcome, orderCard, seatParty } from "../e2e/support/journey";
 import { expectLiveBuild, kitchenNote, liveOrder, trackApi } from "./support/live";
 

@@ -13,6 +13,28 @@ describe("restaurant session store", () => {
     expect(store().guestCount).toBe(1);
   });
 
+  it("remembers the Try asking guide for the visit only: kept through table, order and server changes, cleared by a new visit", () => {
+    expect(store().guideSeen).toBe(false);
+    store().markGuideSeen();
+    store().selectTable("T3");
+    store().addItem("idli");
+    store().selectTable("T6");
+    store().setGuestCount(4);
+    store().cancelOrder();
+    store().clearServerState();
+    expect(store().guideSeen).toBe(true);
+    store().startNewSession();
+    expect(store().guideSeen).toBe(false);
+  });
+
+  it("reads only a real guideSeen flag from storage", () => {
+    const merge = useRestaurantStore.persist.getOptions().merge!;
+    expect(merge({ guideSeen: true }, store()).guideSeen).toBe(true);
+    expect(merge({ guideSeen: "yes" }, store()).guideSeen).toBe(false);
+    expect(merge({}, store()).guideSeen).toBe(false);
+    expect(useRestaurantStore.persist.getOptions().partialize!(store())).toHaveProperty("guideSeen");
+  });
+
   it("keeps the cart when the table or guests change", () => {
     store().selectTable("T3");
     store().addItem("idli");

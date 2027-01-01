@@ -30,6 +30,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import SessionTokenDep, SettingsDep, no_store
 from app.api.sessions import session_errors
+from app.client_address import client_address
 from app.drafts import DraftRejected, DraftService, DraftView
 from app.errors import MAX_ERROR_DETAILS, VALIDATION_ERROR_MESSAGE, ApiError
 from app.llm.errors import AIError
@@ -352,7 +353,7 @@ async def message(
             ai = getattr(request.app.state, "ai", None)
             if ai is None:
                 raise ApiError(503, "service_unavailable", _UNAVAILABLE)
-            client_ip = request.client.host if request.client else None
+            client_ip = client_address(request, settings.trusted_proxy_hops)
             async with ai.guard.admit(
                 token,
                 client_ip=client_ip,

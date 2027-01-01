@@ -11,6 +11,8 @@
 - No outbound network: live AI calls, semantic search (query embeddings) and live
   weather are off, and any socket to a non-loopback address is refused.
 - One Uvicorn worker on 127.0.0.1. Stops on SIGTERM or SIGINT.
+- ``--frontend-dir out`` also serves a static export of the app (``npm run build:static``)
+  on the same origin, as the single Render service does (``BARATIE_FRONTEND_DIR``).
 - Service hours run on a test clock the journeys set, never on the machine's clock:
   ``PUT /__e2e/service-clock`` with ``{"schedule": "baratie" | "all_day" | "day_only",
   "at": ISO 8601 with an offset | null}`` (``at`` null: the machine's clock). It starts
@@ -162,6 +164,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--root", type=Path, required=True, help="An existing temporary directory")
+    parser.add_argument(
+        "--frontend-dir", type=Path, default=None, help="A static export to serve (out/)"
+    )
     args = parser.parse_args()
 
     scrub_environment()
@@ -184,6 +189,7 @@ def main() -> int:
             ai_live_calls=False,
             rag_semantic_search=False,
             weather_mode="scripted",
+            frontend_dir=args.frontend_dir.resolve(strict=True) if args.frontend_dir else None,
             # One browser runs many short visits from 127.0.0.1.
             max_active_demo_sessions=1000,
             max_ai_requests_per_minute_per_ip=600,

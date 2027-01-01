@@ -714,6 +714,8 @@ def split_clauses(text: str) -> list[str]:
 
 
 def _knowledge_intent(analysis: QueryAnalysis, subject: Sequence[str] = ()) -> Intent:
+    if analysis.complaint:  # about the food served: the food quality policy answers it
+        return Intent.RESTAURANT_POLICY
     if analysis.dish_ids or analysis.category or subject:
         return Intent.MENU_QUERY
     if analysis.topics and analysis.topics <= _MENU_TOPICS:

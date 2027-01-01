@@ -6,9 +6,9 @@
  "dimensions": 768,
  "document_format": "title: {title} | text: {text}",
  "query_format": "task: question answering | query: {query}",
- "knowledge_version": "51a5a3199e06c2a5",
- "built_at": "2026-12-31T18:58:24Z",
- "prompt_tokens": null,
+ "knowledge_version": "c2b3d413eaf09884",
+ "built_at": "2027-01-01T13:37:01Z",
+ "prompt_tokens": 9041,
  "chunks": [
   {
    "id": "allergens#not-verified",
@@ -127,60 +127,76 @@
    "sha256": "ebea3b74a5f39ec47260e02cab603798650c87f3bc88e493a518a028d28001f6"
   },
   {
+   "id": "restaurant_policies#overview",
+   "sha256": "e152eddbc7ce6e700dd0b1d4ab4bee1f576e7aa0f68cb4ca63b442c58baffc19"
+  },
+  {
    "id": "restaurant_policies#opening-hours",
-   "sha256": "4539c7469ce9f7912883e9abfb0f1de9964032fe6fb5deeb1b3d00bfff1a4f6a"
+   "sha256": "6902f8397a908e39419201c97d45047ba8a1598280d1a49e6aa5ed3155c4114b"
   },
   {
    "id": "restaurant_policies#dine-in-only",
-   "sha256": "434f5be8f8f5c1ae386d26741d0266e8b84745ece34dd23706c64d162f017490"
+   "sha256": "d7be9e35521ffbe744f67c9398d1850721c69718407e027a6813da4ccb44afb0"
   },
   {
    "id": "restaurant_policies#tables",
-   "sha256": "1e6b10c1fe3e5f82ace2d3c867632eab939a6d0ea113b917f4b029b2f752562f"
+   "sha256": "52db4f241666707e7e9f0f60018b79ccba8b1d29f740fa942f35883fbeefc0e5"
   },
   {
    "id": "restaurant_policies#reservations",
-   "sha256": "903a8a7bcf4ef5c4f24113da652329bcd5458c13dce313b8a3ac474cc8bdf301"
+   "sha256": "8354bda89581aa88eeca34c84b9cbda9490f9ac7247db78f76418e21dca58d0a"
   },
   {
    "id": "restaurant_policies#ordering",
-   "sha256": "23658be00773915bda76f10be377708c542c591a214ceb08b62c20ff3a2575a3"
+   "sha256": "a2155ba2e27aa66b0c3369986c60537d67278e42dc09daf5976eb2b002b2af26"
   },
   {
    "id": "restaurant_policies#changing-an-order",
-   "sha256": "afd1edeadef808f6caa4716d42e62bffe180ff93ee7645eeb5f3271b41379e8f"
+   "sha256": "e06e64898fb5787e2d91a0b4e08428a53694ece1538eb6148695bceb0eb17b7d"
   },
   {
    "id": "restaurant_policies#kitchen-notes",
-   "sha256": "226f2dc9e48ce0c40afacd2390732cc230e7cfa3d4b8fb35ac16082b26d20fda"
+   "sha256": "12b51f686e331e8f528d938e4e23f7f4d306edcc506a25d959978cf6f4f6fa83"
   },
   {
    "id": "restaurant_policies#serving-choices",
-   "sha256": "c54fec13ac28aeade0f6313d1daed16606d7e880cae8329c418217e9d79dd6dd"
+   "sha256": "1a05c8fcefbb040c38d5658d2bb2383fcfda96231d0ebdd2ff874b33268da683"
   },
   {
    "id": "restaurant_policies#unavailable-dishes",
-   "sha256": "6c1610b99001b8ee846a9cf682c573e9b681d2fee076b22d3a8d1e830241bd60"
+   "sha256": "84b43c13d46c050ad4aecb8d2274ba0b8a494acddcc971a0c7f98d1b3eb52f87"
   },
   {
    "id": "restaurant_policies#prices-and-charges",
-   "sha256": "dd92b3af94a718883f34c68b2b7e90b21f5129dc8e66cebdeda91570f54400d9"
+   "sha256": "bb9667f25fd65c7154feb42462c1c7611eda834c3aa638b8a558d701783a717f"
   },
   {
    "id": "restaurant_policies#payment",
-   "sha256": "9bfb94bab786bce7a72b05fafeeb500abeed09f946da2a88afe7046c8b977ea7"
+   "sha256": "a3c1b2169c686caa0377879a835e4b4a751ab3997567268cb97dd3379589e32e"
   },
   {
    "id": "restaurant_policies#outside-food",
-   "sha256": "59d5d9e7162f9dbef0a0a71f726be4efb3eb829d9478388b9be2879b710ccbb1"
+   "sha256": "47ab2f49944ac7eb998e1957a4e4eddfd08ade32629f356287445a966e369479"
   },
   {
    "id": "restaurant_policies#alcohol-and-smoking",
-   "sha256": "095c26c210f7ff20a11b99735f2c387fd1e9eee2bb6e214c6d9852dde7991ba1"
+   "sha256": "e7029224ca6a87e016a355bf0b613c0d7b066813b74f07ea86596fed77dc8323"
   },
   {
    "id": "restaurant_policies#pets",
-   "sha256": "f18365a5f4187e6351435e0361786b9419c61eb8d0a017d8d900fd4b8f0d9de0"
+   "sha256": "140d3a8276cc273d55dd37d2752a38bcfbda34198975ba75afa680b20efd13eb"
+  },
+  {
+   "id": "restaurant_policies#food-quality",
+   "sha256": "19d066f57c71fdbcf7b013bcb07a938aeee04e7091d994f4dc931149da2c22ef"
+  },
+  {
+   "id": "restaurant_policies#photos-and-privacy",
+   "sha256": "7457d53122c6a63276efecfe13ccf3ce5e8ac7f68e14545807cd78eb1059f725"
+  },
+  {
+   "id": "restaurant_policies#staff-conduct",
+   "sha256": "e1cba7543844fa046d1cd7a684548c16c9ebd02995d5ab92dc4fbccdf1fb9214"
   },
   {
    "id": "restaurant_services#service-requests",
@@ -474,6 +490,6 @@
  "vectors": {
   "file": "embeddings.npy",
   "dtype": "float32",
-  "sha256": "c3d782111a0ed0a18192ade2da443b49cb0b1f949bac1f0f3b2e7f0ca8ee5460"
+  "sha256": "86b7eb96217cb7f1c1fb6dcdea8f9f3dcd3804698d18a69ce58db0494e4ea4e4"
  }
 }

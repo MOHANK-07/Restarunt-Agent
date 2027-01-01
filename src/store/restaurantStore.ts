@@ -90,6 +90,11 @@ export interface RestaurantSessionState {
   assistantIntent: AssistantIntent;
   /** Table service requests recorded this visit, newest first. Server-bound like the placed order. */
   serviceLog: ServiceLogEntry[];
+  /**
+   * The order review's "Try asking" guide was shown in this visit (it opens by itself
+   * once per visit). Kept with the visit: a new visit or a new tab starts without it.
+   */
+  guideSeen: boolean;
 }
 
 export interface RestaurantActions {
@@ -127,6 +132,7 @@ export interface RestaurantActions {
   setAssistantIntent: (intent: AssistantIntent) => void;
   /** Adds a recorded service request once (by its id); the newest first. */
   logService: (entry: ServiceLogEntry) => void;
+  markGuideSeen: () => void;
 }
 
 export type RestaurantStore = RestaurantSessionState & RestaurantActions;
@@ -150,6 +156,7 @@ export const initialSessionState: RestaurantSessionState = {
   pendingTurn: null,
   assistantIntent: "review",
   serviceLog: [],
+  guideSeen: false,
 };
 
 /** Most service requests kept in the visit's list. */
@@ -339,6 +346,10 @@ export const useRestaurantStore = create<RestaurantStore>()(
           if (log.some((item) => item.requestId === entry.requestId)) return;
           set({ serviceLog: [entry, ...log].slice(0, MAX_SERVICE_LOG) });
         },
+
+        markGuideSeen: () => {
+          if (!get().guideSeen) set({ guideSeen: true });
+        },
       };
     },
     {
@@ -365,6 +376,7 @@ export const useRestaurantStore = create<RestaurantStore>()(
         pendingTurn: state.pendingTurn,
         assistantIntent: state.assistantIntent,
         serviceLog: state.serviceLog,
+        guideSeen: state.guideSeen,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<RestaurantSessionState>;
@@ -387,6 +399,7 @@ export const useRestaurantStore = create<RestaurantStore>()(
           serviceLog: Array.isArray(saved.serviceLog)
             ? saved.serviceLog.filter((entry) => typeof entry?.requestId === "string" && typeof entry.kind === "string" && isTableId(entry.tableId)).slice(0, MAX_SERVICE_LOG)
             : [],
+          guideSeen: saved.guideSeen === true,
           // An interrupted check or confirmation cannot resume after a reload.
           orderStatus:
             saved.orderStatus === "reviewing" || saved.orderStatus === "checking_kitchen"

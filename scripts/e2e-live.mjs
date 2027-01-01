@@ -18,6 +18,11 @@
  *
  * Env: E2E_LIVE_PYTHON (default backend/.venv/bin/python), E2E_LIVE_API_PORT, E2E_LIVE_PORT,
  * E2E_LIVE_DIST_DIR (default .next-e2e-live).
+ *
+ * Static export (the single Render service): E2E_LIVE_FRONTEND_DIR=<path to out/> skips
+ * steps 3's build and `next start`. The backend serves that finished export
+ * (`npm run build:static`) on its own origin beside /api, and the journeys run against
+ * the backend's URL. Nothing is built here, so the developer's .next is never touched.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -32,6 +37,10 @@ if (!/^\.next-e2e-[a-z0-9]+(-[a-z0-9]+)*$/.test(DIST_DIR)) {
   throw new Error('E2E_LIVE_DIST_DIR must be ".next-e2e-<name>", such as ".next-e2e-hours" (never the developer\'s .next).');
 }
 const HOST = "127.0.0.1";
+const FRONTEND_DIR = process.env.E2E_LIVE_FRONTEND_DIR?.trim() ? resolve(process.env.E2E_LIVE_FRONTEND_DIR.trim()) : null;
+if (FRONTEND_DIR && !existsSync(join(FRONTEND_DIR, "index.html"))) {
+  throw new Error("E2E_LIVE_FRONTEND_DIR must be a finished static export (npm run build:static writes out/).");
+}
 const children = [];
 let foreground = null;
 let tempRoot = null;
@@ -180,20 +189,29 @@ async function main() {
   const python = process.env.E2E_LIVE_PYTHON ?? join(ROOT, "backend", ".venv", "bin", "python");
   if (!existsSync(python)) throw new Error(`No Python at ${python}. Run \`cd backend && uv sync\` first, or set E2E_LIVE_PYTHON.`);
   const apiPort = await choosePort("E2E_LIVE_API_PORT");
-  const webPort = await choosePort("E2E_LIVE_PORT");
-  if (apiPort === webPort) throw new Error("The backend and app ports must differ");
+  const webPort = FRONTEND_DIR ? apiPort : await choosePort("E2E_LIVE_PORT");
+  if (!FRONTEND_DIR && apiPort === webPort) throw new Error("The backend and app ports must differ");
   tempRoot = mkdtempSync(join(tmpdir(), "baratie-e2e-live-"));
-  log(`backend on ${HOST}:${apiPort}, app on ${HOST}:${webPort} (build in ${DIST_DIR}), temporary data in ${tempRoot}`);
+  log(
+    FRONTEND_DIR
+      ? `one service on ${HOST}:${apiPort}: the backend serves the static export ${FRONTEND_DIR}; temporary data in ${tempRoot}`
+      : `backend on ${HOST}:${apiPort}, app on ${HOST}:${webPort} (build in ${DIST_DIR}), temporary data in ${tempRoot}`,
+  );
 
   const backend = start(
     "backend",
     python,
-    ["scripts/e2e_server.py", "--port", String(apiPort), "--root", tempRoot],
+    ["scripts/e2e_server.py", "--port", String(apiPort), "--root", tempRoot, ...(FRONTEND_DIR ? ["--frontend-dir", FRONTEND_DIR] : [])],
     baseEnv({ PYTHONDONTWRITEBYTECODE: "1" }),
     join(ROOT, "backend"),
   );
   await waitFor(`http://${HOST}:${apiPort}/api/ready`, backend, "backend", 60_000);
   log("backend ready");
+  if (FRONTEND_DIR) {
+    await waitFor(`http://${HOST}:${apiPort}/`, backend, "the static app", 15_000);
+    log("static app ready; running the live journeys");
+    return await runPlaywright(apiPort, apiPort);
+  }
 
   // Explicit values win over any .env file Next would load.
   const nextEnv = baseEnv({
@@ -213,12 +231,16 @@ async function main() {
   await waitFor(`http://${HOST}:${webPort}/`, web, "app", 60_000);
   await waitFor(`http://${HOST}:${webPort}/api/health`, web, "the app's /api proxy", 15_000);
   log("app ready; running the live journeys");
+  return await runPlaywright(webPort, apiPort);
+}
 
+function runPlaywright(webPort, apiPort) {
   const playwright = join(ROOT, "node_modules", ".bin", "playwright");
-  return await run(playwright, ["test", "--config", "playwright.live.config.ts", ...process.argv.slice(2)], {
+  return run(playwright, ["test", "--config", "playwright.live.config.ts", ...process.argv.slice(2)], {
     ...process.env,
     E2E_LIVE_BASE_URL: `http://${HOST}:${webPort}`,
     E2E_LIVE_API_URL: `http://${HOST}:${apiPort}`,
+    ...(FRONTEND_DIR ? { E2E_LIVE_STATIC: "1" } : {}),
   });
 }
 

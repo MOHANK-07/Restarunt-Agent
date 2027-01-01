@@ -79,7 +79,12 @@ class RequestContextMiddleware:
             await response(scope, receive, send_with_request_id)
         finally:
             path = scope["path"]
-            quiet = path in QUIET_PATHS and status_code is not None and status_code < 400
+            # Probes and the static app's files (app.frontend) are logged at DEBUG when served.
+            quiet = (
+                (path in QUIET_PATHS or not path.startswith("/api"))
+                and status_code is not None
+                and status_code < 400
+            )
             logger.log(
                 logging.DEBUG if quiet else logging.INFO,
                 "request_id=%s method=%s path=%s status=%s duration_ms=%.1f",

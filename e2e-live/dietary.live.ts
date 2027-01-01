@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, markReturningGuest, test } from "../e2e/support/fixtures";
 import { conversation, expectMenuPage, expectPath, expectTotal, exploreMenu, openWelcome, orderCard, orderPanel, seatParty } from "../e2e/support/journey";
 import { api, confirmButton, currentSession, dropAnswerOnce, expectLiveBuild, testKey, trackApi } from "./support/live";
 
@@ -228,6 +229,7 @@ test("two visitors at Table 3 keep separate sessions, allergies and suggestions"
   await chat(page, "I'm allergic to cashews.");
 
   const other = await browser.newContext();
+  await markReturningGuest(other);
   try {
     const visitor = await other.newPage();
     await openWelcome(visitor);

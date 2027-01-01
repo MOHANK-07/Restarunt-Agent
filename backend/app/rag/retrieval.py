@@ -21,7 +21,11 @@
    (cosine at least 3 standard deviations above the mean over all chunks;
    heuristic, to be calibrated by the offline evaluation). Further sections join
    only if they repeat the primary's direct support or add key terms it lacks (see
-   ``_assess``). Allergy questions always get the allergen-safety chunks.
+   ``_assess``). Allergy questions always get the allergen-safety chunks. A broad
+   question about the policies as a whole (``QueryAnalysis.overview``) gets the policy
+   overview section alone, whatever ranks first; every other question never sees it.
+   A complaint about the food served (``QueryAnalysis.complaint``) is searched as a
+   food quality question, with a named dish as context only.
 9. At most one corrective cycle (``BARATIE_MAX_CORRECTIVE_RETRIEVAL_RETRIES``) when
    evidence is insufficient: words corrected to the nearest knowledge-base word
    (one edit for 5 to 7 letters, two from 8) and hard filters relaxed. It runs only
@@ -78,6 +82,8 @@ EVIDENCE_MIN_Z = 2.0
 EVIDENCE_MIN_SHARE = 0.6  # of the best candidate's rerank score
 COMPLEMENT_MIN_SHARE = 0.25  # of the question's IDF weight, for a section that adds terms
 SAFETY_CHUNK_IDS = ("allergens#not-verified", "allergens#what-to-do")
+# Answers a broad question about the policies as a whole (``QueryAnalysis.overview``).
+POLICY_OVERVIEW_ID = "restaurant_policies#overview"
 
 Grade = Literal["sufficient", "insufficient", "not_needed"]
 Method = Literal["hybrid", "keyword", "semantic", "none"]
@@ -392,6 +398,7 @@ class KnowledgeRetriever:
             for position, chunk in enumerate(corpus.chunks)
             if chunk.doc_id == MENU_DOC_ID and len(chunk.food_ids) == 1
         }
+        self._overview_position = corpus.position.get(POLICY_OVERVIEW_ID)
         self._allergen_lists = {
             position: chunk.id.split("#", 1)[1]
             for position, chunk in enumerate(corpus.chunks)
@@ -564,6 +571,10 @@ class KnowledgeRetriever:
         for position, group in self._allergen_lists.items():
             if group not in analysis.allergen_groups:
                 allowed[position] = False
+        # The policy overview repeats the main rules in brief: it answers broad questions
+        # only, so a specific question ("Are pets allowed?") gets the rule's own section.
+        if self._overview_position is not None and not analysis.overview:
+            allowed[self._overview_position] = False
         named = ", ".join(sorted(analysis.allergen_groups)) or "none"
         detail = f"allergen lists: {named}; {int(allowed.sum())} of {len(chunks)} chunks"
         if query.filters.active:
@@ -652,8 +663,8 @@ class KnowledgeRetriever:
             self._match(candidate, query.key_terms, analysis)
             candidate.dish_exact = len(chunk.food_ids) == 1 and chunk.food_ids[0] in dishes
             dish = 1.0 if candidate.dish_exact else 0.5 if dishes & set(chunk.food_ids) else 0.0
-            if analysis.explains:
-                dish = 0.0  # the dish is context for the tools, not what is explained
+            if analysis.explains or analysis.complaint:
+                dish = 0.0  # the dish is context, not what is explained
             features = {
                 "fused": candidate.fused / best_fused,
                 "coverage": candidate.coverage,
@@ -728,7 +739,7 @@ class KnowledgeRetriever:
         grade: Grade = "insufficient"
         reason = "no candidates"
         primary: list[_Candidate] = []
-        if analysis.dish_ids and not analysis.explains:
+        if analysis.dish_ids and not (analysis.explains or analysis.complaint):
             pool = {candidate.position: candidate for candidate in candidates}
             for dish_id in analysis.dish_ids:
                 position = self._dish_positions.get(dish_id)
@@ -741,6 +752,15 @@ class KnowledgeRetriever:
                 primary.append(candidate)
             if primary:
                 reason = "named dish"
+        position = self._overview_position
+        if not primary and analysis.overview and position is not None and allowed[position]:
+            # Always the overview, even if a single rule outranks it this time.
+            pool = {candidate.position: candidate for candidate in candidates}
+            candidate = pool.get(position)
+            if candidate is None:
+                candidate = _Candidate(position, 0.0, None, None, None, None)
+                self._match(candidate, query.key_terms, analysis)
+            primary, reason = [candidate], "policy overview"
         if not primary and candidates:
             top = candidates[0]
             if top.bm25_rank is not None and top.coverage >= LEXICAL_MIN_COVERAGE:
@@ -752,6 +772,9 @@ class KnowledgeRetriever:
             else:
                 reason = f"weak (coverage {top.coverage:.2f})"
         chosen = list(primary)
+        # The overview is complete on its own; a section that merely shares a word with
+        # the question ("cannot rule it out") would not make it more complete.
+        overview = reason == "policy overview"
         if primary:
             grade = "sufficient"
             lead = primary[0]
@@ -760,7 +783,7 @@ class KnowledgeRetriever:
             floor = candidates[0].score * EVIDENCE_MIN_SHARE if candidates else 0.0
             taken = {candidate.position for candidate in primary}
             for candidate in candidates:
-                if len(chosen) >= MAX_EVIDENCE:
+                if overview or len(chosen) >= MAX_EVIDENCE:
                     break
                 if candidate.position in taken or candidate.score < floor:
                     continue

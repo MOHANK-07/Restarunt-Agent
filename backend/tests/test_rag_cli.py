@@ -280,6 +280,10 @@ def test_ask_live_uses_the_index_and_one_generative_call(cli, fake: FakeEmbeddin
         return await fake._handle(request)
 
     question = "What kind of food does Baratie serve?"
+    # The mock's vectors are arbitrary: point the question at the section it is about, so
+    # the test does not depend on where an unrelated section happens to land.
+    cuisine = default_corpus().by_id["restaurant_faq#cuisine"]
+    fake.same_as[format_query(question)] = format_document(cuisine)
     result = cli("ask", "--live", question, transport=httpx2.MockTransport(route))
 
     assert result.code == 0, result.err

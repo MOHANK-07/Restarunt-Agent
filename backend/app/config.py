@@ -85,8 +85,16 @@ class Settings(BaseSettings):
     log_level: LogLevel = "info"
     max_body_bytes: Annotated[int, Field(ge=1024, le=1024 * 1024)] = 64 * 1024
     api_docs: bool = True
+    # The customer app's static export (``npm run build:static`` writes ``out/``), served on
+    # the same origin as /api (app.frontend). Unset: the API only. Relative paths are
+    # anchored to backend/, so ``../out`` is the repository's export.
+    frontend_dir: Path | None = None
     # "production" marks the session cookie Secure, so it is only sent over HTTPS.
     environment: Environment = "development"
+    # Proxies in front of the service that append to X-Forwarded-For (app.client_address):
+    # 0 uses the TCP peer; behind one load balancer (Render) 1. Only for the per-address
+    # AI limit.
+    trusted_proxy_hops: Annotated[int, Field(ge=0, le=4)] = 0
     # A demo session ends after this many minutes without a request.
     session_idle_timeout_minutes: Annotated[int, Field(ge=1, le=24 * 60)] = 30
     # Sessions active at once across all visitors; new visitors get a 503 beyond it.
@@ -243,6 +251,21 @@ class Settings(BaseSettings):
     def _resolve_index_dir(cls, value: Path) -> Path:
         if str(value).strip() in {"", "."}:
             raise ValueError("must be a folder path")
+        path = value.expanduser()
+        return path if path.is_absolute() else BACKEND_DIR / path
+
+    @field_validator("frontend_dir", mode="before")
+    @classmethod
+    def _blank_frontend_is_unset(cls, value: object) -> object:
+        return None if isinstance(value, str) and value.strip() == "" else value
+
+    @field_validator("frontend_dir", mode="after")
+    @classmethod
+    def _resolve_frontend_dir(cls, value: Path | None) -> Path | None:
+        if value is None:
+            return None
+        if str(value).strip() == ".":
+            raise ValueError("must be the export folder, such as ../out")
         path = value.expanduser()
         return path if path.is_absolute() else BACKEND_DIR / path
 

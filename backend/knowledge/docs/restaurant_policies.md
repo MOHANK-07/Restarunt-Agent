@@ -1,9 +1,13 @@
 ---
 id: restaurant_policies
 title: Restaurant policies
-version: 3
+version: 4
 topic: policy
 ---
+
+## Policies at a glance {#overview}
+
+These are Baratie's main policies and house rules in brief. For guests: Baratie is dine-in only and does not take reservations, so tables are first come, first served. The kitchen starts cooking only after you confirm your order. Outside food and drinks are not allowed, except food for babies and young children. Baratie does not serve alcohol, and smoking and vaping are not allowed inside. Pets are not allowed in the dining room, but assistance animals are welcome. Food quality: if a dish does not meet quality expectations, guests are encouraged to inform their server immediately so we can replace it or adjust the bill. Privacy: please ask for consent before posting identifiable photos of other guests or staff, and staff keep guest information confidential. For our team: staff follow a code of conduct, and a lapse is handled with coaching, a warning or further action, depending on how serious it is or whether it is repeated. Ask about any policy for the details.
 
 ## Opening hours {#opening-hours}
 
@@ -57,6 +61,18 @@ Outside food and drinks are not allowed, except food for babies and young childr
 
 Baratie does not serve alcohol, and guests may not bring their own. Smoking and vaping are not allowed anywhere inside the restaurant.
 
-## Pets {#pets}
+## Pets and assistance animals {#pets}
 
-Pets are not allowed in the dining room. Assistance animals are welcome.
+Pets are not allowed in the dining room. Assistance animals are welcome. An assistance animal is an animal trained to help a person with a disability, such as a guide dog for someone who is blind.
+
+## Food quality {#food-quality}
+
+If a dish does not meet quality expectations, guests are encouraged to inform their server immediately so we can replace it or adjust the bill. The server arranges this with the kitchen. Aaru cannot replace a dish or change the bill, so please speak to your server or another staff member.
+
+## Photos and privacy {#photos-and-privacy}
+
+You are welcome to take photos of your food and your own table. Please ask for consent before you photograph other guests or staff, and before you post identifiable photos of them on social media. Staff keep guest information confidential and do not share it with other guests.
+
+## Staff conduct {#staff-conduct}
+
+Baratie expects every staff member to be courteous, to follow these policies and to keep guest information confidential. Personnel matters are private: staff do not discuss them with guests, and Baratie does not share them. If a staff member is rude or you have another concern about the service, tell a staff member or ask for the manager: every concern is looked into and handled in private. When a staff member does not meet these standards, Baratie uses progressive discipline: coaching first, then a warning, and further action depending on how serious the issue is or whether it is repeated.

@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, markReturningGuest, test } from "../e2e/support/fixtures";
 import { expectPath, orderCard } from "../e2e/support/journey";
 import { api, confirmButton, endSessionOnServer, liveOrder, placedOrders, replaceSessionElsewhere, reviewWithAaru, testKey, trackApi, type ApiTracker } from "./support/live";
 
@@ -285,10 +286,18 @@ test("hidden tabs, Back and Forward and a hidden browser tab close the live stre
   await api(page, "POST", "/api/assistant/message", { requestKey: testKey("away"), action: { type: "order_status" } });
   await page.goForward();
   await expectPath(page, "/experience");
+  let listedBefore = listed;
+  if (process.env.E2E_LIVE_STATIC === "1") {
+    // The static export has no Cache Components, so no <Activity>: the page was unmounted
+    // and comes back on its first tab, and the workflow view reads its lists again.
+    await expect(page.getByRole("tab", { name: "Kitchen" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "AI Workflow" }).click();
+  }
   await expect(liveBadge(panel)).toHaveAttribute("data-status", "live");
   await expect.poll(() => streams.open()).toBe(1);
   await panel.getByRole("button", { name: /^Conversation/ }).click();
   await expect(runList(panel, "Assistant turns of this visit").getByRole("button")).toHaveCount(1);
+  if (process.env.E2E_LIVE_STATIC === "1") listedBefore = lists();
 
   await setTabHidden(page, true);
   await expect.poll(() => streams.open()).toBe(0);
@@ -298,7 +307,7 @@ test("hidden tabs, Back and Forward and a hidden browser tab close the live stre
   await expect.poll(() => streams.open()).toBe(1);
 
   // The lists were read once; returning re-reads nothing.
-  expect(lists()).toBe(listed);
+  expect(lists()).toBe(listedBefore);
   expect(writesSince(calls, 0).filter((call) => call.path.startsWith("/api/workflow"))).toEqual([]);
   // Leaving the page for good closes it too.
   await page.getByRole("link", { name: "Order more" }).click();
@@ -394,6 +403,7 @@ test("another visitor's runs never appear, and their run cannot be read", async 
   await expect(panel.getByText("No assistant turns recorded yet")).toBeVisible();
 
   const other = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  await markReturningGuest(other);
   try {
     const created = await other.request.post("/api/sessions", { data: { tableId: "T7", guestCount: 1 } });
     expect(created.status()).toBe(201);

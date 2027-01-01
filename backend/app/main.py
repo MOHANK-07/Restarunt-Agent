@@ -28,6 +28,7 @@ from app.config import Settings, load_settings
 from app.database import Database
 from app.drafts import DraftService
 from app.errors import install_error_handlers
+from app.frontend import StaticFrontend
 from app.kitchen_service import KitchenService
 from app.llm import build_ai_services
 from app.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
@@ -312,4 +313,12 @@ def create_app(
     api.include_router(orders.router)
     api.include_router(workflow.router)
     app.include_router(api)
+    if settings.frontend_dir is not None:
+        # Raises FrontendError for a folder that is not a finished export (app.__main__
+        # reports it), so a broken deploy never starts without its pages.
+        frontend = StaticFrontend(settings.frontend_dir)
+        app.state.frontend = frontend
+        app.router.default = frontend.fallback(app.router.default)
+    else:
+        app.state.frontend = None
     return app
