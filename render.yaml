@@ -1,7 +1,5 @@
 # One Render Free web service: FastAPI serves the API under /api and the customer app's
-# static export (out/) on the same origin. Build and start are described in README.md
-# ("Deploying to Render"). Optional credentials are entered in the Render Dashboard,
-# never here.
+# static export (out/) on the same origin. Set optional credentials in the Render Dashboard.
 services:
   - type: web
     name: baratie

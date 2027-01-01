@@ -26,7 +26,7 @@ There are three ways to build a live app:
 | Static export | `npm run build:static` (`BARATIE_STATIC_EXPORT=1`) | The backend itself, with `BARATIE_FRONTEND_DIR=../out` | Writes `out/`. Cache Components, Partial Prefetching and the image optimizer are off, because Next does not support them in an export. Pages unmount on navigation |
 | Dev server | `npm run dev` with `BARATIE_API_ORIGIN` | `next dev` | Hot reload |
 
-The browser only calls its own origin under `/api`, so no API URL is built into the bundle. `BARATIE_API_ORIGIN` is read on the server only. The proxy waits up to 100 s, so a backend cold start is not cut off (the browser itself waits up to 90 s). A static export cannot proxy, which is why the backend serves it ([README, Deploying to Render](../README.md#deploying-to-render)). `next.config.ts` refuses `BARATIE_STATIC_EXPORT` together with `BARATIE_API_ORIGIN` or `BARATIE_DIST_DIR`.
+The browser only calls its own origin under `/api`, so no API URL is built into the bundle. `BARATIE_API_ORIGIN` is read on the server only. The proxy waits up to 100 s, so a backend cold start is not cut off (the browser itself waits up to 90 s). A static export cannot proxy, which is why the backend serves it. `next.config.ts` refuses `BARATIE_STATIC_EXPORT` together with `BARATIE_API_ORIGIN` or `BARATIE_DIST_DIR`.
 
 ## Scripts
 

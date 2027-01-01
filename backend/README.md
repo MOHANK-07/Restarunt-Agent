@@ -14,7 +14,7 @@ uv run python -m app    # one Uvicorn worker on http://127.0.0.1:8000
 
 Interactive docs are at `/api/docs` (schema at `/api/openapi.json`).
 
-With `BARATIE_FRONTEND_DIR=../out` (after `npm run build:static` in the repository root) the same process also serves the customer app's static export on its own origin, beside `/api` (`app/frontend.py`): the single Render web service, described in the root README's "Deploying to Render". `BARATIE_TRUSTED_PROXY_HOPS` (default 0) is the number of proxies in front that append to `X-Forwarded-For`; the per-address AI limit then uses the address the outermost of them saw (`app/client_address.py`), never an entry the client could have sent itself.
+With `BARATIE_FRONTEND_DIR=../out` (after `npm run build:static` in the repository root) the same process also serves the customer app's static export on its own origin, beside `/api` (`app/frontend.py`): the single Render web service, configured in [render.yaml](../render.yaml). `BARATIE_TRUSTED_PROXY_HOPS` (default 0) is the number of proxies in front that append to `X-Forwarded-For`; the per-address AI limit then uses the address the outermost of them saw (`app/client_address.py`), never an entry the client could have sent itself.
 
 ## API
 
