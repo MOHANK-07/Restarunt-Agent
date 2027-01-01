@@ -189,33 +189,90 @@ Kept **in memory only**, and lost on restart: open order reviews (15-minute life
 
 ## Local setup
 
-Requirements: Node.js 20.9+ (tested with 26.15.1) and npm, [uv](https://docs.astral.sh/uv/) with Python 3.12 (`uv sync` finds or installs it for the backend), and Google Chrome for the browser tests. `bash scripts/render-build.sh` is stricter: it needs `python3` on `PATH` to be 3.12 with pip, and uv 0.13.14. Nothing needs Docker or a database server.
+Tested on a Linux laptop whose system `python3` is 3.14. You need:
+
+- Git, and Node.js 20.9+ with npm (tested with Node 26.15.1).
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) (tested with 0.13.14). uv installs Python 3.12 for the backend if it is missing. The system Python is not used, and nothing is installed with pip.
+- Internet access on the first run, to download the npm and Python packages (and Python 3.12, if needed).
+- Google Chrome, only for the browser tests.
+
+No Docker, database server, API key or `.env` file is needed for the basic demo. From a fresh clone:
 
 ```bash
-npm ci
-(cd backend && uv sync)
+git clone https://github.com/MOHANK-07/Restarunt-Agent.git
+cd Restarunt-Agent
+cp backend/.env.example backend/.env   # optional: only to change settings (see Configuration)
+npm run local
 ```
 
-Choose how to run it:
+Open http://127.0.0.1:8000. Ctrl+C stops the server. For a process manager, run `node scripts/local.mjs` directly so SIGTERM reaches the server. Stopping only the npm parent can leave the server running.
+
+`npm run local` ([scripts/local.mjs](scripts/local.mjs)) does the following:
+
+1. It checks Node.js and uv. It refuses to run if a root `.env`, `.env.local`, `.env.production` or `.env.production.local` exists, because `next build` would load it into the browser build. Only the names are checked; the files are not read.
+2. It runs `npm ci` from `package-lock.json`.
+3. It runs `uv sync --locked --python 3.12` in `backend/`, which creates `backend/.venv` from `backend/uv.lock`.
+4. It builds the live app as a static export into `out/` (`npm run build:static`). The build gets a minimal environment, so no backend setting or key can reach the browser bundle.
+5. It starts one FastAPI worker on `127.0.0.1`, serving the pages and `/api` on the same origin. The SQLite database (`backend/data/baratie.sqlite3`) is created and seeded with the menu and kitchen stock if it is missing.
+
+Running it again is quick:
+
+- `npm ci` is skipped while `node_modules` matches the lock file.
+- The static build is skipped while the app's sources are unchanged.
+- The database is kept, so sessions and placed orders survive a restart. Open order reviews, chat memory and workflow history are in memory, so they do not.
+
+Options: `npm run local -- --port 8400`, `--rebuild` (force the static build) and `--reinstall` (force `npm ci`). The static build uses `.next/` and `out/`. After it, rebuild with `npm run build` or `npm run build:mock` before using `npm start` or `E2E_SKIP_BUILD=1`.
+
+Other ways to run it, after `npm ci` and `(cd backend && uv sync --python 3.12)`:
 
 | Goal | Commands | Open |
 | --- | --- | --- |
 | UI only, simulated kitchen, no backend | `npm run dev:mock` | http://localhost:3000 |
-| Live app in development | Terminal 1: `cd backend && uv run python -m app`<br/>Terminal 2: `BARATIE_API_ORIGIN=http://127.0.0.1:8000 npm run dev` | http://localhost:3000 |
-| Production configuration, one service | `bash scripts/render-build.sh`<br/>`backend/.venv/bin/python backend/scripts/render_local.py --port 8400` | http://127.0.0.1:8400 |
+| Live app with hot reload | Terminal 1: `cd backend && uv run python -m app`<br/>Terminal 2: `BARATIE_API_ORIGIN=http://127.0.0.1:8000 npm run dev` | http://localhost:3000 |
+| Render's build and settings, temporary database | `bash scripts/render-build.sh`, then `backend/.venv/bin/python backend/scripts/render_local.py --port 8400`. This needs `python3` on `PATH` to be 3.12 with pip, and uv 0.13.14 | http://127.0.0.1:8400 |
 | Backend alone, with API docs | `cd backend && uv run python -m app` | http://127.0.0.1:8000/api/docs |
 
-`uv run python -m app` stores its database in `backend/data/baratie.sqlite3`; delete the file to start fresh. `render_local.py` uses a temporary database that it deletes on exit.
+### Starting over
 
-**Optional: real models.** Keys are only read on the backend. Put them in `backend/.env` (copy [backend/.env.example](backend/.env.example)) or in the environment: set `BARATIE_AI_LIVE_CALLS=true` and `CEREBRAS_API_KEY` and/or `GEMINI_API_KEY`. Live calls spend provider quota. Cerebras's free trial and Google's free tier have their own limits ([backend/README.md, Provider notes](backend/README.md#provider-notes)). Never put a key in a `NEXT_PUBLIC_` variable.
+- **Recreated automatically:** `node_modules/`, `backend/.venv/`, `out/`, `.next/` and a new, seeded database. To start with an empty database, stop the server and delete `backend/data/baratie.sqlite3*`.
+- **In Git, restored by a clone:**
+  - the source code, and the menu and kitchen seeds (`backend/app/seed/`);
+  - the schema migrations (`backend/app/database.py`);
+  - the knowledge documents and their embedding index (`backend/knowledge/`);
+  - the evaluation dataset, query cache, frozen baseline and reports;
+  - the dish photos, screenshots, both lock files and both example settings files.
+- **Not recoverable from the repository:**
+  - an old local database: its sessions, drafts, placed orders, service requests and AI usage counters;
+  - chat memory and workflow history, which every restart clears anyway;
+  - `backend/.env` and any provider keys in it. Copy the example again, and get keys again from the provider consoles;
+  - uncommitted or unpushed changes, local test reports, and git-ignored local notes.
 
 ## Configuration
 
-Backend settings come from the environment, then `backend/.env`, then the defaults. [backend/.env.example](backend/.env.example) lists every setting with its default and range. An invalid value stops the server with exit code 2 and names the variable, never its value. The most important ones:
+Local settings live in **one file, `backend/.env`**. Create it with `cp backend/.env.example backend/.env`.
+
+- It is git-ignored, and only the backend reads it. The frontend build never sees it, and `npm run local` refuses root `.env` files.
+- Real environment variables override it, and the defaults apply to anything it leaves out. [backend/.env.example](backend/.env.example) lists every setting with its default and range. An unchanged copy runs the basic demo with no key and no network use.
+- An invalid value stops the server with exit code 2 and names the variable, never its value.
+- `npm run local` sets three values itself and ignores them in the file: `PORT` (from `--port`, default 8000), `BARATIE_HOST=127.0.0.1` and `BARATIE_FRONTEND_DIR=../out`.
+- No hosting credential belongs in it. [render.yaml](render.yaml) asks for the provider keys in the Render Dashboard instead.
+
+**Optional live features.** Change only these lines in `backend/.env`, then restart `npm run local`:
+
+```bash
+BARATIE_AI_LIVE_CALLS=true     # allow model and embedding requests (spends provider quota)
+CEREBRAS_API_KEY=...           # one or both keys
+GEMINI_API_KEY=...             # Gemini also enables semantic search over the knowledge base
+BARATIE_WEATHER_MODE=live      # Open-Meteo weather near the restaurant; no key needed
+```
+
+Leave `BARATIE_LANGSMITH_TRACING=false` and the `LANGSMITH_*` keys empty unless you want the optional trace export. Cerebras's free trial and Google's free tier have their own limits ([backend/README.md, Provider notes](backend/README.md#provider-notes)). Never put a key in a `NEXT_PUBLIC_` variable or in a root `.env` file.
+
+The most important settings:
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `PORT`, `BARATIE_HOST` | `8000`, `127.0.0.1` | Where Uvicorn listens. Render sets `PORT`; render.yaml binds `0.0.0.0` |
+| `PORT`, `BARATIE_HOST` | `8000`, `127.0.0.1` | Where Uvicorn listens. `npm run local` sets both; Render sets `PORT` and render.yaml binds `0.0.0.0` |
 | `BARATIE_ENVIRONMENT` | `development` | `production` marks the session cookie `Secure` (HTTPS only) |
 | `BARATIE_DATABASE_PATH` | `data/baratie.sqlite3` | SQLite file, relative to `backend/` |
 | `BARATIE_FRONTEND_DIR` | empty | Serve the static export, such as `../out`, on the same origin |
@@ -228,7 +285,7 @@ Backend settings come from the environment, then `backend/.env`, then the defaul
 | `BARATIE_LANGSMITH_TRACING`, `LANGSMITH_API_KEY` | `false`, empty | Optional sanitized trace export |
 | `BARATIE_MAX_AI_MESSAGES_PER_SESSION`, `BARATIE_MAX_AI_REQUESTS_PER_MINUTE_PER_IP`, `BARATIE_MAX_AI_CALLS_PER_DAY` | `15`, `5`, `200` | Usage protection |
 
-Frontend build variables ([.env.example](.env.example)):
+Frontend build variables. These are set on the command line, not in a file; [.env.example](.env.example) only documents them:
 
 | Variable | What it does |
 | --- | --- |

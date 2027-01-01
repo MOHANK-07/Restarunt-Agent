@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "local": "node scripts/local.mjs",
     "dev": "next dev",
     "dev:mock": "NEXT_PUBLIC_BARATIE_MODE=mock next dev",
     "build": "next build",

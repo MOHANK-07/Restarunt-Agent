@@ -32,6 +32,7 @@ The browser only calls its own origin under `/api`, so no API URL is built into 
 
 | Command | What it does |
 | --- | --- |
+| `npm run local` | The whole live app from a fresh clone: `npm ci`, `uv sync --locked --python 3.12`, the static export, and one FastAPI worker on 127.0.0.1 serving it with `/api` ([README, Local setup](../README.md#local-setup)) |
 | `npm run dev:mock` | Dev server in mock mode, no backend needed |
 | `npm run dev` | Dev server in live mode. Set `BARATIE_API_ORIGIN=http://127.0.0.1:8000` |
 | `npm run build` / `npm run build:mock` | Production build in live or mock mode. All routes are static, so building needs no backend |
